@@ -45,16 +45,16 @@ flowchart TD
   Submit -->|stale or invalid| Field["Show form or field error"]
   Submit --> Update["updateAllocation → buildAllocationUpdate"]
   Update -->|unchanged| Closed
-  Update -->|changed| Send["sendPlanningIntent sends allocation.update without expectedUpdatedAt"]
+  Update -->|changed| Send["updateAllocation attaches the form's openedUpdatedAt to allocation.update"]
   Send --> Pending["applyPendingVisualOverlay draws the proposed assignee and dates"]
-  Send --> Commit["commit checks live write access and revision before allocation.update"]
+  Send --> Commit["The planning transaction checks live write access; allocation.update checks the opening row timestamp"]
   Commit --> Write["writeEntity checks assignment; changed resource enforces availability and applicable working day"]
   Write -->|accepted receipt| Saved["Close after accepted receipt; show any advisory"]
   Commit -->|refused| Refusal["Form error; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may already show new assignee; no replay"]
 ```
 
-External assignees have no Hours / day control and save zero hours. Moving to a person can require a valid workload, according to the form’s scheduling mode. The opening context and revision check is local, as traced in [US-ALL-02](US-ALL-02-edit.md). Ignore working days can bypass the working-day check for a reassignment. Availability dates, time off and applicable closures still constrain the new start. The pointer gesture uses [allocation.reassign](../scheduler/US-SCH-06-reassign-drag.md).
+External assignees have no Hours / day control and save zero hours. Moving to a person can require a valid workload, according to the form’s scheduling mode. The form's opening row timestamp travels with the edit and the server refuses a stale row, as traced in [US-ALL-02](US-ALL-02-edit.md). Ignore working days can bypass the working-day check for a reassignment. Availability dates, time off and applicable closures still constrain the new start. The pointer gesture uses [allocation.reassign](../scheduler/US-SCH-06-reassign-drag.md).
 
 **Code references:**
 
@@ -62,9 +62,12 @@ External assignees have no Hours / day control and save zero hours. Moving to a 
 
 - [AllocationTargetFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
 - [allocationDialogSelection.ts](../../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L204)
-- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L232)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L124)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L186)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L141)
+- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L218)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L126)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L224)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L187)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L383)
+- [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L153)
+- [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts#L214)
+- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L131)
 - [allocation_start_availability.spec.ts](../../../apps/backend/tests/functional/planning/allocation_start_availability.spec.ts#L95)

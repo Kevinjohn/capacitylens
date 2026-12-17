@@ -375,8 +375,7 @@ removed entry retires its number.
    package's `isoTimestampColumn`, which checks the string both ways and never builds a date-time:
    Lucid's SQLite date-time format drops milliseconds, and `updatedAt` is an edit token compared
    for equality (#2641).
-   Flags keep `booleanColumn` because the SQLite driver reads them back as 0 and 1. Soft-delete
-   markers use the package's own Lucid column and format (#2442).
+   Flags keep `booleanColumn` because the SQLite driver reads them back as 0 and 1.
 5. The backend serves the SPA with the product security headers and a history fallback rather than
    a separate static-file proxy.
 6. CSRF is the Origin / Sec-Fetch-Site check, not Shield's XSRF token.

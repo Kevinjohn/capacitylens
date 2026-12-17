@@ -8,7 +8,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-214 stories across 19 areas. The retired demo company-switching story has been removed.
+221 stories across 19 areas.
 
 Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
 with links to its implementation sources.
@@ -103,6 +103,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-DAT-08](data/US-DAT-08-preview-exact-import.md)     | Confirm the exact import operation                 | Current |
 | [US-DAT-09](data/US-DAT-09-demo-capture.md)             | Prepare a populated demo for list captures         | Demo    |
 | [US-DAT-10](data/US-DAT-10-demo-capacity.md)            | Find room for an extra day of work in the demo     | Demo    |
+| [US-DAT-11](data/US-DAT-11-sync-planning.md)            | See teammates’ planning changes                    | Current |
 
 ## Disciplines
 
@@ -157,6 +158,9 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-INS-22](installation/US-INS-22-api-budgets.md)                   | Configure API request limits and interpret refusals      | Operator |
 | [US-INS-23](installation/US-INS-23-roll-back-release.md)             | Roll back a supported release                            | Operator |
 | [US-INS-24](installation/US-INS-24-recover-bootstrap.md)             | Replace a lost setup link or cancel its waiting approval | Operator |
+| [US-INS-25](installation/US-INS-25-verify-linux-release.md)          | Verify and unpack a Linux release                        | Operator |
+| [US-INS-26](installation/US-INS-26-compose-installation.md)          | Install a persistent service with Compose                | Operator |
+| [US-INS-27](installation/US-INS-27-verify-and-hand-over.md)          | Verify and hand over a running installation              | Operator |
 
 ## Navigation
 
@@ -224,28 +228,29 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Scheduler
 
-| Story                                                           | Action                                                             | Status  |
-| --------------------------------------------------------------- | ------------------------------------------------------------------ | ------- |
-| [US-SCH-01](scheduler/US-SCH-01-grouped-capacity-cues.md)       | Resources grouped by discipline, with capacity cues                | Current |
-| [US-SCH-02](scheduler/US-SCH-02-draw-allocation.md)             | Draw a new allocation across empty lane space                      | Current |
-| [US-SCH-03](scheduler/US-SCH-03-draw-time-off.md)               | Draw time off directly on a lane                                   | Current |
-| [US-SCH-04](scheduler/US-SCH-04-move-drag.md)                   | Move an allocation by dragging its body                            | Current |
-| [US-SCH-05](scheduler/US-SCH-05-resize.md)                      | Resize an allocation with its grip handles                         | Current |
-| [US-SCH-06](scheduler/US-SCH-06-reassign-drag.md)               | Reassign an allocation onto another resource                       | Current |
-| [US-SCH-07](scheduler/US-SCH-07-placeholder-reassign-reject.md) | Reassigning onto a mismatched placeholder is rejected              | Current |
-| [US-SCH-08](scheduler/US-SCH-08-lane-stacking.md)               | Overlapping allocations stack into separate lanes                  | Current |
-| [US-SCH-09](scheduler/US-SCH-09-over-allocation.md)             | Over-allocated days are flagged with an over-marker                | Current |
-| [US-SCH-10](scheduler/US-SCH-10-unavailable-days.md)            | Unavailable days are greyed (weekends, non-working days, time off) | Current |
-| [US-SCH-11](scheduler/US-SCH-11-time-off-block.md)              | Time off renders as a labelled hatched block                       | Current |
-| [US-SCH-12](scheduler/US-SCH-12-today-line.md)                  | A vertical line marks today                                        | Current |
-| [US-SCH-13](scheduler/US-SCH-13-utilisation-flag.md)            | Per-resource near-term utilisation flag                            | Current |
-| [US-SCH-14](scheduler/US-SCH-14-utilisation-summary.md)         | Overall and per-discipline utilisation summary                     | Current |
-| [US-SCH-15](scheduler/US-SCH-15-bar-popover.md)                 | Allocation detail popover on hover/focus                           | Current |
-| [US-SCH-16](scheduler/US-SCH-16-collapse-group.md)              | Collapse and expand a Schedule group                               | Current |
-| [US-SCH-17](scheduler/US-SCH-17-row-quick-create.md)            | Quick-create an allocation from a row's "+" button                 | Current |
-| [US-SCH-18](scheduler/US-SCH-18-quick-create-visible-window.md) | Quick-create defaults to the date you're looking at                | Current |
-| [US-SCH-19](scheduler/US-SCH-19-status-and-note-distinct.md)    | Allocation status and notes are visually distinct on the bar       | Current |
-| [US-SCH-20](scheduler/US-SCH-20-person-schedule-drawer.md)      | Open a read-only person schedule                                   | Current |
+| Story                                                                     | Action                                                             | Status  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------- |
+| [US-SCH-01](scheduler/US-SCH-01-grouped-capacity-cues.md)                 | Resources grouped by discipline, with capacity cues                | Current |
+| [US-SCH-02](scheduler/US-SCH-02-draw-allocation.md)                       | Draw a new allocation across empty lane space                      | Current |
+| [US-SCH-03](scheduler/US-SCH-03-draw-time-off.md)                         | Draw time off directly on a lane                                   | Current |
+| [US-SCH-04](scheduler/US-SCH-04-move-drag.md)                             | Move an allocation by dragging its body                            | Current |
+| [US-SCH-05](scheduler/US-SCH-05-resize.md)                                | Resize an allocation with its grip handles                         | Current |
+| [US-SCH-06](scheduler/US-SCH-06-reassign-drag.md)                         | Reassign an allocation onto another resource                       | Current |
+| [US-SCH-07](scheduler/US-SCH-07-placeholder-reassign-reject.md)           | Reassigning onto a mismatched placeholder is rejected              | Current |
+| [US-SCH-08](scheduler/US-SCH-08-lane-stacking.md)                         | Overlapping allocations stack into separate lanes                  | Current |
+| [US-SCH-09](scheduler/US-SCH-09-over-allocation.md)                       | Over-allocated days are flagged with an over-marker                | Current |
+| [US-SCH-10](scheduler/US-SCH-10-unavailable-days.md)                      | Unavailable days are greyed (weekends, non-working days, time off) | Current |
+| [US-SCH-11](scheduler/US-SCH-11-time-off-block.md)                        | Time off renders as a labelled hatched block                       | Current |
+| [US-SCH-12](scheduler/US-SCH-12-today-line.md)                            | A vertical line marks today                                        | Current |
+| [US-SCH-13](scheduler/US-SCH-13-utilisation-flag.md)                      | Per-resource near-term utilisation flag                            | Current |
+| [US-SCH-14](scheduler/US-SCH-14-utilisation-summary.md)                   | Overall and per-discipline utilisation summary                     | Current |
+| [US-SCH-15](scheduler/US-SCH-15-bar-popover.md)                           | Allocation detail popover on hover/focus                           | Current |
+| [US-SCH-16](scheduler/US-SCH-16-collapse-group.md)                        | Collapse and expand a Schedule group                               | Current |
+| [US-SCH-17](scheduler/US-SCH-17-row-quick-create.md)                      | Quick-create an allocation from a row's "+" button                 | Current |
+| [US-SCH-18](scheduler/US-SCH-18-quick-create-visible-window.md)           | Quick-create defaults to the date you're looking at                | Current |
+| [US-SCH-19](scheduler/US-SCH-19-status-and-note-distinct.md)              | Allocation status and notes are visually distinct on the bar       | Current |
+| [US-SCH-20](scheduler/US-SCH-20-person-schedule-drawer.md)                | Open a read-only person schedule                                   | Current |
+| [US-SCH-21](scheduler/US-SCH-21-sequence-and-confirm-schedule-changes.md) | Sequence and confirm Schedule changes                              | Current |
 
 ## Settings
 
@@ -281,22 +286,24 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Team
 
-| Story                                                      | Action                       | Status  |
-| ---------------------------------------------------------- | ---------------------------- | ------- |
-| [US-TEAM-01](team/US-TEAM-01-check-access.md)              | Check company access         | Current |
-| [US-TEAM-02](team/US-TEAM-02-invite-member.md)             | Invite a teammate            | Current |
-| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md)         | Resend an invitation         | Current |
-| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md)         | Check my invitation link     | Current |
-| [US-TEAM-05](team/US-TEAM-05-request-admission.md)         | Request company admission    | Current |
-| [US-TEAM-06](team/US-TEAM-06-change-membership.md)         | Change a member's role       | Current |
-| [US-TEAM-07](team/US-TEAM-07-link-resource.md)             | Link a member to a Resource  | Current |
-| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)            | View the company as a member | Current |
-| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)          | Record member sign-ins       | Removed |
-| [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md)  | Sign out a member everywhere | Current |
-| [US-TEAM-13](team/US-TEAM-13-revoke-invitation.md)         | Revoke an invitation         | Current |
-| [US-TEAM-14](team/US-TEAM-14-suspend-member.md)            | Suspend a member             | Current |
-| [US-TEAM-15](team/US-TEAM-15-restore-member.md)            | Restore a suspended member   | Current |
-| [US-TEAM-16](team/US-TEAM-16-review-admission-requests.md) | Review admission requests    | Current |
+| Story                                                      | Action                         | Status  |
+| ---------------------------------------------------------- | ------------------------------ | ------- |
+| [US-TEAM-01](team/US-TEAM-01-check-access.md)              | Check company access           | Current |
+| [US-TEAM-02](team/US-TEAM-02-invite-member.md)             | Invite a teammate              | Current |
+| [US-TEAM-03](team/US-TEAM-03-manage-invitation.md)         | Resend an invitation           | Current |
+| [US-TEAM-04](team/US-TEAM-04-accept-invitation.md)         | Check my invitation link       | Current |
+| [US-TEAM-05](team/US-TEAM-05-request-admission.md)         | Request company admission      | Current |
+| [US-TEAM-06](team/US-TEAM-06-change-membership.md)         | Change a member's role         | Current |
+| [US-TEAM-07](team/US-TEAM-07-link-resource.md)             | Link a member to a Resource    | Current |
+| [US-TEAM-08](team/US-TEAM-08-view-as-member.md)            | View the company as a member   | Current |
+| [US-TEAM-11](team/US-TEAM-11-sign-in-tracking.md)          | Record member sign-ins         | Removed |
+| [US-TEAM-12](team/US-TEAM-12-sign-out-member-sessions.md)  | Sign out a member everywhere   | Current |
+| [US-TEAM-13](team/US-TEAM-13-revoke-invitation.md)         | Revoke an invitation           | Current |
+| [US-TEAM-14](team/US-TEAM-14-suspend-member.md)            | Suspend a member               | Current |
+| [US-TEAM-15](team/US-TEAM-15-restore-member.md)            | Restore a suspended member     | Current |
+| [US-TEAM-16](team/US-TEAM-16-review-admission-requests.md) | Review admission requests      | Current |
+| [US-TEAM-17](team/US-TEAM-17-browse-members.md)            | Find a company member          | Current |
+| [US-TEAM-18](team/US-TEAM-18-browse-invitations.md)        | Find an outstanding invitation | Current |
 
 ## Time Off
 

@@ -55,12 +55,12 @@ flowchart TD
   Prepare -->|read-only| Keep["useEditSubmit keeps the draft open"]
   Prepare -->|write access| Send["Mint first ID; send timeOff.repeat"]
   Send -->|local readiness failure| Local["Form error, no request"]
-  Send -->|dispatched| Commit["commit checks live write access and revision"]
+  Send -->|dispatched| Commit["The planning transaction checks live write access"]
   Commit --> Batch["TimeOffIntentService.repeat → writeRepeat writes first row, regenerates dates, mints later IDs and writes later rows"]
   Batch -->|accepted receipt| Close["Reconcile rows and close; eligible history stores one step"]
   Batch -->|known refusal| Error
   Commit -->|known refusal| Error["Rollback and form error; submit guard releases; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read may show entries; reset history without replay"]
+  Commit -->|lost or invalid reply| Unknown["Canonical read may show entries; no replay"]
 ```
 
 The client mints the first ID and the server mints the later occurrence IDs from the generated starts for the cutoff. Each occurrence keeps the original duration. The dates are independent of working patterns, other absences and closures. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers acknowledgement and recovery.
@@ -71,13 +71,13 @@ The client mints the first ID and the server mints the later occurrence IDs from
 
 - [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L173)
 - [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
+- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L119)
 - [useTimeOffRepeat.ts](../../../apps/frontend/src/components/time-off/useTimeOffRepeat.ts#L26)
 - [TimeOffRepeatFields.tsx](../../../apps/frontend/src/components/time-off/TimeOffRepeatFields.tsx#L28)
 - [Repeat persistence](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L74)
 - [acceptRepeat](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L99)
 - [prepareTimeOffSave](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L150)
-- [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L238)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L456)
 - [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L51)
 - [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)
-- [TimeOffForm.repeat.test.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.repeat.test.tsx#L167)
+- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L208)

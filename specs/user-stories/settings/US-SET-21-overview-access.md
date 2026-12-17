@@ -36,7 +36,7 @@ flowchart TD
   reader["resolveCapacityOverviewAccess supplies saved choice; useSettingsViewModel reads effective role"] --> control{"CapacityOverviewAccessSection enabled for Owner or Admin role?"}
   control -->|no| off["Show selection without edit"]
   control -->|yes and changed| store["updateSetting calls updateCompany"]
-  store -->|view-as or read-only| block["isBlockedByViewer shows notice before any send"]
+  store -->|view-as or read-only| block["isPlanningWriteBlocked shows notice before any send"]
   store -->|writable| write["Shared company write path reaches SettingsIntentService.update"]
   write -->|server role not Owner or Admin| refuse["SettingsIntentService.update refuses the change"]
   write -->|accepted state| routes["useVisibleRoutes and CapacityOverviewRoute reevaluate page access"]
@@ -45,4 +45,4 @@ flowchart TD
   routes -->|denied| fallback["Hide link; direct route replaces URL with Schedule"]
 ```
 
-**Code references:** [useSettingsViewModel.ts:64](../../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64) · [SettingsSchedulingSection.tsx:36](../../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L36) · [PermissionProvider.tsx:93](../../../apps/frontend/src/auth/PermissionProvider.tsx#L93) · [storeRules.ts:35](../../../apps/frontend/src/store/storeRules.ts#L35) · [settings_intent_service.ts](../../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L34) · [useVisibleRoutes.ts:37](../../../apps/frontend/src/components/useVisibleRoutes.ts#L37) · [router.tsx:112](../../../apps/frontend/src/router.tsx#L112)
+**Code references:** [useSettingsViewModel.ts:64](../../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L64) · [SettingsSchedulingSection.tsx:36](../../../apps/frontend/src/components/settings/SettingsSchedulingSection.tsx#L36) · [PermissionProvider.tsx:93](../../../apps/frontend/src/auth/PermissionProvider.tsx#L93) · [Planning write access](../../../apps/frontend/src/store/planningActions.ts) · [settings_intent_service.ts](../../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L35) · [useVisibleRoutes.ts:37](../../../apps/frontend/src/components/useVisibleRoutes.ts#L37) · [router.tsx:112](../../../apps/frontend/src/router.tsx#L112)

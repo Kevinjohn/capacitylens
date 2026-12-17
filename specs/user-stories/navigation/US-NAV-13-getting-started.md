@@ -19,7 +19,7 @@ As an Owner, Admin, or Editor, I want visible first-schedule milestones so that 
 - An Owner or Admin with access to manage members can choose **Explore with example data** while the company is eligible. Before adding, a confirmation explains that the fictional people, client, project and bookings become ordinary editable company records. The same eligibility and replacement action are used in Settings.
 - **Hide checklist** and **Show checklist** collapse and expand the checklist detail while keeping its progress header. Schedule starts expanded, other pages start collapsed. Owners and Admins see **Dismiss**, which hides the panel for everyone in the company; it always first asks **Hide this checklist for everyone?** (**Yes** / **No**). After a first booking the panel is not shown; it can return if the booking milestone is undone and the company has never dismissed the panel. Editors can use the panel but have no **Dismiss**.
 - When a first booking is completed during the current visit on Schedule, show the dismissible **Your first booking is on the Schedule** info toast if no other notice is present. It dismisses automatically after four seconds or when closed. Existing bookings do not replay this feedback. Adding example data uses its own confirmation and does not trigger first-booking feedback.
-- **Retry** appears after a failed read. Failed reads show **Progress unavailable**, with no placeholder count. **Show me around** starts the role-aware schedule tour when available. The [Help tour](US-NAV-16-help-and-role-tour.md) is also available independently of checklist progress.
+- The checklist stays hidden while the planning summary is unavailable. A failed planning read follows [planning read recovery](US-NAV-04-persist-error-banner.md). **Show me around** starts the role-aware schedule tour when available. The [Help tour](US-NAV-16-help-and-role-tour.md) is also available independently of checklist progress.
 
 ## User flow
 
@@ -32,8 +32,7 @@ flowchart TD
   review -->|Optional project setup| project["Open Projects"]
   review -->|Unfinished activity milestone| activity["Open Activities"]
   review -->|Unfinished scheduling milestone| schedule["Open Schedule"]
-  open -->|Read fails| retry["Progress unavailable. Select Retry"]
-  retry --> open
+  open -->|Planning read fails| recover["Follow the planning error banner; checklist is hidden without a summary"]
   review --> dismiss["Owner/Admin chooses Dismiss"]
   dismiss --> confirm{"Hide this checklist for everyone?"}
   confirm -->|No| review
@@ -41,6 +40,7 @@ flowchart TD
   confirm -->|Yes, save fails| fail["Show error; keep the panel"]
   review -->|First booking complete| gone["Panel is no longer shown"]
   schedule -->|First booking completed during this visit and no notice is present| feedback["See Your first booking is on the Schedule toast; close it or let it dismiss"]
+  review -->|Eligible and confirmed| example["Add editable example data through the Settings action"]
   review --> tour["Show me around starts the role-based tour"]
 ```
 
@@ -49,18 +49,11 @@ flowchart TD
 ```mermaid
 flowchart TD
   shell["AppShell renders GettingStarted for an active company with planning write permission outside View as member"] --> source{"Does planning state contain a company summary?"}
-  source -->|Yes| summary["Use gettingStarted from the full planning snapshot; no separate summary query"]
-  source -->|No, including before a full read or when no prior full summary was cached| query["useCompanyDismissal reads GettingStartedController.show through the scoped query"]
-  query -->|Revision key changes| prior["keepPreviousData retains prior fallback-query milestones until refreshed"]
-  prior --> query
-  query --> access{"Company route and current session pass the route's signed-in and planning:read checks?"}
-  access -->|refused or read failed| retry["Show unavailable state and Retry"]
-  retry --> query
-  access -->|admitted web_effective, company scope and sensitive GET| server["GettingStartedController.show verifies planning:read and reads company dismissal and active-data milestones in the actor transaction"]
-  server --> panelData["Use returned dismissal and milestone data"]
-  summary --> panelData
-  panelData -->|Dismissed or first booking complete| hidden["Hide the checklist"]
-  panelData -->|Incomplete| panel["Render progress; open by default on Schedule"]
+  source -->|Yes| summary["Use gettingStarted from the planning snapshot"]
+  source -->|No| missing["Hide checklist while summary is missing; shell owns planning errors"]
+  summary --> panelData{"Dismissed or first booking complete?"}
+  panelData -->|Yes| hidden["Hide the checklist"]
+  panelData -->|No| panel["Render progress; open by default on Schedule"]
   panel -->|Show or hide| toggle["Store the one most recent path-tagged open choice"]
   panel -->|Unfinished step link| nav["GettingStartedChecklist renders StepRow links to the relevant route"]
   panel -->|Show me around| tour["useTourOperation starts the eligible tour"]
@@ -79,4 +72,4 @@ flowchart TD
   save -->|Failed| restore["Close confirmation, show error and keep checklist"]
 ```
 
-**Code references:** [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L54) · [Planning summary fallback](../../../apps/frontend/src/components/GettingStarted.tsx#L220) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L215) · [planning_controller.ts](../../../apps/backend/app/controllers/planning_controller.ts#L9) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts#L278) · [Dismissal from any planning read](../../../apps/frontend/src/data/planning/planningCache.ts#L281) · [Receipt recomputes steps](../../../apps/frontend/src/data/planning/planningCache.ts#L574) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L143) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L199) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L220) · [gettingStarted.ts](../../../packages/shared/src/domain/gettingStarted.ts#L14) · [Getting Started route](../../../apps/backend/start/routes/getting_started.ts#L12) · [getting_started_controller.ts](../../../apps/backend/app/controllers/getting_started_controller.ts#L11) · [getting_started_service.ts](../../../apps/backend/app/services/getting_started_service.ts#L32) · [GettingStarted.test.tsx](../../../apps/frontend/src/components/GettingStarted.test.tsx#L259)
+**Code references:** [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L51) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L153) · [planning_controller.ts](../../../apps/backend/app/controllers/planning_controller.ts#L9) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [Dismissal from any planning read](../../../apps/frontend/src/data/planning/planningCache.ts#L353) · [Receipt recomputes steps](../../../apps/frontend/src/data/planning/planningCache.ts#L481) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L171) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L192) · [gettingStarted.ts](../../../packages/shared/src/domain/gettingStarted.ts#L14) · [Getting Started route](../../../apps/backend/start/routes/getting_started.ts#L12) · [getting_started_controller.ts](../../../apps/backend/app/controllers/getting_started_controller.ts#L11) · [getting_started_service.ts](../../../apps/backend/app/services/getting_started_service.ts#L32) · [GettingStarted.test.tsx](../../../apps/frontend/src/components/GettingStarted.test.tsx)

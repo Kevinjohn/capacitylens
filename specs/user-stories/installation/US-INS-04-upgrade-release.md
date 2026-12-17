@@ -10,7 +10,7 @@ As a hosting operator, I want to upgrade a supported installation so that the se
 
 ## Acceptance criteria
 
-- For a supported stable-to-stable upgrade, stop the service, fetch and build the tagged release, then run `app:upgrade` from its build directory as the service user with the service environment. The database and backup directory stay outside the release.
+- For a supported stable-to-stable upgrade, stop the service, [stage a verified release archive](US-INS-25-verify-linux-release.md) or build the tagged release, then run `app:upgrade` from its build directory as the service user with the service environment. The database and backup directory stay outside the release.
 - When a non-empty existing database has pending migrations, `app:upgrade` creates and verifies a pre-upgrade backup before running migrations through Lucid. A fresh empty database is initialized through its migrations without a pre-upgrade backup. An existing database skips backup only when its journal exists and Lucid lists at least one migration with none pending. For a database that already contains tables, a missing journal, an unreadable list or an empty list triggers a backup attempt before migration. This command does not prune backups. A successful command checks that every migration shipped in the build is recorded.
 - A backup, migration or migration-record failure leaves the service stopped. Preserve the source database and recovery files, resolve the reported problem, and do not start the new release until the command succeeds.
 - Earlier beta and alpha databases cannot be upgraded in place. Start a fresh installation and, for beta planning, follow [the beta restore journey](US-INS-03-restore-beta-planning.md).
@@ -20,7 +20,7 @@ As a hosting operator, I want to upgrade a supported installation so that the se
 
 ```mermaid
 flowchart TD
-  stop["Stop the service and read release notes"] --> build["Fetch and build a supported stable release"]
+  stop["Stop the service and read release notes"] --> build["Stage a compatible stable release from an archive or source"]
   build --> upgrade["Run app:upgrade with the service environment"]
   upgrade -->|Fresh empty database| initialize["Initialize database through migrations; no pre-upgrade backup"]
   upgrade -->|Existing database, pending or indeterminate migrations| backup["Create and verify pre-upgrade backup, then migrate"]
@@ -52,4 +52,4 @@ flowchart TD
   journal -->|All shipped migrations recorded| ready["Command succeeds; operator may start service"]
 ```
 
-**Code references:** [Upgrades guide](../../docs/self-hosting/upgrades.md#upgrade-to-a-new-tag) · [AppUpgrade](../../../apps/backend/commands/app_upgrade.ts#L8) · [SchemaIntegrityService](../../../apps/backend/app/services/schema_integrity_service.ts#L38) · [db:upgrade registration](../../../apps/backend/adonisrc.ts#L28) · [DbUpgrade.run v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.2/commands/db_upgrade.ts)
+**Code references:** [Upgrades guide](../../docs/self-hosting/upgrades.md#upgrade-to-a-new-tag) · [AppUpgrade](../../../apps/backend/commands/app_upgrade.ts#L8) · [SchemaIntegrityService](../../../apps/backend/app/services/schema_integrity_service.ts#L38) · [db:upgrade registration](../../../apps/backend/adonisrc.ts#L32) · [DbUpgrade.run v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/commands/db_upgrade.ts)

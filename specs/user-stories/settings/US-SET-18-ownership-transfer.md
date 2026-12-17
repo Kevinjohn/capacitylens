@@ -49,7 +49,7 @@ flowchart TD
   dialog -->|Cancel| card
   dialog -->|Refused| inline["Show password confirmation error"]
   dialog -->|Confirmed| chosen["OwnershipTransferCard returns to the nominee chooser"]
-  chosen --> request["teamAccessApi.transferOwnership sends target and proof without operation headers; the server mints both"]
+  chosen --> request["sendOwnershipTransfer sends target and proof without operation headers; the server mints both"]
   request --> guard["OwnershipTransfersController validates and uses withActor; OwnershipTransferService.transfer requires current active company access"]
   api["Direct API request may carry X-Account-Operation-Id and Idempotency-Key together"] --> guard
   guard -->|Exact match for the paired operation identity| replay["Return stored receipt when actor, target and operation match"]
@@ -69,4 +69,4 @@ flowchart TD
 
 An exact direct API replay uses the same operation identity and requires current company access, so a former Owner now serving as Admin can receive the matching receipt without spending fresh proof. See [password proof issuance](../data/US-DAT-08-preview-exact-import.md#code-flow) for the shared confirmation boundary.
 
-**Code references:** [OwnershipTransferCard.tsx](../../../apps/frontend/src/components/team/OwnershipTransferCard.tsx#L25) · [useOwnershipTransfer.ts](../../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L36) · [Transfer reconciliation](../../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L86) · [teamAccessApi.ts](../../../apps/frontend/src/account/teamAccessApi.ts#L286) · [ownership_transfers_controller.ts](../../../apps/backend/app/controllers/ownership_transfers_controller.ts#L25) · [ownership_transfer_service.ts](../../../apps/backend/app/services/membership/ownership_transfer_service.ts#L61) · [account_operation_service.ts](../../../apps/backend/app/services/account_operation_service.ts#L33) · [account_operation_retries.spec.ts](../../../apps/backend/tests/functional/membership/account_operation_retries.spec.ts)
+**Code references:** [OwnershipTransferCard.tsx](../../../apps/frontend/src/components/team/OwnershipTransferCard.tsx#L25) · [useOwnershipTransfer.ts](../../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L59) · [Transfer reconciliation](../../../apps/frontend/src/components/team/useOwnershipTransfer.ts) · [ownership_transfers_controller.ts](../../../apps/backend/app/controllers/ownership_transfers_controller.ts#L25) · [ownership_transfer_service.ts](../../../apps/backend/app/services/membership/ownership_transfer_service.ts#L61) · [account_operation_service.ts](../../../apps/backend/app/services/account_operation_service.ts#L33) · [account_operation_retries.spec.ts](../../../apps/backend/tests/functional/membership/account_operation_retries.spec.ts)

@@ -50,10 +50,10 @@ flowchart TD
   Match --> Check["parseAllocationIntentDraft → validateAllocationAssignment"]
   Check -->|project mismatch or unbound with attributed project| Field["Activity error; no request"]
   Check -->|valid unchanged edit| Closed["Close without dispatch"]
-  Check -->|valid create or changed edit| Commit["commit checks live write access and revision; writeEntity independently checks assertAllocationRefs"]
+  Check -->|valid create or changed edit| Commit["The planning transaction checks live access; writeEntity checks the row timestamp for edits and calls assertAllocationRefs"]
   Commit -->|committed receipt| Saved["Reconcile projection and close form"]
   Commit -->|refused| Error["Form error, stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Fetch canonical state with fresh history context"]
+  Commit -->|lost or invalid reply| Unknown["Fetch canonical state without replay"]
 ```
 
 An unbound placeholder can save projectless work. The form still displays **Placeholder — locked to its bound project.** for it. This copy does not impose a project lock. See the [create](US-ALL-01-create.md) and [edit](US-ALL-02-edit.md) flows for Save and recovery. Save requires an editable draft, and edits require a current opening basis. Cancel and an unchanged edit close without dispatch.
@@ -63,10 +63,10 @@ An unbound placeholder can save projectless work. The form still displays **Plac
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [allocationDialogSelection.ts](../../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L225)
-- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L284)
+- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L270)
 - [AllocationTargetFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
 - [allocationDialogSelection.ts](../../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L28)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L43)
-- [refs.ts](../../../packages/shared/src/domain/assertions/refs.ts#L374)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L44)
+- [refs.ts](../../../apps/backend/app/services/planning/assertions/refs.ts#L374)
 - [integrity.ts](../../../packages/shared/src/lib/integrity.ts#L126)
-- [AllocationDialog.create.test.tsx](../../../apps/frontend/src/components/scheduler/AllocationDialog.create.test.tsx#L358)
+- [allocation.db.spec.ts](../../../e2e/allocation.db.spec.ts#L386)

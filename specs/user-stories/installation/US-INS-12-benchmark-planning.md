@@ -10,7 +10,7 @@ As a maintainer, I want to measure planning reads and allocation writes at agenc
 
 **Documentation:** [Planning architecture and benchmark](../../docs/reference/architecture.md#one-planning-write-end-to-end)
 
-**Source:** [BenchmarkPlanning.run](../../../apps/backend/commands/benchmark_planning.ts#L102)
+**Source:** [BenchmarkPlanning.run](../../../apps/backend/commands/benchmark_planning.ts#L101)
 
 ## Acceptance criteria
 
@@ -53,4 +53,4 @@ flowchart TD
   CLEAN --> ERROR
 ```
 
-**Code references:** [BenchmarkPlanning options and setup](../../../apps/backend/commands/benchmark_planning.ts#L87) · [Scratch database check](../../../apps/backend/commands/benchmark_planning.ts#L162) · [Fictional scale fixtures](../../../apps/backend/commands/_planning_benchmark_rows.ts#L29) · [Service timings](../../../apps/backend/commands/benchmark_planning.ts#L241) · [Component timings](../../../apps/backend/commands/benchmark_planning.ts#L404) · [Operator command failure](../../../apps/backend/commands/_operator_command.ts#L9)
+**Code references:** [BenchmarkPlanning options and setup](../../../apps/backend/commands/benchmark_planning.ts#L86) · [Scratch database check](../../../apps/backend/commands/benchmark_planning.ts#L161) · [Fictional scale fixtures](../../../apps/backend/commands/_planning_benchmark_rows.ts#L29) · [Service timings](../../../apps/backend/commands/benchmark_planning.ts#L240) · [Component timings](../../../apps/backend/commands/benchmark_planning.ts#L398) · [Operator command failure](../../../apps/backend/commands/_operator_command.ts#L9)

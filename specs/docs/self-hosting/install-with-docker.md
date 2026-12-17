@@ -14,7 +14,7 @@ limited by the originating client address; signed-in requests are limited by use
 To try CapacityLens locally in 15 seconds with disposable demo data (no repository clone required):
 
 ```bash
-docker run --rm -p 8080:8787 -e CAPACITYLENS_DEMO=1 -e PORT=8787 ghcr.io/kevinjohn/capacitylens:vX.Y.Z
+docker run --rm -p 8080:8787 -e CAPACITYLENS_DEMO=1 -e PORT=8787 ghcr.io/kevinjohn/capacitylens:X.Y.Z
 ```
 
 Open `http://localhost:8080` and sign in with the development credentials printed in the container
@@ -40,7 +40,7 @@ Keep `.env` private and fill in:
 - `CAPACITYLENS_VERSION`: the release to run, for example `X.Y.Z`. Compose stops without it.
 - `APP_KEY`: a random value of at least 32 characters.
 - `CAPACITYLENS_PUBLIC_URL`: the public HTTPS address.
-- The `CAPACITYLENS_MAIL_*` settings: invitations and password resets are emailed.
+- Optional `CAPACITYLENS_MAIL_*` settings for emailed invitations and password resets. Without mail, share the [single-use invitation link](/admin/invite-teammates#send-an-invitation) privately.
 
 ## Choose how HTTPS is served
 

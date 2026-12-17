@@ -60,10 +60,10 @@ flowchart TD
   Stale -->|yes| Diff["updateTimeOff → buildTimeOffUpdate"]
   Diff -->|no diff| Close
   Diff -->|changes| Send["timeOff.update with expectedUpdatedAt"]
-  Send --> Commit["commit checks live write access and company revision; writeEntity checks row timestamp and fields"]
+  Send --> Commit["The planning transaction checks live write access; writeEntity checks the opening row timestamp and fields"]
   Commit -->|accepted receipt| Close
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read may show edited row; reset history without replay"]
+  Commit -->|lost or invalid reply| Unknown["Canonical read may show edited row; no replay"]
 ```
 
 An Editor patch omits the protected note. Owners and Admins can change or clear it. Repeat controls are absent on edit. The opening `updatedAt` is a version precondition. Start and End are stored as company calendar dates and display in company date style. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces shared write recovery.
@@ -77,8 +77,8 @@ An Editor patch omits the protected note. Owners and Admins can change or clear 
 - [TimeOffForm.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L101)
 - [timeOffFormSubmission.ts](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L151)
 - [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L264)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L250)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L80)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L483)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L237)
+- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L72)
 - [restricted_fields.ts](../../../apps/backend/app/services/planning/restricted_fields.ts#L30)
-- [TimeOffList.test.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L447)
+- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L117)

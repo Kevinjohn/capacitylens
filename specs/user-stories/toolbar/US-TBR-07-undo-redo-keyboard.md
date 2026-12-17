@@ -36,7 +36,7 @@ flowchart TD
   SHELL["useAppShellViewModel installs useGlobalShortcuts"] --> KEY["handleHistoryShortcut matches Meta or Ctrl and Z even with Alt or repeat"]
   KEY --> GUARD{"Composition, native select, text entry, open modal dialog or dirty form?"}
   GUARD -->|Yes| YIELD["Return before preventDefault"]
-  GUARD -->|No| DISPATCH["preventDefault; Shift selects redoPlanning, otherwise undoPlanning"]
+  GUARD -->|No| DISPATCH["preventDefault; Shift selects redoSchedule, otherwise undoSchedule"]
   DISPATCH --> STORE{"planningSessionSlice: Viewer, suspended, busy or empty stack?"}
   STORE -->|Yes| NO["Return false without a request"]
   STORE -->|No| CALL["stepScheduleHistory sends standard POST /planning/mutations intents"]

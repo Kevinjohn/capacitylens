@@ -64,14 +64,14 @@ flowchart TD
   First -->|blocked| Field
   Reassign -->|blocked| Field
   First -->|accepted| Send["Build create, repeat or duplicate intent"]
-  Send -->|ready| Commit["commit authorizes and checks revision before server validation and write"]
+  Send -->|ready| Commit["The planning transaction checks live access; writeEntity checks the timestamp for edits and validates fields before persistence"]
   Send -->|create or duplicate blocked| Blocked
   Reassign -->|accepted| Diff
   Diff -->|unchanged, row missing or store read-only| Closed["Close without request"]
   Diff -->|changed| Commit
   Commit -->|accepted receipt| Saved["Close and show any advisory"]
   Commit -->|refused| Error["Form error; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Read canonical state and reset history"]
+  Commit -->|lost or invalid reply| Unknown["Read canonical state without replay"]
 ```
 
 First-placement errors for Start and a fixed Assignee can appear in the form alert without a control association. See [field error association](../accessibility/US-KBD-05-field-error-association.md). Later occurrences use the [repeat policy](US-ALL-09-repeat-creation.md). The server independently validates a draft that passed client checks. It checks availability bounds on a changed placement even if the assignee stays the same. See [resource availability dates](../resources/US-RES-11-availability-dates.md). An unsent draft can also be canceled.
@@ -80,12 +80,12 @@ First-placement errors for Start and a fixed Assignee can appear in the form ale
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [parseAllocationIntentDraft](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L92)
+- [parseAllocationIntentDraft](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L93)
 - [DateRangeFields](../../../apps/frontend/src/components/scheduler/AllocationDialogFieldLayout.tsx#L44)
 - [createDateRangeStartChange](../../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts)
 - [allocationDraft.ts](../../../apps/frontend/src/components/scheduler/allocationDraft.ts#L68)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L186)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L91)
-- [domain.ts](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L206)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L224)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L187)
+- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L83)
+- [domain.ts](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L207)
 - [allocation_start_availability.spec.ts](../../../apps/backend/tests/functional/planning/allocation_start_availability.spec.ts#L41)

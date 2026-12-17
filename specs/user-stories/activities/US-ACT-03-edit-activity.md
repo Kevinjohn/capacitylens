@@ -20,7 +20,6 @@ As an Editor, I want to edit an activity name, kind or project so that its catal
 
 - **Save** and the editors are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - Switching away from All projects clears explicit project attribution on linked allocations. A change that would violate a linked placeholder’s project binding is refused.
-- If the kind changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt declines the confirmed resend and keeps the draft open.
 
 ## User flow
 
@@ -36,14 +35,8 @@ flowchart TD
   Save -->|stale| Reopen["Reopen the form to edit current values"]
   Save -->|unchanged| Same["Close with saved values unchanged"]
   Save -->|accepted| Done["See the projected update"]
-  Save -->|counted confirmation| Consent["This change clears the shown number of restorable items"]
-  Consent -->|Cancel| Stay["Return to the open draft without saving"]
-  Consent -->|Save change| Recheck{"Can the confirmed change still be saved?"}
-  Recheck -->|no| Recover["See the refusal; reopen a stale edit"]
-  Recheck -->|accepted| Done
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
-  Recheck -->|unconfirmed response| Unknown
 ```
 
 ## Code flow
@@ -78,9 +71,9 @@ flowchart TD
 - [ActivityForm](../../../apps/frontend/src/components/activities/ActivityForm.tsx#L131)
 - [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [FormButtons](../../../apps/frontend/src/components/common/FormButtons.tsx#L17)
-- [typed planning actions](../../../apps/frontend/src/store/typedPlanningActions.ts#L188)
-- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L460)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
+- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L263)
+- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L418)
+- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 - [Project options](../../../apps/frontend/src/components/common/projectOptions.ts#L25)
-- [Retained references and placeholder validation](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L178)
+- [Retained references and placeholder validation](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L179)

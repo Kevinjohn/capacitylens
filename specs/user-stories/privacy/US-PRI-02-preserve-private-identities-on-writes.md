@@ -39,10 +39,10 @@ flowchart TD
   write -->|Allowed, including empty privacy values on create| begin["beginEntityWrite pins the stored protected values and builds the visible validation draft"]
   begin --> validate["Validate the row and run remaining domain checks in completeEntityWrite"]
   validate -->|Invalid| denied
-  validate -->|Valid| persist["Persist allowed changes in planning transaction"]
-  persist --> reply["projectStateForReader supplies role-safe receipt changes"]
+  validate -->|Valid| persist["Persist allowed changes in the planning transaction"]
+  persist --> reply["buildWrittenProjectionChanges supplies role-safe receipt changes"]
 ```
 
 See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for mutation reconciliation and [Review archived records](../settings/US-SET-12-archived-deleted.md) for lifecycle actions.
 
-**Code references:** [ClientForm.tsx](../../../apps/frontend/src/components/clients/ClientForm.tsx#L43) · [ProjectForm.tsx](../../../apps/frontend/src/components/projects/ProjectForm.tsx#L155) · [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L88) · [Restricted fields](../../../apps/backend/app/services/planning/entity_rules.ts#L58) · [Begin write](../../../apps/backend/app/services/planning/entity_rules.ts#L288) · [Complete write](../../../apps/backend/app/services/planning/entity_rules.ts#L334) · [Receipt projection](../../../apps/backend/app/services/planning_service.ts#L395) · [operations.spec.ts](../../../apps/backend/tests/functional/planning/operations.spec.ts#L292)
+**Code references:** [ClientForm.tsx](../../../apps/frontend/src/components/clients/ClientForm.tsx#L43) · [ProjectForm.tsx](../../../apps/frontend/src/components/projects/ProjectForm.tsx#L155) · [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L80) · [Restricted fields](../../../apps/backend/app/services/planning/entity_rules.ts#L58) · [Begin write](../../../apps/backend/app/services/planning/entity_rules.ts#L290) · [Complete write](../../../apps/backend/app/services/planning/entity_rules.ts#L336) · [Receipt projection](../../../apps/backend/app/services/planning/mutation_changes.ts) · [operations.spec.ts](../../../apps/backend/tests/functional/planning/operations.spec.ts)

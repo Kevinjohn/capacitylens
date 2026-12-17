@@ -56,10 +56,10 @@ flowchart TD
   Prepare -->|read-only| Keep["useEditSubmit keeps draft open"]
   Prepare -->|write access| Send["Prepare closure.create and pass it to sendPlanningIntent"]
   Send -->|local readiness error| LocalError["Form error, no request"]
-  Send -->|dispatched| Commit["commit checks live write access and revision; writeEntity persists one literal inclusive span"]
+  Send -->|dispatched| Commit["The planning transaction checks live write access; writeEntity persists one literal inclusive span"]
   Commit -->|accepted receipt| Project["Dismiss form; recompute closure band and capacity for people and placeholders"]
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read may show closure; reset history without replay"]
+  Commit -->|lost or invalid reply| Unknown["Canonical read may show closure; no replay"]
 ```
 
 `closure.create` stores literal Start and End calendar values. Display follows the company date style. The list only shows a closure whose end overlaps the current company week or later. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write acknowledgement and recovery.
@@ -72,7 +72,7 @@ flowchart TD
 - [ClosureForm.tsx](../../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L286)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L507)
 - [closure_intent_service.ts](../../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L21)
 - [timeOffView.ts](../../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
 - [availability.ts](../../../packages/shared/src/lib/capacity/availability.ts#L83)

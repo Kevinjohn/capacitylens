@@ -37,7 +37,6 @@ flowchart TD
   source -->|Invalid| fail
   source --> serialize["OperatorDatabase.run takes exclusive SQLite lock and closes managed connections; assert current schema"]
   serialize -->|Lock or schema refused| fail
-  serialize -->|Lock or schema refused| fail
   serialize --> reserve["Reserve destination; create verified bundle and archive original database/sidecars"]
   reserve -->|Failure| retain["Preserve reported paths, including any verified bundle and partial destination"]
   reserve -->|Archived| migrate["Spawn app:upgrade against new database with backup scheduling disabled"]
@@ -45,4 +44,4 @@ flowchart TD
   migrate -->|Success| result["Return new database and recovery paths; operator switches service configuration"]
 ```
 
-**Code references:** [Command](../../../apps/backend/commands/app_reset.ts#L8) · [InstallationResetService](../../../apps/backend/app/services/operator/installation_reset_service.ts#L48) · [OperatorDatabase in SQLite Backup v0.11.2](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.2) · [Reset guide](../../docs/self-hosting/backups-and-restore.md#replace-an-installation)
+**Code references:** [Command](../../../apps/backend/commands/app_reset.ts#L8) · [InstallationResetService](../../../apps/backend/app/services/operator/installation_reset_service.ts#L48) · [OperatorDatabase in SQLite Backup v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/src/operator.ts#L65) · [Reset guide](../../docs/self-hosting/backups-and-restore.md#replace-an-installation)

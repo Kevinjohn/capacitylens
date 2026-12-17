@@ -40,4 +40,4 @@ flowchart TD
   target -->|no target| leave
 ```
 
-**Code references:** [displayPrefs.ts:212](../../../apps/frontend/src/lib/displayPrefs.ts#L212) · [runtimeSlice.ts:78](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L78) · [useSchedulerViewport.ts:275](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L275) · [resolveWeekStartSnapTarget.ts:25](../../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L25)
+**Code references:** [displayPrefs.ts:212](../../../apps/frontend/src/lib/displayPrefs.ts#L212) · [runtimeSlice.ts](../../../apps/frontend/src/store/slices/runtimeSlice.ts) · [useSchedulerViewport.ts:275](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L275) · [resolveWeekStartSnapTarget.ts:25](../../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L25)
