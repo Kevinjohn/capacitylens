@@ -47,7 +47,8 @@ flowchart TD
   seed --> write["Insert example rows, record exampleData audit and advance revision in the transaction"]
   write -->|HTTP 201| canonical["Refresh planning with a fresh authoritative read"]
   post -->|Commit uncertain| canonical
-  suspend -->|Departed company context| silent["reportExampleData skips the notice"]
+  post -->|Company context changed before reply| silent["reportExampleData skips the notice"]
+  canonical -->|Company context changed during refresh| silent
   canonical -->|Confirmed commit and read succeeded| done["Release suspension and show added notice"]
   canonical -->|Uncertain commit and read succeeded| feedback["Release suspension and show failure notice"]
   canonical -->|Read failed| reload["Keep suspension and ask for reload"]

@@ -52,10 +52,10 @@ Free-scroll snapping defaults on and has an internal test override. Programmatic
 
 - [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L150)
 - [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L154)
-- [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L203)
+- [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L205)
 - [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L275)
 - [resolveWeekStartSnapTarget.ts](../../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L21)
-- [Runtime snap preference](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L78) and [test-only storage override](../../../apps/frontend/src/lib/displayPrefs.ts#L218)
+- [Runtime snap preference](../../../apps/frontend/src/store/slices/runtimeSlice.ts) and [test-only storage override](../../../apps/frontend/src/lib/displayPrefs.ts#L218)
 - [schedulerConfig.ts](../../../apps/frontend/src/lib/schedulerConfig.ts#L33)
 - [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L167)
-- [useSchedulerViewport.test.tsx](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.test.tsx#L247)
+- [snap-week.db.spec.ts](../../../e2e/snap-week.db.spec.ts#L45)

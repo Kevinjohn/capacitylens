@@ -10,7 +10,7 @@ As an Owner, I want imports to stay outside undo history so that an accidental u
 
 ## Acceptance criteria
 
-- A changed import clears Undo/Redo history and retained deletion/recovery groups. Undo and Redo are unavailable after the app reads the replacement, so neither can reverse it or reach earlier changes. An unchanged import spends the confirmation while retaining the prior revision and history.
+- A changed import clears this page’s Undo/Redo history when the replacement revision is accepted. Undo and Redo are unavailable after the app reads the replacement, so neither can reverse it or reach earlier changes. An unchanged import spends the confirmation while retaining the prior revision and history.
 
 ## User flow
 
@@ -30,14 +30,13 @@ flowchart TD
   check -->|Stale or invalid destination| refused["Roll back the proof spend and keep history"]
   check -->|Unchanged| noop["Commit proof spend and return existing revision without changing history"]
   noop --> resume["runSuspendedReplacement resumes writes without a replacement refresh"]
-  check -->|Changed| remove["discardRestorationGroups and discardHistory for the company"]
-  remove --> commit["Replace rows, write audit and advance planning revision"]
+  check -->|Changed| commit["Replace rows, write audit and advance planning revision"]
   commit --> refresh["runSuspendedReplacement requests a fresh planning read"]
   submit -->|Commit uncertain| refresh
-  refresh -->|Read accepted| cache["planningCache uses server history availability for Undo and Redo"]
+  refresh -->|Read accepted| cache["acceptRead sees the higher revision and planningSessionSlice clears its local schedule history"]
   refresh -->|Read failed| reload["Keep writes suspended and require reload"]
 ```
 
 See [Preview and replace company data](US-DAT-02-import-json.md#code-flow) for the dispatch, refusal and recovery branches.
 
-**Code references:** [useServerImport.ts](../../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [imports_controller.ts](../../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../../apps/backend/app/services/company_import_service.ts#L151) · [suspendedReplacement.ts](../../../apps/frontend/src/store/suspendedReplacement.ts#L101) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts#L225) · [import_apply.spec.ts](../../../apps/backend/tests/functional/import_apply.spec.ts#L263) · [import_apply.spec.ts](../../../apps/backend/tests/functional/import_apply.spec.ts#L329)
+**Code references:** [useServerImport.ts](../../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [imports_controller.ts](../../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../../apps/backend/app/services/company_import_service.ts#L143) · [suspendedReplacement.ts](../../../apps/frontend/src/store/suspendedReplacement.ts#L101) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [import_apply.spec.ts](../../../apps/backend/tests/functional/import_apply.spec.ts#L263) · [import_apply.spec.ts](../../../apps/backend/tests/functional/import_apply.spec.ts#L329)

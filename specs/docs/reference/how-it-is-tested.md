@@ -30,33 +30,15 @@ The suites cover the frontend, backend and shared workspace packages.
   acknowledgement-only refresh, stale-edit refusal and sign-out clearing. Only those real
   backend assertions establish authenticated scheduler-write coverage. The failure case injects
   a refused response; successful writes are never mocked.
-- Planning-cache transition tests use controlled responses to check revision ordering,
-  pending and unconfirmed outcomes (including HTTP 408), context invalidation, explicit server write
-  access, the page's history id on every read and write, and Undo and Redo availability taken
-  only from the read. A missing write permission rejects
-  the snapshot; a read-only snapshot cannot open a writable draft or execute history. Completion results are suppressed if the initiating context changes during the
-  post-commit read. A context change or a lost reply starts a new history id, and a refused Undo or
-  Redo is followed by a read. The test transport keeps the server's history rules: it swaps recorded
-  before and after rows, and ends a history on another id, no id or a revision it does not hold.
-  Server tests cover the history itself: its limit, what ends it and its stored inverses. Pure
-  command builders
-  preserve captured fields and send explicit non-delete intents: an unchanged allocation copy uses
-  source-ID duplication, while a copy with edited non-date fields uses explicit creation with a fresh
-  ID. Scheduler booking commands use these builders. A separate
-  authenticated browser harness exercises the controller through real typed routes and SQLite:
-  create, move, resize, reassign, duplicate, grouped creation, archive/restore, update
-  Undo/Redo, stale-edit refusal, lost-response
-  recovery by refetch and sign-out cache clearing. The schedule uses the planning cache for bookings,
-  and Undo/Redo step through the server-held history for the page. History is
-  cleared on context changes and does not cover imports or irreversible privacy actions. Server
-  tests cover session-bound deletion and restoration of bookings,
-  time off, closures, phases and disciplines through the typed routes. Deleted rows stay hidden
-  from reads and exports. Only the deleting session can restore each group once, with the original
-  IDs and timestamps. Tests cover fresh Redo handles, surviving-child
-  links, failed-transaction rollback and cleanup after sign-out, revocation, expiry, credential
-  changes, privacy changes, anonymisation and import. Old groups cannot affect restored,
-  replacement or newer-deleted rows. Catalogue and resource screens keep their archive controls.
-  Server recovery tests do not establish complete screen-level Undo coverage.
+- Planning-cache tests use controlled responses to check the write queue, revision ordering,
+  unconfirmed writes and recovery after a failed read. A reply for a company the person has
+  left must not replace the current company's data.
+- Browser history tests cover recent booking and time-off changes. Undo and Redo send ordinary
+  planning requests. Reloading clears the history. Imports, anonymisation and changes to
+  company settings have no entry in it.
+- SQLite tests check planning writes against stored rows. A booking or time-off deletion removes
+  the row. Archiving a resource or catalogue item keeps it available for Restore. These checks
+  cover different operations from the browser's Undo and Redo controls.
 
 - Axe finds common problems such as missing names and low contrast. It does not replace testing
   with assistive technology.

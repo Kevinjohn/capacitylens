@@ -10,7 +10,7 @@ As a hosting operator, I want to install a release and establish its first Owner
 
 ## Acceptance criteria
 
-- The operator builds a tagged release, configures its private environment, SQLite path and HTTPS origin, then runs `app:upgrade` against the fresh database using the service environment and starts the service. In-place upgrades are a separate [operator action](US-INS-04-upgrade-release.md).
+- The operator [verifies and unpacks a Linux archive](US-INS-25-verify-linux-release.md) or builds a release tag, configures its private environment, SQLite path and HTTPS origin, then runs `app:upgrade` against the fresh database using the service environment and starts the service. In-place upgrades are a separate [operator action](US-INS-04-upgrade-release.md).
 - The beta release line is a fresh-install baseline: do not run `app:upgrade` on a database created by an earlier beta or alpha. Install fresh and use [the beta planning restore](US-INS-03-restore-beta-planning.md) if planning data should move.
 - After startup, check [readiness](US-INS-02-monitor-service-and-backups.md). Backups and recovery are separate actions: [create a backup](US-INS-05-create-backup.md), [prune old bundles](US-INS-11-prune-backups.md) and [restore a backup](US-INS-06-restore-backup.md).
 - Run `admission:bootstrap <email>` as the service user with the application environment. It prints a one-time invitation link privately; the optional `--role` defaults to Owner. A repeat for the same unregistered address replaces its waiting approval and invitation. `--cancel` removes the waiting approval, while the link can still be accepted. The optional allowed-domain rule still applies. See [Replace a lost setup link or cancel its waiting approval](US-INS-24-recover-bootstrap.md).
@@ -21,7 +21,7 @@ As a hosting operator, I want to install a release and establish its first Owner
 
 ```mermaid
 flowchart TD
-  prepare["Prepare tagged release and service environment"] --> upgrade["Run app:upgrade on the fresh database"]
+  prepare["Unpack a verified archive or build the tag, then configure the service"] --> upgrade["Run app:upgrade on the fresh database"]
   upgrade -->|Failed| recovery["Keep service stopped and investigate the reported failure"]
   upgrade -->|Succeeded| start["Start service and check readiness"]
   start -->|Not ready or unreachable| health["Use operator monitoring checks to investigate"]
@@ -35,7 +35,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  operator["Follow the native installation guide"] --> appUpgrade["Run AppUpgrade on the fresh database with service environment"]
+  operator["Use the verified archive or source build with the service environment"] --> appUpgrade["Run AppUpgrade on the fresh database with service environment"]
   appUpgrade --> delegate["AppUpgrade.run calls db:upgrade with --no-schema-generate"]
   delegate -->|Failed| stopped["Exit with failure; operator keeps the service stopped"]
   delegate -->|Succeeded| journal["SchemaIntegrityService.assertSchemaIntegrity checks shipped migration names against recorded names"]
@@ -54,6 +54,6 @@ flowchart TD
 
 For an existing edge or a proxy on a separate host or container, see [Configure trusted proxy networking](US-INS-20-configure-trusted-proxy.md).
 
-The [tagged container guide](../../docs/self-hosting/install-with-docker.md) covers the container route. The [beta restore story](US-INS-03-restore-beta-planning.md) covers moving planning to a fresh installation. The [disposable demo](../data/US-DAT-06-seed-and-no-reseed.md) covers evaluation on temporary storage.
+For a managed process, follow [managed hosting](../../docs/self-hosting/managed-vps/index.md). [Install with Compose](US-INS-26-compose-installation.md) covers the container route. [Verify and hand over](US-INS-27-verify-and-hand-over.md) covers the final checks. The [beta restore story](US-INS-03-restore-beta-planning.md) covers moving planning to a fresh installation. The [disposable demo](../data/US-DAT-06-seed-and-no-reseed.md) covers evaluation on temporary storage.
 
-**Code references:** [Bootstrap recovery](US-INS-24-recover-bootstrap.md#code-flow) · [Native installation](../../docs/self-hosting/install-without-docker.md) · [Admission configuration](../../../apps/backend/config/admission.ts#L1) · [Ace registration](../../../apps/backend/adonisrc.ts#L28) · [app_upgrade.ts](../../../apps/backend/commands/app_upgrade.ts#L8) · [schema_integrity_service.ts](../../../apps/backend/app/services/schema_integrity_service.ts#L38) · [first_company_setup_controller.ts](../../../apps/backend/app/controllers/first_company_setup_controller.ts#L1)
+**Code references:** [Bootstrap recovery](US-INS-24-recover-bootstrap.md#code-flow) · [Native installation](../../docs/self-hosting/install-without-docker.md) · [Admission configuration](../../../apps/backend/config/admission.ts#L1) · [Ace registration](../../../apps/backend/adonisrc.ts#L36) · [app_upgrade.ts](../../../apps/backend/commands/app_upgrade.ts#L8) · [schema_integrity_service.ts](../../../apps/backend/app/services/schema_integrity_service.ts#L38) · [first_company_setup_controller.ts](../../../apps/backend/app/controllers/first_company_setup_controller.ts#L1)

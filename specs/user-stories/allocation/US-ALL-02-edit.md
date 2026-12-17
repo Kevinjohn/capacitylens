@@ -26,7 +26,7 @@ As an Editor, I want to change an allocation in place so that an updated plan ke
 | Ignore working days | Checkbox          | Prefilled with the saved value; hidden for external resources                                                                                                                                                                                                                                                                                                                                                                               |
 
 - In Hours mode or for an external resource, if you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**.
-- Save checks the form’s opening context and revision. A stale draft must be reopened. Edits keeping the same assignee skip the first-working-day and time-off/closure start checks. An unrelated Days or Blocks edit preserves the saved end when the inputs that determine the span stay the same. Changing dates or Ignore working days can still fail the server’s availability bounds check. Cancel discards an unsent draft.
+- Save checks the form’s opening company and row timestamp. A stale draft must be reopened. Edits keeping the same assignee skip the first-working-day and time-off/closure start checks. An unrelated Days or Blocks edit preserves the saved end when the inputs that determine the span stay the same. Changing dates or Ignore working days can still fail the server’s availability bounds check. Cancel discards an unsent draft.
 - A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** in the form and keeps the editor open.
 
 ## User flow
@@ -55,7 +55,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Bar["AllocationBar activation in Work mode"] --> Draft["useAllocationDialogInputs captures company context and revision"]
+  Bar["AllocationBar activation in Work mode"] --> Draft["useAllocationDialogInputs captures company context and opening row timestamp"]
   Draft --> Form["AllocationDialog shows the saved values"]
   Form -->|Hours or external: edit Start past End| Align["DateRangeFields and createDateRangeStartChange advance End to Start"]
   Align --> Form
@@ -69,26 +69,29 @@ flowchart TD
   Validate -->|invalid| Field["Field error; keep draft"]
   Validate -->|valid| Update["updateAllocation → buildAllocationUpdate"]
   Update -->|unchanged diff| Close
-  Update -->|changes| Send["sendPlanningIntent sends allocation.update without expectedUpdatedAt"]
+  Update -->|changes| Send["updateAllocation attaches the form's openedUpdatedAt to allocation.update"]
   Send --> Pending["applyPendingVisualOverlay draws the proposed update"]
   Send --> Writer["AllocationIntentService.update validates and writes the scoped row"]
   Writer -->|accepted receipt| Saved["Close form and show any advisory"]
   Writer -->|refused or unconfirmed| Refusal["Report form error; shared write flow owns recovery"]
 ```
 
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers receipt reconciliation, including an accepted change whose canonical refresh fails. The wire update uses the company base revision and omits `expectedUpdatedAt`, including when Assignee changes. The [general edit decision](../../decisions.md#data-and-company-separation) requires the opening row timestamp. The update omits blank Note values, so the diff keeps the saved Note. See [Decision gaps](../GAPS.md).
+[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers receipt reconciliation, including an accepted change whose canonical refresh fails. The form captures `openedUpdatedAt`; `saveDraft` passes it through `updateAllocation`, which sends it with the typed intent (falling back to the current row timestamp when absent). The planning cache carries it into the mutation, and the server checks it before writing. If an earlier queued write changes this row, the cache advances the queued expected timestamp to that write's returned timestamp. This matches the per-row concurrency decision. The update omits blank Note values, so the diff keeps the saved Note.
 
 **Code references:**
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L200)
-- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L55)
+- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L54)
 - [DateRangeFields](../../../apps/frontend/src/components/scheduler/AllocationDialogFieldLayout.tsx#L44)
 - [createDateRangeStartChange](../../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L161)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L218)
-- [allocationSlice.ts](../../../apps/frontend/src/store/slices/allocationSlice.ts#L138)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L186)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L80)
-- [AllocationDialog.edit.test.tsx](../../../apps/frontend/src/components/scheduler/AllocationDialog.edit.test.tsx#L174)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L164)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L224)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L383)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L187)
+- [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts#L687)
+- [planningCache.ts queued timestamp chaining](../../../apps/frontend/src/data/planning/planningCache.ts#L204)
+- [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L153)
+- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L72)
+- [allocation.db.spec.ts](../../../e2e/allocation.db.spec.ts#L273)

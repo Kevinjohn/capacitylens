@@ -31,7 +31,7 @@ flowchart TD
 flowchart TD
   active["PlanningController.show calls readPlanning with live effective access"] -->|Current revision| metadata["Return metadata without row data"]
   active -->|Full snapshot| project["projectStateForReader scopes rows and applies projectForReader"]
-  receipt["PlanningService builds receipt changes from projected active before and after rows"] --> project
+  receipt["buildWrittenProjectionChanges or buildLifecycleProjectionChanges projects mutation receipt rows for the writer’s role"] --> display
   project -->|Owner| owner["Preserve real name and codeName"]
   project -->|Other role| safe["Keep isPrivate and substitute the quoted name; withhold raw codeName"]
   owner --> display["Browser consumes planning rows"]
@@ -44,4 +44,4 @@ flowchart TD
 
 See [Review archived records](../settings/US-SET-12-archived-deleted.md#code-flow) for the resulting archive controls and error handling.
 
-**Code references:** [state_projection.ts](../../../apps/backend/app/services/planning/state_projection.ts#L10) · [restricted_fields.ts](../../../apps/backend/app/services/planning/restricted_fields.ts#L73) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L162) · [Receipt projection](../../../apps/backend/app/services/planning_service.ts#L395) · [PlanningController.show](../../../apps/backend/app/controllers/planning_controller.ts#L18) · [PlanningArchiveController.show](../../../apps/backend/app/controllers/planning_archive_controller.ts#L18) · [archiveRecovery.ts](../../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L38) · [ArchivedEntitySection.tsx](../../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L299) · [archive_recovery.spec.ts](../../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L292)
+**Code references:** [state_projection.ts](../../../apps/backend/app/services/planning/state_projection.ts#L41) · [restricted_fields.ts](../../../apps/backend/app/services/planning/restricted_fields.ts#L73) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L116) · [Receipt projection](../../../apps/backend/app/services/planning/mutation_changes.ts) · [PlanningController.show](../../../apps/backend/app/controllers/planning_controller.ts#L18) · [PlanningArchiveController.show](../../../apps/backend/app/controllers/planning_archive_controller.ts#L18) · [archiveRecovery.ts](../../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L38) · [ArchivedEntitySection.tsx](../../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L299) · [archive_recovery.spec.ts](../../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L296)

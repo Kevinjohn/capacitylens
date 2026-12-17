@@ -51,10 +51,10 @@ flowchart TD
 **Code references:**
 
 - [planningCapacity.ts](../../../apps/frontend/src/store/planningCapacity.ts#L24)
-- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L199)
-- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L221)
+- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L196)
+- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L218)
 - [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L98)
 - [schedulerGridDialog.ts](../../../apps/frontend/src/components/scheduler/schedulerGridDialog.ts#L6)
 - [SchedulerGridGroupHeader.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L26)
 - [SchedulerGridHeader.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridHeader.tsx#L48)
-- [SchedulerGrid.test.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.test.tsx#L416)
+- [scheduler.db.spec.ts](../../../e2e/scheduler.db.spec.ts#L509)

@@ -1,6 +1,6 @@
 ---
 title: Install without Docker
-description: Clone CapacityLens at a release tag, build it and run it under systemd behind an HTTPS proxy on a Linux host.
+description: Install a Linux release archive or build a release tag and run it under systemd behind an HTTPS proxy on a Linux host.
 prev:
   text: Install CapacityLens
   link: /self-hosting/install
@@ -11,11 +11,12 @@ next:
 
 # Install without Docker
 
-CapacityLens installs from the repository: clone it at a release tag, install, build and run it
-under a process manager behind an HTTPS proxy on the same machine. These steps use a Linux host
-with systemd, Git, Node 24.19.0 or later within the 24.x line, and pnpm at the version named in the
-`packageManager` field of `package.json` (`corepack enable` provides it). Install `python3`, `make`
-and `g++` as well (on Debian or Ubuntu, `sudo apt-get install python3 make g++`): the SQLite driver,
+Use a verified Linux release archive or build the tagged source. Both use a process manager
+behind an HTTPS proxy on the same machine. These steps use systemd and Node 24.19.0 or later
+within the 24.x line.
+
+For a source build, install Git and the pnpm version named in the `packageManager` field of
+`package.json` (`corepack enable` provides it). Install `python3`, `make` and `g++` as well (on Debian or Ubuntu, `sudo apt-get install python3 make g++`): the SQLite driver,
 `better-sqlite3`, compiles with them when no prebuilt binary matches the host. Whoever manages hosting
 installs it and remains responsible for backups, upgrades and service health. Replace `X.Y.Z`,
 hostnames and addresses with your own.
@@ -34,12 +35,12 @@ sudo useradd --system --home /var/lib/capacitylens --shell /usr/sbin/nologin cap
 sudo install -d -o capacitylens -g capacitylens -m 0700 /var/lib/capacitylens /var/lib/capacitylens/backups
 ```
 
-Install Node 24 or later on the host and verify it with `node --version`.
+Install the supported Node 24 version on the host and verify it with `node --version`.
 
 ### 2. Install from a pre-built release tarball (recommended) {#clone-install-and-build}
 
-Each tagged GitHub Release attaches pre-built Linux tarballs (`linux-x64` and `linux-arm64`) plus
-`SHA256SUMS.txt`. They contain only the compiled server, built web app, production dependencies and
+For releases that include native archives, choose the archive for your host (`linux-x64` or `linux-arm64`) and download it with
+`SHA256SUMS.txt`. The archives contain the compiled server, built web app, production dependencies and
 service templates — no repository clone, `pnpm` or build tools are needed on the server:
 
 ```bash
@@ -64,7 +65,7 @@ sudo pnpm run build
 
 The server runs from `/opt/capacitylens/apps/backend/build`, which serves the web app and the API.
 The service user needs read access to `/opt/capacitylens`, but not to the clone's Git metadata.
-Keep `.git` readable by root alone, so a fault in the running server cannot read the repository
+For a source checkout only, keep `.git` readable by root alone, so a fault in the running server cannot read the repository
 history or remote settings:
 
 ```bash
@@ -96,12 +97,10 @@ to `/var/lib/capacitylens/capacitylens.db` and `CAPACITYLENS_BACKUP_DIR` to its 
 Keep open access disabled.
 
 Mail is optional for the first Owner: the bootstrap link is printed on the server and company
-creation needs no email. Without the `CAPACITYLENS_MAIL_*` settings, invitations and address
-confirmation are refused with a visible message asking for mail to be configured, the sign-in screen
-offers no password reset, and Owner password recovery uses the stopped-server
+creation needs no email. Without the `CAPACITYLENS_MAIL_*` settings, Team & access shows a single-use invitation link to share privately. Open sign-up and password
+reset by email are unavailable. Owner password recovery uses the stopped-server
 [`owner:reset-password` command](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password).
-Fill in the mail settings before inviting anyone else. See
-[Configuration](/self-hosting/configuration) for sign-in, mail, proxy and optional settings.
+See [Configuration](/self-hosting/configuration) for sign-in, mail, proxy and optional settings.
 
 ### 4. Upgrade the database and start the service
 

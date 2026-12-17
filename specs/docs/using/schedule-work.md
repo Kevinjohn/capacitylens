@@ -57,9 +57,9 @@ status, task or note, then select **Save**. Select **Duplicate** to copy the boo
 to remove it. Repeat occurrences can’t be duplicated. On a phone, scroll through the fields while
 **Cancel** and **Save** stay visible above the separate **Delete** and **Duplicate** actions.
 
-If another session changes the schedule while the form is open, Save is refused: **The schedule
-changed while you were editing. Close and reopen the form, then re-apply your changes.** This keeps
-your edits from overwriting the newer schedule.
+If the booking has changed or disappeared since you opened the form, reopen it and check the
+latest schedule before applying your changes. A change to another booking does not by itself
+block the save.
 
 Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. The browser keeps up to 10 recent schedule and time-off changes for the current session; switching companies or reloading the page clears the undo stack. Press **Ctrl+Shift+Z** (**⌘⇧Z** on macOS) or select **Redo** to re-apply an undone change. A message confirms each Undo or Redo.
 

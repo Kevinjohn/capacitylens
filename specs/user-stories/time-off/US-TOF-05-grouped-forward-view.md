@@ -67,5 +67,5 @@ The page consumes the authorized, role-projected [planning read](../REFERENCE.md
 - [useClientPagedList.ts](../../../apps/frontend/src/components/common/useClientPagedList.ts)
 - [timeOffView.ts](../../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
 - [projection.ts](../../../packages/shared/src/domain/lifecycle/projection.ts#L36)
-- [TimeOffList.test.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L220)
-- [TimeOffList.test.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.test.tsx#L382)
+- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L57)
+- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L57)

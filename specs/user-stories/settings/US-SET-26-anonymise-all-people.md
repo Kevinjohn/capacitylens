@@ -16,7 +16,7 @@ As an Owner, I want to anonymise all people so that identifying details and depe
 
 - **Anonymise all people** opens the warning, whose footer holds **Cancel** and **Anonymise all people**. Cancel the warning to close it, or select **Anonymise all people** again to open the password dialog in its place. Cancel the password dialog to return to the warning, or select **Continue** to confirm.
 - While the request runs, a dialog that cannot be dismissed says **Anonymising people…**.
-- The scrub covers every resource kind, including inactive rows, and their allocation and time-off notes. Resources, company, catalogue, memberships and links remain. Archive statuses are retained. The scrub removes retained deletion recovery and clears Undo/Redo history.
+- The scrub covers every resource kind, including inactive rows, and their allocation and time-off notes. Resources, company, catalogue, memberships and links remain. Archive statuses are retained.
 - Success shows **People anonymised** with **All people in this company have been anonymised. Reload to view the updated schedule.** and **Reload**. Selecting **Reload** or dismissing the dialog reloads the whole page.
 - If the outcome is uncertain, planning writes stay suspended and the warning offers **Reload**. **Cancel** closes the warning. Reopening **Anonymise all people** offers **Reload** again, and leaving the page reloads it. The error notification can be dismissed. If the person left the page or changed companies while the request was pending, a confirmed or uncertain outcome reloads the page at once.
 
@@ -55,7 +55,7 @@ flowchart TD
   send --> endpoint["CompanyAnonymisationsController checks live Owner and consumes proof in the transaction"]
   endpoint -->|Refused| resume["Roll back and show error; resume writes"]
   endpoint -->|Proof checked and spent| scrub["AnonymisationService.anonymiseResources scrubs every resource kind and dependent notes"]
-  scrub --> commit["Clear restoration and history, then record audit and revision"]
+  scrub --> commit["Record audit and advance revision"]
   commit -->|HTTP 204, same company| done["Show People anonymised with Reload"]
   done -->|Reload or dismiss| reload["Reload the entire page"]
   commit -->|HTTP 204, company changed| reload
@@ -67,4 +67,4 @@ flowchart TD
 
 See [password proof issuance](../data/US-DAT-08-preview-exact-import.md#code-flow) for the shared authorization callback and [Anonymise an archived resource](../resources/US-RES-16-anonymise-resource.md) for the individual action.
 
-**Code references:** [CompanyAnonymiseSection.tsx](../../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L62) · [Warning and password controls](../../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L135) · [Shell error notifications](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L19) · [company_anonymisations_controller.ts](../../../apps/backend/app/controllers/company_anonymisations_controller.ts#L26) · [anonymisation_service.ts](../../../apps/backend/app/services/anonymisation_service.ts#L40) · [suspendedReplacement.ts](../../../apps/frontend/src/store/suspendedReplacement.ts#L79) · [anonymise.spec.ts](../../../apps/backend/tests/functional/anonymise.spec.ts#L329)
+**Code references:** [CompanyAnonymiseSection.tsx](../../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L62) · [Warning and password controls](../../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L135) · [Shell error notifications](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L19) · [company_anonymisations_controller.ts](../../../apps/backend/app/controllers/company_anonymisations_controller.ts#L26) · [anonymisation_service.ts](../../../apps/backend/app/services/anonymisation_service.ts#L32) · [suspendedReplacement.ts](../../../apps/frontend/src/store/suspendedReplacement.ts#L79) · [anonymise.spec.ts](../../../apps/backend/tests/functional/anonymise.spec.ts#L250)

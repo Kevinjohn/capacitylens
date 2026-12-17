@@ -35,4 +35,4 @@ flowchart TD
 
 The form continues with [Recover a forgotten password](../account/US-ACCOUNT-03-password-reset.md#code-flow).
 
-**Code references:** [BootstrapService](../../../apps/backend/app/services/auth/bootstrap_service.ts#L73) · [SessionService.readSignInScreenOptions](../../../apps/backend/app/services/auth/session_service.ts#L99) · [SignInGate](../../../apps/frontend/src/auth/AuthProvider.tsx#L241) · [fetchBootstrapAuthStatus](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L145) · [SignInScreen.tsx](../../../apps/frontend/src/auth/SignInScreen.tsx#L97) · [ForgotPassword.tsx](../../../apps/frontend/src/auth/ForgotPassword.tsx#L41)
+**Code references:** [BootstrapService](../../../apps/backend/app/services/auth/bootstrap_service.ts#L73) · [SessionService.readSignInScreenOptions](../../../apps/backend/app/services/auth/session_service.ts#L103) · [SignInGate](../../../apps/frontend/src/auth/AuthProvider.tsx#L245) · [fetchBootstrapAuthStatus](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L54) · [SignInScreen.tsx](../../../apps/frontend/src/auth/SignInScreen.tsx#L97) · [ForgotPassword.tsx](../../../apps/frontend/src/auth/ForgotPassword.tsx#L41)

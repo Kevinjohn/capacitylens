@@ -34,23 +34,24 @@ flowchart TD
 flowchart TD
   Entry["ActivityList opens ConfirmRemoveDialog for archive"] --> Confirm{"Confirmation action"}
   Confirm -->|Cancel| Close["Close without dispatch"]
-  Confirm -->|Archive| Send["ActivityList calls deleteActivity, which sends catalogue.archive for the current row"]
-  Send -->|viewer guard or missing row| Skip["No archive request"]
-  Send -->|dispatch| Srv["transitionLifecycle requires an active scoped activity and sets archivedAt"]
+  Confirm -->|Archive| Send["ActivityList calls deleteActivity, which checks isPlanningWriteBlocked and looks up the scoped row"]
+  Send -->|Write blocked or row missing| Skip["No archive request"]
+  Send -->|Write allowed and row found| Intent["Send catalogue.archive with the activity's expectedUpdatedAt"]
+  Intent --> Srv["transitionLifecycle finds the row and compares the supplied timestamp before archive checks active status and sets archivedAt"]
   Srv -->|accepted receipt| Done["acceptReceipt applies the active projection; linked bookings leave active views"]
   Done --> Refresh["Revision-keyed archive queries can reload; receipt can show hidden allocation count"]
   Srv -->|refused or unconfirmed| Error["Shared planning flow reports the outcome"]
 ```
 
-Only the activity row gets `archivedAt`. Its active projection hides linked bookings without removing the stored links. Eligible Schedule Undo can restore the activity. The archive uses `deleteActivity`, keeps ordinary history and refreshes archive reads through the revision key. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the acknowledged, refused and unconfirmed write outcomes. [Archived records](../REFERENCE.md#archived-records) traces the role-specific archive reads.
+Only the activity row gets `archivedAt`. Its active projection hides linked bookings without removing the stored links. Restore is available from the archived activity row. The archive uses `deleteActivity` and refreshes archive reads through the revision key. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the acknowledged, refused and unconfirmed write outcomes. [Archived records](../REFERENCE.md#archived-records) traces the role-specific archive reads.
 
 **Code references:**
 
-- [ActivityList](../../../apps/frontend/src/components/activities/ActivityList.tsx#L204)
+- [ActivityList](../../../apps/frontend/src/components/activities/ActivityList.tsx#L330)
 - [ConfirmRemoveDialog](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L44)
-- [Catalogue lifecycle writer](../../../apps/backend/app/services/planning/planning_writer_service.ts#L73)
+- [Catalogue lifecycle writer](../../../apps/backend/app/services/planning/planning_writer_service.ts#L79)
 - [Archive projection](../../../packages/shared/src/domain/lifecycle/projection.ts#L36)
 - [Impact notice](../../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
-- [Activity archive](../../../apps/frontend/src/store/typedPlanningActions.ts#L190)
+- [Activity archive](../../../apps/frontend/src/store/planningActions.ts#L265)
 - [Archived records](../REFERENCE.md#archived-records)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

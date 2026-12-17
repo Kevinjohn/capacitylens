@@ -17,6 +17,8 @@ As an Editor, I want a mismatched placeholder reassignment to be rejected so tha
 - A reassignment onto a placeholder bound to a different effective project is rejected. A drop that passes date preflight can briefly show a pending bar before the server refuses the reassignment.
 - The allocation stays unchanged and the user sees a reason.
 
+During a gesture, the store supplies the current confirmed row timestamp for the write. [Sequencing and recovery](US-SCH-21-sequence-and-confirm-schedule-changes.md) covers waiting writes and an unconfirmed reply.
+
 ## User flow
 
 ```mermaid
@@ -39,8 +41,8 @@ flowchart TD
   Release -->|different row, calendar accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
   Release -->|no different target| Other["Same-row branch"]
   Send --> Pending["applyPendingVisualOverlay draws the proposed destination while pending"]
-  Send --> Commit["commit checks live write access and revision. The reassignment handler resolves target and load, then calls writeEntity"]
-  Commit -->|access or revision refusal| Error["Shared planning flow owns refusal and refresh"]
+  Send --> Commit["The planning transaction checks live write access. The reassignment handler resolves target and load, then calls writeEntity with the row timestamp"]
+  Commit -->|Access or stale row refusal| Error["Shared planning flow owns refusal and refresh"]
   Commit -->|Prepare the candidate and validate entity rules| REFS["assertAllocationRefs checks the placeholder against the effective project"]
   REFS -->|effective project mismatch| Refuse["Refuse reassignment; preserve original dates and resource"]
   REFS -->|Binding allowed| FURTHER["Check placement bounds, then start-day and absence rules before writing, as in SCH-06"]
@@ -54,8 +56,7 @@ The effective project can come from a Project-specific activity or the allocatio
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L189)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
-- [allocationSlice.ts](../../../apps/frontend/src/store/slices/allocationSlice.ts#L154)
-- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L89)
-- [refs.ts](../../../packages/shared/src/domain/assertions/refs.ts#L374)
-- [refs.ts](../../../packages/shared/src/domain/assertions/refs.ts#L432)
-- [AllocationBar.pointerDrag.interaction.test.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.pointerDrag.interaction.test.tsx#L202)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L406)
+- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L94)
+- [refs.ts](../../../apps/backend/app/services/planning/assertions/refs.ts#L374)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L1)

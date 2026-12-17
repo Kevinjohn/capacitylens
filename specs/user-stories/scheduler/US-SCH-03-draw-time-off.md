@@ -54,5 +54,5 @@ A reverse draw can reach a closure at its sorted start if the original pointer-d
 - [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)
 - [useResourceLaneInteraction.ts](../../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L60)
 - [useResourceLaneInteraction.ts](../../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L79)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L116)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L39)
+- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L119)
+- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L42)

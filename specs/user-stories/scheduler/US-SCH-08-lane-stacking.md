@@ -48,8 +48,8 @@ The lane packer uses the drawn bars, including any pending visual overlay. [Plan
 
 **Code references:**
 
-- [pendingVisualOverlay.ts](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts#L132)
-- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L199)
+- [pendingVisualOverlay.ts](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
+- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L196)
 - [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L62)
 - [lanePacking.ts](../../../apps/frontend/src/lib/lanePacking.ts#L41)
 - [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L183)

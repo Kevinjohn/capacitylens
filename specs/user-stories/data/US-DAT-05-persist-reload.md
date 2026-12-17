@@ -11,9 +11,9 @@ As a company member, I want saved planning changes to persist after reload so th
 ## Acceptance criteria
 
 - A committed planning change remains after reload, including in the disposable demo while it is running. The browser reads the server state. Device display preferences have a separate local store.
-- An ordinary refusal reports the error. A stale edit requests a fresh read, and a successful reread can clear the conflict notice. A 401 clears company planning data and checks the session. A 403 alone leaves the previously accepted rows and history in place. A later company-directory check can remove the company if access has ended.
+- An ordinary refusal reports the error. A stale edit cancels queued writes and requests a fresh read. The conflict can resolve silently. A 401 clears company planning data and checks the session. A 403 alone leaves the previously accepted rows and history in place. A later company-directory check can remove the company if access has ended.
 - When a reply is lost or does not establish the outcome, the app rereads the server and asks the person to check the change. It never automatically resends the write. A read failure remains visible until a successful read. Reload the page to try again.
-- A confirmed edit can still be awaiting the read that supplies Undo and Redo. If that read fails, further writes wait for successful reconciliation.
+- A confirmed edit can still be awaiting a read that reconciles the committed rows. If that read fails, further writes wait for successful reconciliation.
 
 ## User flow
 
@@ -34,23 +34,23 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  action["Typed action calls planningSessionSlice.sendPlanningIntent"] --> availability["Check ready planning context and permission"]
-  availability --> send["planningTransport sends intent, company, base revision and mutation ID"]
+  action["Typed action calls planningSessionSlice.sendPlanningIntent"] --> availability["Check planning context, suspension and View as member state"]
+  availability --> queued["Queue while a write is in flight; take current base revision at dispatch"]
+  queued --> send["planningTransport sends intent, company, base revision mutation ID and row verifier where applicable"]
   send --> server["PlanningMutationsController invokes authorized mutatePlanning"]
   server -->|Valid commit| receipt["acceptReceipt validates response and applies rows when its base matches the cache"]
-  receipt -->|Current contiguous receipt with history, no company upsert and current company date| fast["Apply rows and history; abort older read; ready without rereading"]
+  receipt -->|Current contiguous receipt with no company upsert and current company date| fast["Apply rows; abort older read; ready without rereading"]
   receipt -->|Other accepted receipt| read["Reread with current revision where available; snapshot may carry metadata only"]
   server -->|401| lose["Drop planning scope and revalidate auth"]
   server -->|403| forbidden["Report refusal and retain previously accepted rows and history"]
-  server -->|409 other than reused ID| stale["Record refusal and reread"]
+  server -->|Stale revision| stale["Record refusal, cancel queued writes and reread"]
   stale --> read
   server -->|Ordinary validation or business refusal| refusal["Keep returned message and code"]
-  refusal -->|Explicit restoration-impact consent| send
-  server -->|Committed mutation ID reused| uncertain["settleUnconfirmed rotates history ID and clears Undo/Redo availability"]
+  server -->|Committed mutation ID reused| uncertain["settleUnconfirmed cancels queued writes and rereads"]
   send -->|Unavailable, HTTP 408 or 5xx, unreadable or invalid success| uncertain
   receipt -->|Invalid receipt| uncertain
   uncertain --> read
-  read -->|Accepted| settled["Read supplies access, revision, date, history and any changed rows"]
+  read -->|Accepted| settled["Read supplies access, revision, date and any changed rows"]
   settled -->|After uncertain write| check["Ask the person to check the change"]
   read -->|Failed| retry["Show read error until a successful read"]
   retry --> read
@@ -58,6 +58,6 @@ flowchart TD
   snapshot --> settled
 ```
 
-See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for the shared sender and response boundaries. A row verifier such as `expectedUpdatedAt`, when sent by the edit, is distinct from the base company revision. Explicit restoration-impact confirmation resubmits the refused operation with the same mutation ID and the confirmed count.
+See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for the shared sender and response boundaries. A row verifier such as `expectedUpdatedAt`, when sent by the edit, is distinct from the base company revision. Schedule Undo and Redo are recorded from supported receipts in this page.
 
-**Code references:** [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L81) · [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L138) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts#L214) · [Receipt and write failures](../../../apps/frontend/src/data/planning/planningCache.ts#L468) · [planningTransport.ts](../../../apps/frontend/src/data/planning/planningTransport.ts#L56) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L192) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L233) · [planning_controller.ts](../../../apps/backend/app/controllers/planning_controller.ts#L9)
+**Code references:** [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L164) · [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [Receipt and write failures](../../../apps/frontend/src/data/planning/planningCache.ts#L481) · [planningTransport.ts](../../../apps/frontend/src/data/planning/planningTransport.ts) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L196) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L190) · [planning_controller.ts](../../../apps/backend/app/controllers/planning_controller.ts#L9)

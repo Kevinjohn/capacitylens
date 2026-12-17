@@ -16,7 +16,9 @@ As an Editor, I want to drag an allocation onto another resource so that I can r
 
 - Dragging an allocation to another resource reassigns it when valid.
 - The gesture measures working days against the source and re-places that span using the destination calendar. A straight drop proposes the original start. A horizontal change can move or snap the start. A straight drop can be refused when the destination does not work that day. Pending and confirmed bars appear at the destination when its row and the relevant dates are visible.
-- While the write is pending, the proposed bar is faded, marked busy and has pointer interaction disabled. A refusal restores the confirmed placement. A stale revision or ordinary 409 can refresh the Schedule and restore write availability without a separate warning. A 403 generally uses the shell’s refusal alert. Other surfaced errors can produce a caller notice. An accepted change can still leave an error if the follow-up read fails.
+- While the write is pending, the proposed bar is faded, marked busy and has pointer interaction disabled. A refusal restores the confirmed placement. A row conflict can refresh the Schedule and restore write availability without a separate warning. A 403 generally uses the shell’s refusal alert. Other surfaced errors can produce a caller notice. An accepted change can still leave an error if the follow-up read fails.
+
+During a gesture, the store supplies the current confirmed row timestamp for the write. [Sequencing and recovery](US-SCH-21-sequence-and-confirm-schedule-changes.md) covers waiting writes and an unconfirmed reply.
 
 ## User flow
 
@@ -30,7 +32,7 @@ flowchart TD
   Release -->|eligible change| Pending["Show a pending bar if its destination and dates are in view"]
   Pending -->|accepted| Saved["See the reassigned booking if it is in view, and any advisory"]
   Pending -->|403 or other surfaced refusal| Error["Confirmed placement returns. The shell or action can show the refusal"]
-  Pending -->|Stale revision or 409| Conflict["Canonical refresh can restore the confirmed bar silently"]
+  Pending -->|Row conflict or other ordinary 409| Conflict["Canonical refresh can restore the confirmed bar silently"]
   Pending -->|unconfirmed| Unknown["Check the Schedule to see whether the booking changed"]
   Saved -->|follow-up read fails| Refresh["See read error until a successful refresh"]
 ```
@@ -48,11 +50,11 @@ flowchart TD
   Dates -->|calendar preflight fails| Notice["Show working-day drop error; no request"]
   Dates -->|accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
   Send --> Pending["applyPendingVisualOverlay projects destination and dates. Model visibility still applies"]
-  Send --> Commit["commit checks live access and revision; AllocationIntentService.reassign reconciles target load"]
+  Send --> Commit["The planning transaction checks live access; AllocationIntentService.reassign reconciles target load and writeEntity checks the row timestamp"]
   Commit --> Verify["writeEntity checks target project binding, working day, start absence and availability bounds"]
   Verify -->|accepted receipt| Done["Show reassignment notice and any advisory"]
   Verify -->|Validation refusal| Error["Refuse the whole move. Caller can display the reason"]
-  Commit -->|Access or revision refusal| Recover["NAV-04 refusal handling. A conflict can refresh silently"]
+  Commit -->|Access or stale row refusal| Recover["NAV-04 refusal handling. A conflict can refresh silently"]
   Commit -->|lost or invalid reply| Unknown["Canonical read can show complete reassignment; no replay"]
 ```
 
@@ -69,8 +71,8 @@ The client preflight checks the effective working day. The server also checks wh
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
 - [gestureMath.ts](../../../apps/frontend/src/lib/gestureMath.ts#L110)
-- [allocationSlice.ts](../../../apps/frontend/src/store/slices/allocationSlice.ts#L154)
-- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L89)
-- [domain.ts](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L206)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L406)
+- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L94)
+- [domain.ts](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L207)
 - [pendingVisualOverlay.ts](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
-- [AllocationBar.pointerDrag.interaction.test.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.pointerDrag.interaction.test.tsx#L202)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L1)

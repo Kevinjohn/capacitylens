@@ -40,10 +40,10 @@ flowchart TD
 
 Prev and Next are available to Schedule readers. The action only changes the timeline origin. The planning refresh subscriber reacts to active-company changes, so panning sends no request.
 
-**Code references:** [resolveWeekStartSnapTarget.ts:59](../../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L59) · [useSchedulerGridModel.ts:199](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L199)
+**Code references:** [resolveWeekStartSnapTarget.ts:59](../../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L59) · [useSchedulerGridModel.ts:196](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L196)
 
 - [ToolbarDateNavigation.tsx](../../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx#L35)
 - [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L146)
 - [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L176)
-- [planningRefresh.ts](../../../apps/frontend/src/store/planningRefresh.ts#L8)
+- [planningRefresh.ts](../../../apps/frontend/src/store/planningRefresh.ts#L9)
 - [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)

@@ -42,4 +42,4 @@ flowchart TD
   kind -->|focused allocation| focus["Focus the obscured bar and assert it clears sticky header and resource column"]
 ```
 
-**Code references:** [a11y.db.spec.ts:14](../../../e2e/a11y.db.spec.ts#L14) · [a11y.db.spec.ts:74](../../../e2e/a11y.db.spec.ts#L74) · [a11y.db.spec.ts:136](../../../e2e/a11y.db.spec.ts#L136) · [a11y.db.spec.ts:156](../../../e2e/a11y.db.spec.ts#L156) · [a11y.db.spec.ts:188](../../../e2e/a11y.db.spec.ts#L188) · [a11y.db.spec.ts:214](../../../e2e/a11y.db.spec.ts#L214) · [a11y.db.spec.ts:225](../../../e2e/a11y.db.spec.ts#L225) · [a11y.db.spec.ts:251](../../../e2e/a11y.db.spec.ts#L251)
+**Code references:** [a11y.db.spec.ts:14](../../../e2e/a11y.db.spec.ts#L14) · [a11y.db.spec.ts:40](../../../e2e/a11y.db.spec.ts#L40) · [a11y.db.spec.ts:89](../../../e2e/a11y.db.spec.ts#L89) · [a11y.db.spec.ts:118](../../../e2e/a11y.db.spec.ts#L118) · [a11y.db.spec.ts:132](../../../e2e/a11y.db.spec.ts#L132) · [a11y.db.spec.ts:139](../../../e2e/a11y.db.spec.ts#L139) · [a11y.db.spec.ts:156](../../../e2e/a11y.db.spec.ts#L156) · [a11y.db.spec.ts:174](../../../e2e/a11y.db.spec.ts#L174)

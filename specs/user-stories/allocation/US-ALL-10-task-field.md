@@ -55,9 +55,9 @@ Save follows the [create](US-ALL-01-create.md) or [edit](US-ALL-02-edit.md) vali
 
 - [AllocationScheduleFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L46)
 - [allocationDialogDraft.ts](../../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L145)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L80)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L91)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L186)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L82)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L93)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L187)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L82)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L466)
-- [AllocationDialog.activity-and-task.test.tsx](../../../apps/frontend/src/components/scheduler/AllocationDialog.activity-and-task.test.tsx#L259)
+- [allocationSubmit.test.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.test.ts#L204)
