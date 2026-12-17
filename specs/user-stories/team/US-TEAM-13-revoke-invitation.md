@@ -29,7 +29,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  row["OutstandingInvites hides actions after local expiry"] -->|Revoke| mutation["useMemberInvites calls teamAccessApi.revokeInvitation"]
+  row["OutstandingInvites hides actions after local expiry"] -->|Revoke| mutation["useMemberInvites calls invitationRevocation.mutateAsync"]
   mutation --> controller["InvitationsController.destroy validates company and invitation IDs and requires live invitation-management permission"]
   controller --> kit["Account Kit revokes the invitation under registered authorization"]
   kit -->|No content| patch["Invalidate cached invitation pages and refresh the visible query"]
@@ -37,4 +37,4 @@ flowchart TD
   mutation -->|Unknown or transport failure| recover["Warn, read the invitations list again and reconcile directory before another attempt"]
 ```
 
-**Code references:** [InvitationRows](../../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L220) · [useMemberInvites.createRevokeInvite](../../../apps/frontend/src/components/team/useMemberInvites.ts#L138) · [InvitationsController.destroy](../../../apps/backend/app/controllers/invitations_controller.ts#L57) · [Account admission rules](../REFERENCE.md#account-admission) · [Invitation coverage](../../../apps/backend/tests/functional/auth/invitations.spec.ts#L359)
+**Code references:** [InvitationRows](../../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L316) · [useMemberInvites.createRevokeInvite](../../../apps/frontend/src/components/team/useMemberInvites.ts#L138) · [InvitationsController.destroy](../../../apps/backend/app/controllers/invitations_controller.ts#L68) · [Account admission rules](../REFERENCE.md#account-admission) · [Invitation coverage](../../../apps/backend/tests/functional/auth/invitations.spec.ts#L423)

@@ -19,6 +19,8 @@ As an Owner or Admin, I want to email a teammate an invitation with a role so th
 - **Create invite** creates a single-use link that expires after seven days. When mail is configured, CapacityLens emails the link and keeps it out of the interface; if delivery fails after the invitation was saved, the page explains that it was saved but not emailed and it can be resent. When mail is not configured, CapacityLens returns the link once in a copyable dialog so the Owner or Admin can share it privately; closing the dialog clears it from memory and it cannot be read back later. If link capture fails after commit, a warning tells the Owner or Admin to use **Resend** to generate a new link.
 - An existing account is refused. If the address already has a pending invitation, no new invitation is saved or emailed. The form points to **Resend** and refreshes the list. An unconfirmed creation shows a warning and reconciles the directory. Revoke any unexpected new invitation before creating another. A confirmed creation clears the email and closes the dialog, including when the invitation was saved and mail failed. **Cancel** closes the dialog and retains the draft while the section is mounted.
 
+- Select **Copy link** to copy the read-only link. If the clipboard is unavailable, the dialog selects the link for manual copying. **Done** clears it. Dismissing an uncopied link through the dialog’s ordinary close control warns before discarding it.
+
 ## User flow
 
 ```mermaid
@@ -33,6 +35,9 @@ flowchart TD
     Mail -->|"Mail configured and email succeeds"| Sent["Invitation emailed notice appears"]
     Mail -->|"Mail configured and delivery fails after saving"| Saved["Saved but not emailed notice appears"]
     Mail -->|"Mail not configured"| Copy["Copyable single-use invitation link dialog opens once"]
+    Copy -->|Copy link| Clipboard["Copy the link or use selected text if the clipboard fails"]
+    Copy -->|Done| Discard["Clear the link from the dialog"]
+    Clipboard --> Discard
     Submit -->|Outcome unclear| Uncertain["Read the warning, wait for the directory, then revoke any unexpected new invitation before trying again"]
     Saved --> Later["Resend the invitation later"]
 ```
@@ -44,7 +49,7 @@ flowchart TD
   panel["InviteMemberPanel opens Invite someone dialog"] -->|Cancel| close["Close the dialog"]
   panel -->|Submit| validate["useMemberInvites trims and checks email syntax and length"]
   validate -->|Invalid| error["Show invite field error"]
-  validate -->|Valid| request["teamAccessApi calls InvitationsController.store"]
+  validate -->|Valid| request["invitationCreation.mutateAsync calls InvitationsController.store"]
   request --> auth["Validate and normalise request; requireInvitationManager checks live invitations:manage for the installation company"]
   auth -->|Allowed| mail{"Mail configured?"}
   auth -->|Refused| error
@@ -57,6 +62,8 @@ flowchart TD
   pending --> reload
   kit -->|Saved and emailed| completed["Show emailed notice; clear the email and close the dialog"]
   kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email and close the dialog"]
+  copyDialog --> clipboard["InviteLinkDialog writes via navigator.clipboard or selects the read-only input for manual copy"]
+  clipboard --> done["clearIssuedInviteLink clears dialog state and scrubs the mutation cache"]
   copyDialog --> reload
   linkWarning --> reload
   completed --> reload["Invalidate cached invitation pages and refresh the visible query"]
@@ -64,4 +71,4 @@ flowchart TD
   request -->|Unknown outcome| reconcile["Show warning, read the invitations list again and reconcile directory before inviting again"]
 ```
 
-**Code references:** [InviteMemberPanel.tsx](../../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L43) · [useMemberInvites.ts](../../../apps/frontend/src/components/team/useMemberInvites.ts#L32) · [invitations_controller.ts](../../../apps/backend/app/controllers/invitations_controller.ts#L22) · [invitation_answer_service.ts](../../../apps/backend/app/services/admission/invitation_answer_service.ts#L37) · [package_callbacks_provider.ts](../../../apps/backend/providers/package_callbacks_provider.ts#L63) · [account_kit.ts](../../../apps/backend/config/account_kit.ts#L81) · [invitation.ts](../../../apps/backend/app/validators/invitation.ts#L20) · [invitations.spec.ts](../../../apps/backend/tests/functional/auth/invitations.spec.ts#L380)
+**Code references:** [InviteMemberPanel.tsx](../../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L46) · [useMemberInvites.ts](../../../apps/frontend/src/components/team/useMemberInvites.ts) · [invitations_controller.ts](../../../apps/backend/app/controllers/invitations_controller.ts#L22) · [invitation_answer_service.ts](../../../apps/backend/app/services/admission/invitation_answer_service.ts#L65) · [package_callbacks_provider.ts](../../../apps/backend/providers/package_callbacks_provider.ts#L68) · [account_kit.ts](../../../apps/backend/config/account_kit.ts#L98) · [invitation.ts](../../../apps/backend/app/validators/invitation.ts#L20) · [invitations.spec.ts](../../../apps/backend/tests/functional/auth/invitations.spec.ts)

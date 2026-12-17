@@ -45,7 +45,7 @@ flowchart TD
   Series -->|Delete this and future occurrences| TAIL["Follow the separate series deletion action"]
   Close --> Check["deleteAllocation resolves current row"]
   Check -->|missing or viewer| Noop["No request"]
-  Check -->|writable current row| Send["Send allocation.delete for one ID"]
+  Check -->|writable current row| Send["Send allocation.delete for one ID and the opening row timestamp"]
   Send --> Pending["applyPendingVisualOverlay marks the selected bars pending until confirmed rows change"]
   Send --> Commit["commit authorizes and checks expectedUpdatedAt; AllocationIntentService hard-deletes the row"]
   Commit -->|committed receipt| Gone["Reconcile removals; useAllocationDialogInputs closes when row disappears"]
@@ -60,8 +60,8 @@ flowchart TD
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [AllocationFooter.tsx](../../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L19)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L256)
-- [allocationSlice.ts](../../../apps/frontend/src/store/slices/allocationSlice.ts#L164)
-- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L157)
-- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L127)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L262)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L418)
+- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L162)
+- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts)
 - [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

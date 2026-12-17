@@ -44,4 +44,4 @@ flowchart TD
   bridge -->|replacement or unmount| cleanup["Effect cleanup dismisses the previous toast ID from display"]
 ```
 
-**Code references:** [setNotice](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L141) · [shellNotices.ts:8](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L8) · [shellNotices.ts:19](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L19) · [AppShell.tsx:49](../../../apps/frontend/src/components/AppShell.tsx#L49)
+**Code references:** [setNotice](../../../apps/frontend/src/store/slices/runtimeSlice.ts) · [shellNotices.ts:8](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L8) · [shellNotices.ts:19](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L19) · [AppShell.tsx:49](../../../apps/frontend/src/components/AppShell.tsx#L49)

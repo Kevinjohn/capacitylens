@@ -1,6 +1,6 @@
 ---
 title: Install CapacityLens
-description: Clone CapacityLens at a release tag, build it and run it on a Linux host.
+description: Choose a Linux release archive, a tagged source build or Docker Compose.
 next:
   text: Install without Docker
   link: /self-hosting/install-without-docker
@@ -17,9 +17,10 @@ not supported; [move planning to a fresh installation with a beta export](/self-
 The current server is one AdonisJS process. It serves the web app and API and stores its data
 in one SQLite database.
 
-You need a Linux host, Git, Node 24.19.0 or later within the 24.x line, a persistent data
+For a native installation you need a Linux host, Node 24.19.0 or later within the 24.x line, a persistent data
 directory and a public HTTPS address. A background process runs as a dedicated site user; keep the
-database and backup directory outside the clone under that user's access. Managed platforms can
+database and backup directory outside the release directory under that user's access.
+Choose a verified release archive when available, or use Git and pnpm to build a tag. Managed platforms can
 follow [Deploy on a managed host](/self-hosting/managed-vps/).
 
 Whoever manages your hosting follows the steps in

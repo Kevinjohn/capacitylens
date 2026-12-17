@@ -48,14 +48,14 @@ flowchart TD
   DIFF -->|No intent or store blocked| CLOSE
   DIFF -->|Changed| SEND["sendPlanningIntent sends resource.update with opening updatedAt"]
   SEND --> WRITE["ResourceIntentService.save → writeEntity. Check opening row timestamp and external field rules before updating the scoped resource"]
-  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read. useEditSubmit can close"]
+  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt reconciles rows through the shared receipt fast path or fallback read. useEditSubmit can close"]
   SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
   SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
 ```
 
 The patch supplies neutral grey and external-kind defaults. `useFormLifetimeClose` prevents completion from closing a different opening. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
 
-**Code references:** [Text validation](../../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [ExternalResourceSection.tsx](../../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L21) · [ExternalForm.tsx](../../../apps/frontend/src/components/external/ExternalForm.tsx#L76) · [Cancel button](../../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L216) · [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L351)
+**Code references:** [Text validation](../../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [ExternalResourceSection.tsx](../../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L21) · [ExternalForm.tsx](../../../apps/frontend/src/components/external/ExternalForm.tsx#L76) · [Cancel button](../../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L294) · [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L317)
 
 - [ResourceIntentService.save](../../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
-- [EntityWriteService.writeEntity](../../../apps/backend/app/services/planning/entity_write_service.ts#L116)
+- [EntityWriteService.writeEntity](../../../apps/backend/app/services/planning/entity_write_service.ts#L107)

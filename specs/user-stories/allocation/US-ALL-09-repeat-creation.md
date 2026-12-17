@@ -51,7 +51,7 @@ flowchart TD
   Prepare -->|local refusal| LocalError["Form error, no request"]
   Prepare -->|ready| Send["Send first allocation and repeat in allocation.createGroup"]
   Send --> Wait["No single-allocation visual overlay for createGroup"]
-  Send --> Commit["commit checks live write access, identity and base revision"]
+  Send --> Commit["The planning transaction checks live write access and mutation identity"]
   Commit --> First["AllocationIntentService.createGroup mints series ID; writeRepeat writes first row with create checks"]
   First --> Later["Expand repeat; mint later IDs and write with permissiveRepeatStart in same transaction"]
   Later -->|committed receipt| Reconcile["acceptReceipt reconciles rows and history through the shared receipt fast path or fallback read"]
@@ -59,7 +59,7 @@ flowchart TD
   First -->|known refusal| Error
   Later -->|known refusal| Error
   Commit -->|known refusal| Error["Form error; transaction rolls back and stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read may contain batch; reset history without replay"]
+  Commit -->|lost or invalid reply| Unknown["Canonical read may contain batch; no replay"]
 ```
 
 Client validation reports an invalid cutoff before a request. The server can still refuse a valid client draft. The client mints the first ID. The server assigns the series and later IDs. In-session Undo removes the created series and Redo recreates it through `allocation.createGroup`. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers accepted and unconfirmed outcomes, including a receipt followed by a failed read.
@@ -69,11 +69,11 @@ Client validation reports an invalid cutoff before a request. The server can sti
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
 - [AllocationScheduleFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L202)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L161)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L187)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L164)
+- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L192)
 - [buildRepeatExpansion.ts](../../../apps/frontend/src/components/scheduler/buildRepeatExpansion.ts#L85)
 - [allocationDraft.ts](../../../apps/frontend/src/components/scheduler/allocationDraft.ts#L146)
-- [allocationSlice.ts](../../../apps/frontend/src/store/slices/allocationSlice.ts#L91)
-- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L58)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L328)
+- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L63)
 - [save_advisory.ts](../../../apps/backend/app/services/planning/save_advisory.ts#L18)
 - [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

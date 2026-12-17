@@ -60,7 +60,7 @@ flowchart TD
   Check -->|valid and current| Diff["updateClosure → buildClosureUpdate"]
   Diff -->|no diff| Close
   Diff -->|changes| Send["closure.update carries expectedUpdatedAt; disable Save while pending"]
-  Send --> Commit["commit checks live write access and revision; writeEntity checks row timestamp and fields"]
+  Send --> Commit["The planning transaction checks live write access; writeEntity checks the opening row timestamp and fields"]
   Commit -->|accepted receipt| List["Close; buildClosureList may omit changed span"]
   Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
   Commit -->|lost or invalid reply| Unknown["Canonical read may show edited closure; no replay"]
@@ -76,7 +76,7 @@ flowchart TD
 - [ClosureForm.tsx](../../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L301)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L292)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L80)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L521)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L267)
+- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L72)
 - [timeOffView.ts](../../../apps/frontend/src/components/time-off/timeOffView.ts#L24)

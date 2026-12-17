@@ -60,7 +60,7 @@ flowchart TD
 - [CompanyClosureSection.tsx](../../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L90)
 - [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx#L225)
 - [ConfirmRemoveDialog.tsx](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
-- [typedPlanningActions.ts](../../../apps/frontend/src/store/typedPlanningActions.ts#L319)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L534)
 - [closure_intent_service.ts](../../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L35)
 - [availability.ts](../../../packages/shared/src/lib/capacity/availability.ts#L92)
 - [CompanyClosureSection.test.tsx](../../../apps/frontend/src/components/time-off/CompanyClosureSection.test.tsx#L140)

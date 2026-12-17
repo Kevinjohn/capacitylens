@@ -32,9 +32,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  rows["AdmissionRequestsPanel has a row from the admission list"] --> submit["teamAccessApi.decideAdmission sends selected user ID and decision"]
+  rows["AdmissionRequestsPanel has a row from the admission list"] --> submit["AdmissionRequestsPanel calls admissionDecision.mutateAsync with the selected user ID and decision"]
   submit --> controller["AdmissionDecisionsController.store validates route and body and reads the effective authenticated actor"]
-  controller --> service["AdmissionDecisionService.decide supplies actor and subject IDs and rechecks the raw web credential inside the Account Admission transaction"]
+  controller --> service["AdmissionDecisionService.decide supplies actor and subject IDs and rechecks the live web credential and confirmed account inside the Account Admission transaction"]
   service --> rules["Account Admission checks actor admission; admissionAuthorize checks live invitation and active-subject management authority"]
   rules -->|Allowed| save["Persist decision"]
   rules -->|Forbidden or unknown target| refusal["Show decision refusal"]
@@ -55,4 +55,4 @@ flowchart TD
 
 The read path is in [Review admission requests](../team/US-TEAM-16-review-admission-requests.md#code-flow). See [Account admission](../REFERENCE.md#account-admission) for route details.
 
-**Code references:** [Admission error messages](../../../apps/frontend/src/lib/errorMessage.ts#L75) · [TeamAccessView.tsx](../../../apps/frontend/src/components/team/TeamAccessView.tsx) · [AdmissionRequestsPanel.tsx](../../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx) · [teamAccessApi.ts](../../../apps/frontend/src/account/teamAccessApi.ts) · [admission_decisions_controller.ts](../../../apps/backend/app/controllers/admission_decisions_controller.ts) · [admission_decision_service.ts](../../../apps/backend/app/services/admission/admission_decision_service.ts) · [admission_membership_service.ts](../../../apps/backend/app/services/membership/admission_membership_service.ts) · [admission rule callbacks](../../../apps/backend/config/admission.ts) · [admission_rule_service.ts](../../../apps/backend/app/services/account_kit/admission_rule_service.ts) · [admission.spec.ts](../../../apps/backend/tests/functional/auth/admission.spec.ts)
+**Code references:** [Admission error messages](../../../apps/frontend/src/lib/errorMessage.ts#L75) · [TeamAccessView.tsx](../../../apps/frontend/src/components/team/TeamAccessView.tsx) · [AdmissionRequestsPanel.tsx](../../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx) · [Approve access on a member row](../../../apps/frontend/src/components/team/createMemberMutations.ts) · [admission_decisions_controller.ts](../../../apps/backend/app/controllers/admission_decisions_controller.ts) · [admission_decision_service.ts](../../../apps/backend/app/services/admission/admission_decision_service.ts) · [admission_membership_service.ts](../../../apps/backend/app/services/membership/admission_membership_service.ts) · [admission rule callbacks](../../../apps/backend/config/admission.ts) · [admission_rule_service.ts](../../../apps/backend/app/services/account_kit/admission_rule_service.ts) · [admission.spec.ts](../../../apps/backend/tests/functional/auth/admission.spec.ts)

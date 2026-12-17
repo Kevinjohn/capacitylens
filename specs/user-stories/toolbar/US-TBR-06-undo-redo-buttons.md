@@ -16,9 +16,9 @@ As an Editor, I want toolbar Undo and Redo controls so that I can reverse or rea
 
 - **Undo** and **Redo** reverse and reapply recent acknowledged schedule edits (allocations and time off). They are shown only for writers. A direction is enabled when planning is `ready` (idle write queue) and the in-memory schedule history stack holds an entry in that direction.
 - Up to 10 recent schedule actions are held in memory for the current page session. Reloading, switching companies, or receiving a remote revision advance clears the stack. Non-schedule edits (catalogue, resources, closures, settings) are not pushed onto the schedule undo stack.
-- Each undo or redo step runs as a standard typed planning mutation through `POST /api/v1/companies/:companyId/planning/mutations`, carrying `expectedUpdatedAt` on single-row updates and deletes so an undo never silently overwrites another teammate's intervening edit.
+- Each undo or redo step runs as a standard typed planning mutation through `POST /api/v1/companies/:companyId/planning/mutations`, carrying `expectedUpdatedAt` on single-row updates and deletes to detect intervening edits. Group deletes use their recorded IDs. Undo of a series-tail deletion recreates its bookings through separate writes.
 - A completed step shows a short toast: “Change undone.” or “Change redone.”
-- Undo and redo steps are serialized: pressing Undo/Redo while a write or another history step is in flight is ignored. If a conflict or partial multi-step failure occurs, the stack clears cleanly and the refusal is surfaced.
+- Undo and redo steps are serialized: pressing Undo/Redo while a write or another history step is in flight is ignored. A remote revision advance clears history. A thrown failure during multi-step replay also clears history, including after any earlier steps have already committed. The shared planning state handles stale conflicts and authorization refusals. Other surfaced errors show a notice.
 
 ## User flow
 
@@ -26,10 +26,10 @@ As an Editor, I want toolbar Undo and Redo controls so that I can reverse or rea
 flowchart TD
   OPEN["Inspect Undo and Redo on Schedule"] --> READY{"Is planning ready and direction available?"}
   READY -->|No| DISABLED["Button stays disabled"]
-  READY -->|Yes| SELECT["Select Undo or Redo (or press Cmd/Ctrl+Z)"]
+  READY -->|Yes| SELECT["Select Undo or Redo"]
   SELECT -->|Committed| RESULT["Reversed or reapplied change lands with Change undone or redone toast"]
-  SELECT -->|Row changed by teammate (409)| CONFLICT["Refusal notice shown and schedule refreshes"]
-  SELECT -->|Session lost (401)| SIGNIN["App rechecks sign-in"]
+  SELECT -->|Row changed by teammate| CONFLICT["Schedule refreshes and stale history can clear"]
+  SELECT -->|Session lost| SIGNIN["App rechecks sign-in"]
   SELECT -->|Unconfirmed| CHECK["Check current planning data before trying again"]
 ```
 

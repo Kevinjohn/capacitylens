@@ -35,9 +35,9 @@ flowchart TD
 ```mermaid
 flowchart TD
   Group["SchedulerGridGroupHeader renders toggle for each visible group"] --> Toggle["toggleGroup updates ui.collapsedGroups"]
-  Toggle --> Flatten["useSchedulerGridVirtualization → flattenVisibleItems"]
+  Toggle --> Flatten["SchedulerGrid.flattenVisibleItems builds items from projected groups"]
   Flatten -->|collapsed| Omit["Omit group resource rows"]
-  Flatten -->|expanded| Rows["Include group rows in virtual layout"]
+  Flatten -->|expanded| Rows["SchedulerGridRows renders the group and its resource rows"]
   Toggle --> Summary["SchedulerGridGroupHeader updates expanded state and shows hidden count when collapsed"]
 ```
 
@@ -47,4 +47,4 @@ The authorized [planning read](../REFERENCE.md#planning-reads-and-writes) suppli
 
 - [SchedulerGridGroupHeader.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L47)
 - [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L170)
-- [useSchedulerGridVirtualization.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridVirtualization.ts#L25)
+- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L299) · [SchedulerGridRows.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L24)

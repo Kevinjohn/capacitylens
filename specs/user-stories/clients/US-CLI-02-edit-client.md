@@ -19,7 +19,6 @@ As an Editor, I want to edit a client name and colour so that the updated detail
 
 - The fields and **Save** are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - Members with ordinary edit access see a disabled quoted Name on a private client. A 99- or 100-character code name makes the quoted Name exceed the form limit and blocks ordinary edits before dispatch. See [Decision gaps](../GAPS.md).
-- If privacy or code name changes and the company has restorable items, **Save** asks for counted consent before committing. **Cancel** in that prompt declines the confirmed resend and keeps the draft open.
 
 ## User flow
 
@@ -33,12 +32,6 @@ flowchart TD
   Save -->|stale| Reopen["Reopen the form to edit current values"]
   Save -->|unchanged| Same["Close with saved values unchanged"]
   Save -->|accepted| Done["See the projected update"]
-  Save -->|counted confirmation| Consent["This change clears the shown number of restorable items"]
-  Consent -->|Cancel| Stay["Return to the open draft without saving"]
-  Consent -->|Save change| Recheck{"Can the confirmed change still be saved?"}
-  Recheck -->|no| Recover["See the refusal; reopen a stale edit"]
-  Recheck -->|accepted| Done
-  Recheck -->|unconfirmed response| Unknown
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
@@ -68,9 +61,9 @@ flowchart TD
 - [ClientForm](../../../apps/frontend/src/components/clients/ClientForm.tsx#L77)
 - [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
 - [FormButtons](../../../apps/frontend/src/components/common/FormButtons.tsx#L17)
-- [typed planning actions](../../../apps/frontend/src/store/typedPlanningActions.ts#L180)
-- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L460)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L36)
+- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L250)
+- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L418)
+- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 - [Restricted fields](../../../apps/backend/app/services/planning/restricted_fields.ts#L21)
 - [Private name fields](../../../apps/frontend/src/components/common/usePrivateNameFields.ts#L18)

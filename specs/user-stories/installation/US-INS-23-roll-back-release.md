@@ -14,7 +14,7 @@ As a hosting operator, I want to return to the previous working release while ke
 - If migrations ran, [stage the verified pre-upgrade bundle](US-INS-06-restore-backup.md) at a new path. Pass `--directory <path>` to both `db:backup list` and `db:backup restore-prepare`. Use the `pre-migration` subdirectory of the configured backup directory, or the original database path with `.backups` appended if no directory was configured. Select the bundle from this upgrade explicitly with `--bundle <name>` when staging.
 - The copy represents the data at backup time. Do not expect changes made after that point to appear in the copy. There is no down migration.
 - For an existing database, a readable journal and a non-empty Lucid migration list with no pending entries let the upgrade skip its backup. The previous tag can use the unchanged database. A missing bundle alone does not establish that no migrations ran.
-- If the database state is uncertain or the required restore fails, leave the service stopped and investigate. Otherwise rebuild the previous tag, select the compatible database with **CAPACITYLENS_DB**, and check readiness, sign-in, reads, writes and backups before retiring recovery files.
+- If the database state is uncertain or the required restore fails, leave the service stopped and investigate. Otherwise stage the previous verified release or rebuild its tag, select the compatible database with **CAPACITYLENS_DB**, and check readiness, sign-in, reads, writes and backups before retiring recovery files.
 
 ## User flow
 

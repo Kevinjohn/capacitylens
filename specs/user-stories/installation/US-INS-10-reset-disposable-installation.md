@@ -37,7 +37,6 @@ flowchart TD
   source -->|Invalid| fail
   source --> serialize["OperatorDatabase.run takes exclusive SQLite lock and closes managed connections; assert current schema"]
   serialize -->|Lock or schema refused| fail
-  serialize -->|Lock or schema refused| fail
   serialize --> reserve["Reserve destination; create verified bundle and archive original database/sidecars"]
   reserve -->|Failure| retain["Preserve reported paths, including any verified bundle and partial destination"]
   reserve -->|Archived| migrate["Spawn app:upgrade against new database with backup scheduling disabled"]

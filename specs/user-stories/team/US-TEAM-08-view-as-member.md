@@ -22,9 +22,11 @@ As an Owner or Admin, I want to view the app as another active member ranked at 
 ```mermaid
 flowchart TD
     Row["Open an active member's row"] --> Confirm["Select View the app as {member}, then View as member"]
-    Confirm --> View["App reloads cleanly to / in read-only member view with banner and expiry"]
+    Confirm -->|Refused or another write is in progress| Error["Read the start error and try again when ready"]
+    Confirm -->|Started| View["App reloads cleanly to / in read-only member view with banner and expiry"]
     View --> End["Select End now"]
-    End --> Own["App reloads cleanly to / in your own company view"]
+    End -->|Confirmed or server already ended it| Own["App reloads cleanly to / in your own company view"]
+    End -->|Still active after an error| View
     View --> Expired["On expiry or server-ended context, reload cleanly to /"]
 ```
 
@@ -32,17 +34,22 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  read["GET members reads one page of a member list"] --> projection["MemberDirectoryService.list projects mayMasquerade from active status, distinct actor and role rank"]
+  read["GET members reads one page of a member list"] --> projection["MemberDirectoryService.listManaged projects mayMasquerade from active status, distinct actor and role rank"]
   projection --> row["MemberRow renders View the app as this member only when mayMasquerade is true"]
   row --> dialog["MemberConfirmations asks View as member or Cancel"]
   dialog -->|Cancel| close["Close without starting"]
-  dialog -->|Confirm| guard["masqueradeModel requires inactive mode and settled planning"]
+  dialog -->|Confirm| guard["masqueradeModel requires inactive mode and no planning write in progress"]
   guard -->|Cannot start| refused["Show start error"]
   guard -->|Ready| start["MasqueradeController.store passes targetUserId to MasqueradeControlService.startMasquerade"]
   start --> policy["View as member package checks real sign-in and registered authority for company and target rank"]
-  policy -->|Refused| refused
+  policy -->|Refused or reply lost| startCheck["MasqueradeModel.start checks authoritative status"]
+  startCheck -->|Active| reloadStart
+  startCheck -->|Inactive or check failed| refused
   policy -->|View-only context returned| reloadStart["Reload browser to / so bootstrap loads the target member cleanly"]
   reloadStart --> boot["Cold boot adopts active masquerade before selecting active company"]
+  warm["Warm tab receives authoritative status through session recheck"] -->|Different active context| reloadStart
+  warm -->|Server ended mode| recover
+  warm -->|Same token| banner
   boot --> banner["AppShell shows MasqueradeBanner"]
   banner --> request["Ongoing reads use web_effective and the current View as member context"]
   request -->|Write, restricted read or invalid context| denied["Server refuses"]
@@ -62,4 +69,4 @@ flowchart TD
 
 Company switching is disabled while View as member is active; ending View as member reloads to `/` first. The stop controller validates the sent reason and forwards the checked context; the package records `control_noop` when already idle. See [signed-in requests](../REFERENCE.md#signed-in-requests) for how an admitted view-as context reaches the actor transaction.
 
-**Code references:** [MembersController.index](../../../apps/backend/app/controllers/members_controller.ts#L30) · [MemberDirectoryService.list](../../../apps/backend/app/services/membership/member_directory_service.ts#L154) · [mayMasquerade](../../../apps/backend/app/services/membership/member_directory_service.ts#L279) · [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx#L100) · [MasqueradeBanner.tsx](../../../apps/frontend/src/components/MasqueradeBanner.tsx#L24) · [masqueradeModel.ts](../../../apps/frontend/src/auth/masqueradeModel.ts#L171) · [masqueradeModel.ts](../../../apps/frontend/src/auth/masqueradeModel.ts#L275) · [masquerade_controller.ts](../../../apps/backend/app/controllers/masquerade_controller.ts#L39) · [masquerade_controller.ts](../../../apps/backend/app/controllers/masquerade_controller.ts#L75) · [masquerade.ts](../../../apps/backend/app/validators/masquerade.ts#L12) · [Native callback registration](../../../apps/backend/providers/package_callbacks_provider.ts#L85) · [15-minute lifetime](../../../apps/backend/config/masquerade.ts#L36) · [masquerade_authority_service.ts](../../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) · [routes.ts](../../../apps/backend/start/routes.ts#L35) · [masquerade_control_service.ts](../../../apps/backend/app/services/auth/masquerade_control_service.ts#L117) · [masquerade_mode_service.ts](../../../apps/backend/app/services/auth/masquerade_mode_service.ts#L36) · [planning_access_service.ts](../../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [masquerade.spec.ts](../../../apps/backend/tests/functional/auth/masquerade.spec.ts#L436)
+**Code references:** [MembersController.index](../../../apps/backend/app/controllers/members_controller.ts#L30) · [MemberDirectoryService.listManaged](../../../apps/backend/app/services/membership/member_directory_service.ts#L146) · [mayMasquerade](../../../apps/backend/app/services/membership/member_directory_service.ts#L267) · [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx#L100) · [MasqueradeBanner.tsx](../../../apps/frontend/src/components/MasqueradeBanner.tsx#L22) · [masqueradeModel.start](../../../apps/frontend/src/auth/masqueradeModel.ts#L123) · [masqueradeModel.adoptStatus](../../../apps/frontend/src/auth/masqueradeModel.ts#L214) · [masquerade_controller.ts](../../../apps/backend/app/controllers/masquerade_controller.ts#L43) · [masquerade_controller.ts](../../../apps/backend/app/controllers/masquerade_controller.ts#L86) · [masquerade.ts](../../../apps/backend/app/validators/masquerade.ts#L12) · [Native callback registration](../../../apps/backend/providers/package_callbacks_provider.ts#L90) · [15-minute lifetime](../../../apps/backend/config/masquerade.ts#L36) · [masquerade_authority_service.ts](../../../apps/backend/app/services/auth/masquerade_authority_service.ts#L14) · [routes.ts](../../../apps/backend/start/routes.ts#L35) · [masquerade_control_service.ts](../../../apps/backend/app/services/auth/masquerade_control_service.ts#L117) · [masquerade_mode_service.ts](../../../apps/backend/app/services/auth/masquerade_mode_service.ts#L36) · [planning_access_service.ts](../../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [masquerade.spec.ts](../../../apps/backend/tests/functional/auth/masquerade.spec.ts#L438)

@@ -59,4 +59,4 @@ The sheet uses authorized, role-projected [planning rows](../REFERENCE.md#planni
 - [usePersonSchedule.ts](../../../apps/frontend/src/components/person-schedule/usePersonSchedule.ts#L85)
 - [personScheduleModel.ts](../../../apps/frontend/src/components/person-schedule/personScheduleModel.ts#L193)
 - [PersonScheduleSheet.tsx](../../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L18)
-- [usePersonSchedule.test.tsx](../../../apps/frontend/src/components/person-schedule/usePersonSchedule.test.tsx#L103)
+- [PersonScheduleSheet.test.tsx](../../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.test.tsx#L116)

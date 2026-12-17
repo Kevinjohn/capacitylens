@@ -2,7 +2,7 @@
 
 A story records one meaningful user action and why it matters. Use actual permission roles,
 visible control names and current form fields. Keep implementation contracts in
-[DECISIONS.md](../DECISIONS.md), instructions in the guides, and test scripts in the test suite.
+[decisions.md](../decisions.md), instructions in the guides, and test scripts in the test suite.
 
 Copy only the story example when creating a story; replace its content with source-backed details.
 Keep the writing and maintenance guidance in this template, outside individual stories. The example
@@ -21,9 +21,9 @@ As an Editor, I want to create a project so that the team can schedule work agai
 **Status:** Current
 **Access:** Editor and above.
 **Entry:** Projects → Add project.
-**Documentation:** [Clients and projects](../../docs/using/projects.md)
-**Source:** [Project form](../../../apps/frontend/src/components/projects/ProjectForm.tsx)
-**Coverage:** [Project form tests](../../../apps/frontend/src/components/projects/ProjectForm.test.tsx)
+**Documentation:** [Clients and projects](../docs/using/projects.md)
+**Source:** [Project form](../../apps/frontend/src/components/projects/ProjectForm.tsx)
+**Coverage:** [Project creation](../../e2e/projects.db.spec.ts)
 
 ## Acceptance criteria
 
@@ -61,7 +61,7 @@ flowchart TD
 ## Code flow
 
 This example traces the form through the store handoff. See the
-[shared planning write](../REFERENCE.md#planning-reads-and-writes) for the server and receipt.
+[shared planning write](REFERENCE.md#planning-reads-and-writes) for the server and receipt.
 
 ```mermaid
 flowchart TD
@@ -76,7 +76,7 @@ flowchart TD
     E -->|Refused or unconfirmed| G["Report the error and keep the form available"]
 ```
 
-**Code references:** [ProjectList](../../../apps/frontend/src/components/projects/ProjectList.tsx), [ProjectForm](../../../apps/frontend/src/components/projects/ProjectForm.tsx), [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts)
+**Code references:** [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx), [ProjectForm](../../apps/frontend/src/components/projects/ProjectForm.tsx), [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts)
 ````
 
 ## Actions without input fields
