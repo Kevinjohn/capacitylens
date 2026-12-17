@@ -12,7 +12,7 @@ As a maintainer, I want to check which routes use the View as member guard so th
 
 **Source:** [Masquerade routes command v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/routes.ts)
 
-**Coverage:** [CapacityLens route-coverage tests](../../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L119)
+**Coverage:** [CapacityLens route-coverage tests](../../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L114-L123)
 
 ## Acceptance criteria
 
@@ -46,4 +46,4 @@ flowchart TD
   ANALYZE -->|No findings| REPORT["Print route report"]
 ```
 
-**Code references:** [RoutesCommand.run v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/routes.ts) · [Package registration](../../../apps/backend/adonisrc.ts#L29) · [CapacityLens verification exclusions](../../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L119)
+**Code references:** [RoutesCommand.run v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/routes.ts) · [Package registration](../../../apps/backend/adonisrc.ts#L38) · [CapacityLens verification exclusions](../../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L114-L123)

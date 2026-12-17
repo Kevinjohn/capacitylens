@@ -30,7 +30,7 @@ describe('lifecycle vocabulary', () => {
     expect(isLifecycleEntityKey('allocations')).toBe(false)
   })
 })
-// An arbitrary "now" used for archive/softDelete timestamps.
+// An arbitrary "now" used for archive timestamps.
 const NOW = '2026-06-01T00:00:00.000Z'
 
 // The three canonical sample entities, each carrying an extra `{ id, name }` payload so the
@@ -207,7 +207,7 @@ const makeResource = (over: Partial<Resource> = {}): Resource => ({
   halfDays: over.halfDays ?? [],
 })
 
-describe("obfuscateResource — scrub a Resource's PII at soft-delete (pure, immutable)", () => {
+describe("obfuscateResource — scrub a Resource's PII during anonymisation (pure, immutable)", () => {
   it("scrubs a named person's name → 'Removed person #…', original name gone", () => {
     const result = obfuscateResource(makeResource())
     expect(result.name?.startsWith('Removed person #')).toBe(true)

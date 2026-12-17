@@ -14,7 +14,7 @@ export class SeedRowService {
       for (const key of Object.keys(productModels) as AppDataKey[]) {
         const rows: readonly { id: string }[] = data[key]
         if (rows.length === 0) continue
-        // A row whose id is stored already, in any company and even soft-deleted, is kept as it is.
+        // Keep existing rows even when the seed id belongs to another company.
         const stored = await trx
           .from(productModels[key].table)
           .whereIn(

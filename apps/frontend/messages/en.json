@@ -148,7 +148,7 @@
   "settings_date_style_month_day": "Sep 9",
   "settings_date_style_month_day_ordinal": "Sep 9th",
   "settings_example_data_heading": "Example data",
-  "settings_example_data_help": "Adds two people, a client, a project and a few bookings so you can see how planning works. They are ordinary records, deleted like any others. This is offered only while the company has no people, clients, projects or allocations; archived and deleted people, clients and projects count.",
+  "settings_example_data_help": "Adds two people, a client, a project and a few bookings you can edit or delete. The company must have no resources, projects, bookings or clients other than the built-in Internal client. Archived records count too.",
   "settings_example_data_button": "Add example data",
   "settings_example_data_added": "Example data added.",
   "settings_example_data_reload": "Example data was added, but the schedule could not be refreshed. Reload the page to see it.",

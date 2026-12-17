@@ -51,4 +51,4 @@ flowchart TD
   BUDGET -->|No| REPORT["Report complete, partial, missing or unscanned tables"]
 ```
 
-**Code references:** [PruneAccountKit.run v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/prune.ts) · [pruneExpiredWithScanStatus v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/maintenance.ts) · [Package registration](../../../apps/backend/adonisrc.ts#L29) · [Scheduled pruning](../../../apps/backend/providers/maintenance_provider.ts#L20)
+**Code references:** [PruneAccountKit.run v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/prune.ts) · [pruneExpiredWithScanStatus v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/maintenance.ts) · [Package registration](../../../apps/backend/adonisrc.ts#L34) · [Scheduled pruning](../../../apps/backend/providers/maintenance_provider.ts#L33)

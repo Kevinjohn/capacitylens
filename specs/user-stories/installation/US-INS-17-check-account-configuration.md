@@ -51,4 +51,4 @@ flowchart TD
   SCAN -->|Cannot run| ERROR
 ```
 
-**Code references:** [Account Kit doctor v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/doctor.ts) · [Access Control doctor command v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/commands/doctor.ts) · [Access Control checks v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/src/doctor.ts) · [Application command registration](../../../apps/backend/adonisrc.ts#L29)
+**Code references:** [Account Kit doctor v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/doctor.ts) · [Access Control doctor command v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/commands/doctor.ts) · [Access Control checks v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/src/doctor.ts) · [Application command registration](../../../apps/backend/adonisrc.ts#L34-L37)

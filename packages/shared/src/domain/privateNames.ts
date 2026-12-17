@@ -7,7 +7,7 @@ const SHORT_ID_FALLBACK_TAG = '0000'
 
 /**
  * Derive a short, stable, opaque tag from an entity id, for the labels that must distinguish rows
- * without exposing their real content (a private cover name, an anonymised soft-delete token). Pure:
+ * without exposing their real content (a private cover name, an anonymised resource name). Pure:
  * a function of the id only. No Date, no Math.random.
  *
  * Format choice (documented): strip every non-alphanumeric character (so a UUID's hyphens go) and

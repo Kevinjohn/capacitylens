@@ -28,7 +28,7 @@ export const productModels = {
 
 /**
  * A model query on one company-scoped product table, restricted to one company, for callers that
- * handle every product table alike. Soft-deleted rows stay hidden, as on every model read.
+ * handle every product table alike.
  */
 export function companyRows(
   key: ScopedEntityKey,

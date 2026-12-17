@@ -65,7 +65,7 @@ export function useScopedData(): AppData {
  * on the scoped base so the projected object is stable between renders (same `useSyncExternalStore`
  * stability contract as {@link useScopedData}).
  *
- * @returns The active company's {@link AppData} set with archived/soft-deleted rows excluded.
+ * @returns The active company's {@link AppData} set with archived rows excluded.
  */
 export function useActiveScopedData(): AppData {
   const base = useScopedData()

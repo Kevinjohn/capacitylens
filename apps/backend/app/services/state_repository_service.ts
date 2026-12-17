@@ -170,7 +170,7 @@ export class StateRepositoryService {
    * Reads a model query's rows in their wire shape without building a model instance per row,
    * through the model's column options. Lucid runs fetch hooks only on a
    * query that builds models, so this runs the model's own `before:fetch` hooks first: they refuse
-   * a read without an explicit company scope and apply the soft-delete filter in the query's mode.
+   * a read without an explicit company scope.
    * It builds the query itself, so a query that throws while it is built rejects this read instead
    * of leaving reads that already started with no handler.
    */
