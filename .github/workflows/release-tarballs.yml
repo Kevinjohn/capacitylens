@@ -50,16 +50,23 @@ jobs:
           node scripts/release/build-release-archive.mjs \
             "$PWD" /tmp/capacitylens-deploy "$PWD/release-dist" "$RELEASE_TAG" "${{ matrix.arch }}"
       - name: Smoke-test extracted tarball
+        env:
+          NODE_ENV: production
+          HOST: 127.0.0.1
+          PORT: '8787'
+          LOG_LEVEL: error
+          APP_URL: https://localhost
+          CAPACITYLENS_PUBLIC_URL: https://localhost
         run: |
           set -euo pipefail
           mkdir -p /tmp/capacitylens-smoke
-          archive="$(echo release-dist/capacitylens-*-linux-${{ matrix.arch }}.tar.gz)"
+          archive="release-dist/capacitylens-${RELEASE_TAG#v}-linux-${{ matrix.arch }}.tar.gz"
           (cd release-dist && sha256sum --check "$(basename "$archive").sha256")
           tar -xzf "$archive" -C /tmp/capacitylens-smoke
           test -f /tmp/capacitylens-smoke/apps/backend/build/public/index.html
           test -f /tmp/capacitylens-smoke/apps/backend/build/bin/server.js
           test -f /tmp/capacitylens-smoke/packaging/release/capacitylens.service
-          (cd /tmp/capacitylens-smoke/apps/backend/build && node ace.js --help >/dev/null)
+          (cd /tmp/capacitylens-smoke/apps/backend/build && APP_KEY="$(openssl rand -hex 32)" node ace.js --help >/dev/null)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-tarball-${{ matrix.arch }}

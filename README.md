@@ -115,7 +115,7 @@ or build toolchain required:
 
 ```bash
 sudo mkdir -p /opt/capacitylens
-curl -fsSL "https://github.com/Kevinjohn/capacitylens/releases/download/vX.Y.Z/capacitylens-vX.Y.Z-linux-x64.tar.gz" \
+curl -fsSL "https://github.com/Kevinjohn/capacitylens/releases/download/vX.Y.Z/capacitylens-X.Y.Z-linux-x64.tar.gz" \
   | sudo tar -xz -C /opt/capacitylens
 ```
 

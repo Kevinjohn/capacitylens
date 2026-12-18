@@ -7,7 +7,12 @@ import { spawnSync } from 'node:child_process'
 
 const baseUrl = process.env.CAPACITYLENS_SMOKE_URL ?? 'http://127.0.0.1:8080'
 const credentials = { email: 'bruce@wayne.example', password: 'docker-smoke-password-2026' }
-const json = { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }
+// Compose replaces the server while the event loop is blocked. Do not reuse sockets from the old container.
+const json = {
+  'content-type': 'application/json',
+  'sec-fetch-site': 'same-origin',
+  'connection': 'close',
+}
 
 function compose(...args) {
   const result = spawnSync('docker', ['compose', ...args], { encoding: 'utf8' })
@@ -56,7 +61,9 @@ const signUp = await fetch(`${baseUrl}/api/v1/invitations/acceptance`, {
 assert.equal(signUp.status, 201, 'First-identity setup failed')
 
 let cookie = await signIn()
-const mode = await fetch(`${baseUrl}/api/v1/masquerade`, { headers: { cookie } })
+const mode = await fetch(`${baseUrl}/api/v1/masquerade`, {
+  headers: { cookie, connection: 'close' },
+})
 assert.equal(mode.status, 200, 'Session context lookup failed')
 const { masqueradeToken } = (await mode.json()).data
 assert.equal(typeof masqueradeToken, 'string', 'Session masquerade token is missing')
@@ -88,7 +95,7 @@ assert.ok(
   companies.some((row) => row.name === 'Wayne Enterprises' && row.role === 'owner'),
   'The company did not survive API recreation'
 )
-// Each forwarded client keeps its own sign-in budget behind the packaged nginx.
+// Each forwarded client keeps its own sign-in budget behind a trusted proxy.
 const failedSignIn = (client, email) =>
   fetch(`${baseUrl}/api/v1/auth/session`, {
     method: 'POST',
