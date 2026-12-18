@@ -567,8 +567,9 @@ Source: [API client](https://docs.adonisjs.com/guides/frontend/api-client) and
 - The frontend creates one Tuyau client and calls a route by its name. It does not write a URL by
   hand.
 - A request's body, query and response types come from the registry. Do not restate them.
-- With TanStack Query, a read is `useQuery(api.route.queryOptions(...))`, a write is
-  `useMutation(api.route.mutationOptions(...))`, and cache keys come from the adapter.
+- With TanStack Query, a read is `useQuery(api.route.queryOptions(...))` (except `useAuthStatus`,
+  departure 11), a write is `useMutation(api.route.mutationOptions(...))`, and cache keys come from
+  the adapter.
 - TanStack Query owns server reads. The store owns the planning cache and the company directory
   (see [Browser data](https://github.com/Kevinjohn/capacitylens/blob/main/specs/decisions.md#browser-data)).
 

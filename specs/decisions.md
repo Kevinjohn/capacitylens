@@ -175,6 +175,9 @@ needs it.
 10. `app/middleware/body_parser_middleware.ts` wraps the framework body parser to allow a 20 MB
     JSON body on the import preview and import routes while keeping the 1 MB default elsewhere,
     because `@adonisjs/bodyparser` accepts only one global limit.
+11. `useAuthStatus` in `apps/frontend/src/auth/AuthProvider.tsx` uses `useQuery` directly rather
+    than `api.<route>.queryOptions(...)` so auth checks can publish through `publishAuthCheck`,
+    trigger `revalidatePlanning`, and join or replace in-flight reads via `query.fetch`.
 
 ## Releases and distribution
 
