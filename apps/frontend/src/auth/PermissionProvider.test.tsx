@@ -133,7 +133,8 @@ describe('PermissionProvider', () => {
     })
     unmount()
     expect(capturedSignal?.aborted).toBe(true)
-    await Promise.resolve()
+    // Let the aborted request's rejection run through every catch before checking the log.
+    await new Promise((resolve) => setTimeout(resolve, 0))
     expect(warnSpy).not.toHaveBeenCalled()
   })
 })
