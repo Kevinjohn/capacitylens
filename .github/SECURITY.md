@@ -46,6 +46,5 @@ uses plain HTTP over loopback, the private Compose network, or a private network
 proxy the operator trusts by address. Keep that listener and network private and follow the
 installation guide for your deployment method.
 
-The current threat model, control inventories and full OWASP ASVS 5.0.0 ledger are in
-[`specs/docs/security`](../specs/docs/security). They distinguish application guarantees from deployment controls
-and list residual gaps; please include the relevant control/finding id in a report when possible.
+The security review records for the beta series, and the plan for a fresh OWASP ASVS review, are in
+[`specs/docs/security/reviews.md`](../specs/docs/security/reviews.md).
