@@ -23,6 +23,7 @@ const engineSensitive = /@engine/
 export default defineConfig({
   testDir: '.',
   globalSetup: './globalSetup.ts',
+  globalTeardown: './globalTeardown.ts',
   fullyParallel: true,
   forbidOnly: true,
   timeout: 30_000,
