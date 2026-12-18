@@ -8,7 +8,7 @@ As a maintainer, I want to check which routes use the View as member guard so th
 
 **Entry:** `node ace masquerade:routes`
 
-**Documentation:** [View as member route verification evidence](../../docs/security/owasp-asvs-5.0.0.md#security-hardening-amendment-2026-11-30)
+**Documentation:** [Reviews and compliance](../../docs/security/reviews.md) (no separate operator guide for this command exists yet).
 
 **Source:** [Masquerade routes command v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/routes.ts)
 

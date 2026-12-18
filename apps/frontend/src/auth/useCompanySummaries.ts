@@ -109,6 +109,7 @@ export async function fetchCompanySummaries(requestOptions?: {
     requestOptions?.onCompleteness?.(parsed.complete)
     return parsed.valid
   } catch (error) {
+    if (requestOptions?.signal?.aborted || !isCurrent()) return null
     console.warn(
       'fetchCompanySummaries: /api/v1/companies read failed; reporting null (callers keep their existing list)',
       error

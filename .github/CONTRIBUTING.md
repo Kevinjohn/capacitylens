@@ -258,8 +258,7 @@ source before publishing.
 The supported and recommended server runtime is Node 24.19.0 or later within 24.x. The package
 engine declaration and backend startup guard also accept Node 26.9.0 or later within 26.x, but that
 path remains experimental and best-effort: [`.nvmrc`](../.nvmrc) selects Node 24 for development and
-standard CI setup, while [`check:node26`](../scripts/ci/check-node26.mjs) covers selected compatibility
-paths rather than the complete gate. Keep the documented production host boundary in the
+standard CI setup. Keep the documented production host boundary in the
 [self-hosting installation guide](../specs/docs/self-hosting/install.md): Linux. The runtime floors are
 declared in [package.json](../package.json) and enforced before the backend starts in
 [node_version.ts](../apps/backend/bin/node_version.ts).
@@ -307,8 +306,6 @@ steps or treat experimental checks as a new support commitment.
 
 ## Reference records
 
-- The [AdonisJS review record](../specs/docs/security/reviews.md#adonisjs-review-record)
-  (26 October 2026) lists the framework-alignment review and its limits.
 - The [beta import contract](../specs/docs/reference/architecture.md#beta-import-implementation)
   defines the import/export document and its server-side apply.
 

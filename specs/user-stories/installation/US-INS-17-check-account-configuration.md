@@ -8,7 +8,7 @@ As a hosting operator, I want to inspect account and membership checks so that I
 
 **Entry:** `node ace account-kit:doctor` and `node ace access-control:doctor`
 
-**Documentation:** [Security hardening evidence](../../docs/security/owasp-asvs-5.0.0.md#security-hardening-amendment-2026-11-30)
+**Documentation:** [Reviews and compliance](../../docs/security/reviews.md) (no separate operator guide for these commands exists yet).
 
 **Source:** [Account Kit doctor v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/doctor.ts) · [Access Control doctor v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/commands/doctor.ts)
 

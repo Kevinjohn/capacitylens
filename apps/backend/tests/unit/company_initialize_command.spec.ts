@@ -4,7 +4,7 @@ import {
   operatorFixture,
   withOperatorServer,
 } from '#tests/helpers/operator_command_helpers'
-import { writeSmokeSchedule } from '@capacitylens/tooling/smokeSchedule'
+import { writeSmokeSchedule } from '#tests/helpers/smoke_schedule'
 import { initializeArgs, insertAdmittedUser } from '#tests/helpers/unit/operator_databases'
 
 test.group('company initialize command', () => {
