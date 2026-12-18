@@ -22,6 +22,10 @@ describe('extractBuiltAssetPath', () => {
       extractBuiltAssetPath('http://127.0.0.1:4173/assets/index-Abc123.js'),
       'assets/index-Abc123.js'
     )
+    assert.equal(
+      extractBuiltAssetPath('http://127.0.0.1:4173/assets/rolldown-runtime-CO0Nlsmt.js'),
+      null
+    )
     assert.equal(extractBuiltAssetPath('http://127.0.0.1:4173/assets/styles.css'), null)
     assert.equal(extractBuiltAssetPath('http://127.0.0.1:4173/assets/../secret.js'), null)
     assert.equal(extractBuiltAssetPath('about:blank'), null)

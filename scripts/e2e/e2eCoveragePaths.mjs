@@ -23,6 +23,8 @@ export function extractBuiltAssetPath(url) {
     const pathname = parsed.pathname.replace(/^\/+/, '')
     if (!pathname.startsWith('assets/') || !pathname.endsWith('.js')) return null
     if (pathname.includes('..')) return null
+    // Rolldown's synthetic runtime chunk contains no application code and emits no sourcemap.
+    if (/^assets\/rolldown-runtime-[^/]+\.js$/.test(pathname)) return null
     return pathname
   } catch {
     return null
