@@ -39,11 +39,17 @@ export default defineConfig(({ mode }) => {
     throw new Error('VITE_CAPACITYLENS_FEEDBACK_MAILTO must be one valid email address.')
   }
 
+  const e2eCoverageEnabled = process.env.CAPACITYLENS_E2E_COVERAGE === '1'
+
   return {
     root: frontendRoot,
     build: {
       outDir: '../../dist',
       emptyOutDir: true,
+      // E2E coverage runs map Chromium V8 byte ranges back to frontend TypeScript sources.
+      // Hidden sourcemaps and unminified output preserve 1:1 statement and branch line numbers
+      // with Vitest without emitting sourceMappingURL comments or affecting normal builds.
+      ...(e2eCoverageEnabled ? { sourcemap: 'hidden' as const, minify: false } : {}),
       // The post-build checker also enforces the gzip limit. Sharing its raw boundary keeps Vite's
       // generic chunk warning actionable instead of warning below the project's deliberate budget.
       chunkSizeWarningLimit: ENTRY_RAW_LIMIT_KB,
@@ -105,7 +111,9 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         reporter: ['text-summary', 'html', 'lcov'],
-        include: ['src/**/*.{ts,tsx}', '../../packages/shared/src/**/*.ts'],
+        // Shared package coverage runs via packages/shared/vitest.config.ts because Vitest v4
+        // ignores relative parent globs outside Vite's root.
+        include: ['src/**/*.{ts,tsx}'],
         exclude: [
           '**/*.test.{ts,tsx}',
           // Compile-time contract checks: tsc reads them, nothing executes them.

@@ -197,10 +197,13 @@ jobs:
           export CAPACITYLENS_TEST_SHARE
           if [ "$FULL" = true ]; then
             pnpm --dir apps/frontend exec vitest run --coverage
+            pnpm --dir packages/shared exec vitest run --coverage
+            node scripts/ci/prefix-lcov.mjs apps/frontend/coverage/lcov.info apps/frontend/
+            node scripts/ci/prefix-lcov.mjs packages/shared/coverage/lcov.info packages/shared/
           else
             pnpm --dir apps/frontend exec vitest run
           fi
-      - name: Upload frontend coverage to Codecov
+      - name: Upload frontend unit coverage to Codecov
         if: inputs.full && env.CODECOV_TOKEN != ''
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
@@ -209,6 +212,20 @@ jobs:
           token: ${{ env.CODECOV_TOKEN }}
           files: apps/frontend/coverage/lcov.info
           flags: frontend
+          name: frontend-unit
+          disable_search: true
+          # Reporting availability must not change the validation result.
+          fail_ci_if_error: false
+      - name: Upload shared unit coverage to Codecov
+        if: inputs.full && env.CODECOV_TOKEN != ''
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ env.CODECOV_TOKEN }}
+          files: packages/shared/coverage/lcov.info
+          flags: frontend
+          name: shared-unit
           disable_search: true
           # Reporting availability must not change the validation result.
           fail_ci_if_error: false

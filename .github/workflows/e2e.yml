@@ -9,6 +9,10 @@ on:
         description: Run the Chromium, Firefox and WebKit suites instead of the main journey.
         type: boolean
         required: true
+    secrets:
+      CODECOV_TOKEN:
+        description: Token for optional Chromium E2E frontend coverage reporting.
+        required: false
 
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
@@ -82,8 +86,24 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       # Playwright's global setup builds the SPA once; every engine then starts isolated SQLite/API
-      # workers, each serving that build.
-      - run: ${{ matrix.command }}
+      # workers, each serving that build. Chromium shards also record V8 coverage for Codecov.
+      - name: Run ${{ matrix.label }} E2E
+        env:
+          CAPACITYLENS_E2E_COVERAGE: ${{ matrix.browser == 'chromium' && '1' || '' }}
+        run: ${{ matrix.command }}
+      - name: Upload Chromium E2E coverage to Codecov
+        if: matrix.browser == 'chromium' && env.CODECOV_TOKEN != ''
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ env.CODECOV_TOKEN }}
+          files: e2e/coverage/lcov.info
+          flags: frontend
+          name: frontend-e2e-${{ matrix.shard }}
+          disable_search: true
+          # Reporting availability must not change the validation result.
+          fail_ci_if_error: false
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

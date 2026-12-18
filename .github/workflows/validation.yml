@@ -73,6 +73,8 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       full: ${{ github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.full) }}
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   gate:
     name: Validation

@@ -73,11 +73,11 @@
     "gate:tooling": "node scripts/dev/with-lane.mjs node scripts/ci/run-gate.mjs tooling",
     "gate:static": "node scripts/dev/with-lane.mjs node scripts/ci/run-gate.mjs static",
     "check:node26": "node scripts/ci/check-node26.mjs",
-    "policy:gate-runner:test": "node --test scripts/ci/run-gate.test.mjs scripts/ci/pre-push.test.mjs scripts/ci/select-validation.test.mjs",
+    "policy:gate-runner:test": "node --test scripts/ci/run-gate.test.mjs scripts/ci/pre-push.test.mjs scripts/ci/select-validation.test.mjs scripts/ci/prefix-lcov.test.mjs",
     "policy:check-changed:test": "node --test scripts/ci/check-changed.test.mjs",
     "policy:turbo-graph:test": "node --test scripts/ci/turbo-graph.test.mjs",
     "policy:node-runtime:test": "node --test scripts/ci/check-node-runtime.test.mjs",
-    "policy:e2e-workers:test": "node --test --test-concurrency=1 scripts/e2e/workerServer.test.mjs scripts/e2e/drainProxy.test.mjs scripts/dev/disposableDemoStorage.test.mjs scripts/e2e/playwrightWorkers.test.mjs scripts/e2e/serverStateTransport.test.mjs"
+    "policy:e2e-workers:test": "node --test --test-concurrency=1 scripts/e2e/workerServer.test.mjs scripts/e2e/drainProxy.test.mjs scripts/dev/disposableDemoStorage.test.mjs scripts/e2e/playwrightWorkers.test.mjs scripts/e2e/serverStateTransport.test.mjs scripts/e2e/e2eCoveragePaths.test.mjs"
   },
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": "eslint --max-warnings 0 --no-warn-ignored"
@@ -105,6 +105,7 @@
     "globals": "~17.13.0",
     "jsdom": "^29.1.1",
     "lint-staged": "^17.6.0",
+    "monocart-coverage-reports": "3.3.1",
     "playwright-core": "^1.64.1",
     "prettier": "^3.9.10",
     "simple-git-hooks": "^2.14.0",

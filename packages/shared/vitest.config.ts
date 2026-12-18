@@ -4,5 +4,11 @@ export default {
     environment: 'node',
     env: { TZ: 'UTC' },
     include: ['src/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      include: ['src/**/*.ts'],
+      exclude: ['**/*.test.ts', '**/*.typecheck.ts'],
+    },
   },
 }

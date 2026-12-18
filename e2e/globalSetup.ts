@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import type { SpawnSyncOptions } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { clearRawE2eCoverageDir } from './e2eCoverage'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -16,7 +17,8 @@ function run(description: string, command: string, args: string[], options?: Spa
  * backend serves, before any worker starts. Building on every run keeps the browser suite on the
  * current source rather than a bundle left over from an earlier build.
  */
-export default function globalSetup(): void {
+export default async function globalSetup(): Promise<void> {
+  await clearRawE2eCoverageDir()
   run('Backend code generation', 'pnpm', ['--dir', 'apps/backend', 'codegen'], {
     // Code generation loads route configuration, which validates the app environment.
     env: {
