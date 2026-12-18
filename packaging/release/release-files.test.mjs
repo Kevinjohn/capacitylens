@@ -87,7 +87,7 @@ test("the native nginx site's security headers, caching and limits stay intact",
   for (const [, body] of tlsServer.matchAll(/location [^{]+\{([^}]*)\}/g))
     assert.doesNotMatch(body, /proxy_hide_header/)
   assert.match(serverLevel, /^\s*charset utf-8;$/m)
-  assert.match(site, /client_max_body_size 6m;/)
+  assert.match(site, /client_max_body_size 2m;/)
   // Only the import routes, which carry a whole company export, allow more.
   const larger = [...site.matchAll(/location ([^{]+)\{[^}]*client_max_body_size 21m;/g)]
   assert.deepEqual(

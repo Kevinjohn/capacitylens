@@ -87,6 +87,7 @@ test.group('SQLite transaction faults', (group) => {
 
   test('quarantines a connection after native rollback fails before a queued root read', async ({
     assert,
+    cleanup,
     db: dbAssert,
   }) => {
     const connection = (db.manager.get('sqlite') as any).connection
@@ -94,7 +95,12 @@ test.group('SQLite transaction faults', (group) => {
     const originalValidate = pool.validate
     const disableValidation = process.env.M2A_DISABLE_POOL_VALIDATION === '1'
 
-    if (disableValidation) pool.validate = () => true
+    if (disableValidation) {
+      pool.validate = () => true
+      cleanup(() => {
+        pool.validate = originalValidate
+      })
+    }
 
     let queuedRead: Promise<Record<string, unknown> | undefined> | undefined
     let dirtyNativeConnection: any
@@ -129,7 +135,6 @@ test.group('SQLite transaction faults', (group) => {
       )
       await dbAssert.assertMissing('clients', { id: 'm2a-rollback-fault' })
     } finally {
-      pool.validate = originalValidate
       if (queuedRead) await queuedRead.catch(() => undefined)
       // Returning the dirty resource to Tarn runs validation and leaves a clean connection available.
       await db.rawQuery('select 1')

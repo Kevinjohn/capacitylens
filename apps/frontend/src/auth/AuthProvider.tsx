@@ -125,8 +125,11 @@ async function runAuthCheck(signal: AbortSignal, trigger?: CheckTrigger) {
   return { published, next }
 }
 
-/** The session check: one query under its own key. It checks at mount, when the tab becomes
- * visible and every 5 minutes while a visible tab has a company open; window focus refetches it too. */
+/** The session check: one query under its own key (uses `useQuery` directly rather than
+ * `api.<route>.queryOptions` so checks can publish through `publishAuthCheck`, trigger
+ * `revalidatePlanning`, and join or replace in-flight reads via `query.fetch`). It checks at
+ * mount, when the tab becomes visible and every 5 minutes while a visible tab has a company open;
+ * window focus refetches it too. */
 function useAuthStatus() {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const checkSeq = useRef(0)

@@ -110,7 +110,7 @@ test.group('beta import apply', (group) => {
       companyId: source.companyId,
       completeness: 'full',
     })
-    // The browser posts the parsed document as compact JSON; this one is over the 5 MB limit.
+    // The browser posts the parsed document as compact JSON; this one is over the 1 MB general limit.
     assert.isAbove(
       Buffer.byteLength(JSON.stringify({ companyId, document: full })),
       5 * 1024 * 1024
@@ -165,7 +165,7 @@ test.group('beta import apply', (group) => {
         errors: [{ code: 'E_PAYLOAD_TOO_LARGE', message: 'Request body is too large.' }],
       })
     }
-    const overGeneral = 'x'.repeat(5 * 1024 * 1024)
+    const overGeneral = 'x'.repeat(1024 * 1024)
     await refused('/api/v1/auth/password-confirmation', {
       action: 'anonymise',
       companyId,

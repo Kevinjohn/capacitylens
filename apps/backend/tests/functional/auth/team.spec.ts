@@ -121,7 +121,7 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
       .send()
     revoked.assertStatus(401)
 
-    // View-as mode is refused outright by the `sensitive()` middleware.
+    // View-as mode is refused outright by the `masquerade({ marker: 'sensitive' })` middleware.
     const masqueradeStatus = await signedInAs(client.visit('api.masquerade.show'), owner).send()
     const token = masqueradeStatus.body().data.masqueradeToken as string
     const started = await signedInAs(client.visit('api.masquerade.store', { companyId }), owner)

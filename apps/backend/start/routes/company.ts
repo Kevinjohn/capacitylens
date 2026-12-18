@@ -1,7 +1,6 @@
 import router from '@adonisjs/core/services/router'
 import { apiPrefix } from '#start/api'
 import { throttle } from '#start/limiter'
-import { sensitive } from '@kevinjohn/adonisjs-masquerade/http'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 
@@ -10,7 +9,9 @@ router
     router
       .group(() => {
         router.post('/installation/company', [controllers.FirstCompanySetup, 'store'])
-        router.get('/companies', [controllers.Companies, 'index']).use(sensitive())
+        router
+          .get('/companies', [controllers.Companies, 'index'])
+          .use(middleware.masquerade({ marker: 'sensitive' }))
       })
       .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
   })

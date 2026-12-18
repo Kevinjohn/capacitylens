@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import app from '@adonisjs/core/services/app'
+import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
 import type { AccountUser } from '@kevinjohn/adonisjs-account-kit/types'
 import { captureAuthenticationLogs } from '#tests/helpers/data/log_capture'
 import env from '#start/env'
@@ -134,18 +135,21 @@ test.group('authentication outcome events', (group) => {
     const previousSignUp = env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP')
     env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', true)
     // The kit's registration availability is fixed at boot, where open sign-up is off.
-    const originalRegister = accountKit.registration.register
-    accountKit.registration.register = async () =>
-      ({
-        id: 'test-registration',
-        email: signUpEmail,
-        unverifiedEmail: signUpEmail,
-        hasPassword: true,
-        emailVerifiedAt: null,
-      }) satisfies AccountUser
+    const fake = await fakeAccountKit(app, {
+      registration: {
+        register: async () =>
+          ({
+            id: 'test-registration',
+            email: signUpEmail,
+            unverifiedEmail: signUpEmail,
+            hasPassword: true,
+            emailVerifiedAt: null,
+          }) satisfies AccountUser,
+      },
+    })
     cleanup(() => {
       env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', previousSignUp)
-      accountKit.registration.register = originalRegister
+      fake.restore()
     })
 
     const { lines, result } = await captureAuthenticationLogs(async () =>

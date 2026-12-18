@@ -13,7 +13,7 @@ import { AuditService } from '#services/audit_service'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
 import limiter from '@adonisjs/limiter/services/main'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
 import { E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit/errors'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -772,13 +772,14 @@ test.group('address confirmation', (group) => {
     assert,
     cleanup,
   }) => {
-    const original = accountKit.emailVerification.complete
-    accountKit.emailVerification.complete = async () => {
-      throw new E_ACCOUNT_KIT_POST_COMMIT('A follow-up failed.')
-    }
-    cleanup(() => {
-      accountKit.emailVerification.complete = original
+    const fake = await fakeAccountKit(app, {
+      emailVerification: {
+        complete: async () => {
+          throw new E_ACCOUNT_KIT_POST_COMMIT('A follow-up failed.')
+        },
+      },
     })
+    cleanup(() => fake.restore())
     const confirmed = await api
       .visit('api.email_verifications.update')
       .header('sec-fetch-site', 'same-origin')

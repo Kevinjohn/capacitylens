@@ -26,7 +26,7 @@ Three rules decide every case:
 2. **A deliberate difference is a numbered departure.** The list is "AdonisJS framework
    departures" in
    [`specs/decisions.md`](https://github.com/Kevinjohn/capacitylens/blob/main/specs/decisions.md). This page
-   cites it as "departure 11". A new difference is decided in an issue first. An entry marked
+   cites it as "departure 4". A new difference is decided in an issue first. An entry marked
    **Aligning** there is being removed by the issue it names; until that issue lands, match the
    surrounding code.
 3. **An existing difference is debt.** Code that differs without a departure is a defect to fix,
@@ -78,7 +78,7 @@ VineJS, Japa, Tuyau, Ace, Edge.
 Some of these words are taken. Do not use them for anything else in new code:
 
 - **guard** is an authentication guard. A reusable set of route middleware is not a guard.
-- **policy** and **ability** belong to Bouncer. CapacityLens has none of its own (departure 11),
+- **policy** and **ability** belong to Bouncer. CapacityLens has none of its own (departure 4),
   so no new file is named `*_policy.ts`.
 - **exception** is the framework's word for a thrown, HTTP-aware error.
 - **factory** and **seeder** name the Lucid concepts. Test data built by helpers is a fixture.
@@ -134,7 +134,7 @@ apps/backend/
 - `ace.js` is not modified. Code that must run before Ace goes in `bin/console.ts`.
 - The frontend imports only generated code from the backend: the route registry through
   `./registry` and transformer types through `./data`. It never imports backend source. The
-  shared package is departure 1.
+  shared package holds only pure domain rules and wire types, never backend code.
 
 ## File and class names
 
@@ -205,7 +205,7 @@ Source: the Configuration and Folder structure pages of the AdonisJS start guide
 - Resolve paths with `app.makePath()`, `app.publicPath()` and `app.tmpPath()`.
 - `.env.example` lists every variable with a placeholder value. Values for tests belong in
   `.env.test`; `bin/test.ts` keeps only the values computed per port lane or per run, and drops
-  the shell values that would override the file (departure 31).
+  the shell values that would override the file.
 - Product variables use the `CAPACITYLENS_` prefix. Framework packages are pinned to exact
   versions.
 
@@ -227,7 +227,7 @@ Source: [Routing](https://docs.adonisjs.com/guides/basics/routing) and
 - Use the verb for what the route does: `GET` reads, `POST` creates or acts, `PUT` replaces,
   `PATCH` changes part, `DELETE` removes. Paths are nouns: sign-in is `POST /auth/session` and
   sign-out `DELETE /auth/session`. Password reset and address confirmation read their token with
-  `POST …/preview` and spend it with `PUT`, sending it in the body (departure 48). Invitation
+  `POST …/preview` and spend it with `PUT`, sending it in the body. Invitation
   preview and acceptance both send the bearer in a `POST` body. Every emailed link carries its
   token in the `#token=` fragment, so no bearer appears in a request path.
 - Constrain a route parameter with `.where()` or `router.matchers`.
@@ -235,8 +235,7 @@ Source: [Routing](https://docs.adonisjs.com/guides/basics/routing) and
 - Routes are split by area into plain route files, `start/routes/<area>.ts`, that
   `start/routes.ts` imports. `start/routes.ts` keeps the parameter matchers and the catch-all
   routes, registered after every area file.
-- The backend serves the SPA with a history fallback route to `SpaFallbackController`
-  (departure 6).
+- The backend serves the SPA with a history fallback route to `SpaFallbackController`.
 
 ## Controllers
 
@@ -259,7 +258,7 @@ Source: [Controllers](https://docs.adonisjs.com/guides/basics/controllers) and
 - Return a value, or use the response helpers that name the status: `response.created()`,
   `response.notFound()`, `response.conflict()`.
 - Controllers take their services through the constructor with `@inject()`, and they do not call
-  Bouncer (departure 11).
+  Bouncer (departure 4).
 
 ## Validators
 
@@ -274,7 +273,7 @@ Source: [Validation](https://docs.adonisjs.com/guides/basics/validation).
 - Validate route parameters, headers and cookies in the same validator, under its `params`,
   `headers` and `cookies` keys, and list `REQUEST_CONTEXT_FIELDS` in its `allowedFields`.
 - A credential or bearer-token route reads the request body alone, `{ data: request.body() }`, so
-  a password or token is never accepted from a URL query string (departure 22).
+  a password or token is never accepted from a URL query string (departure 7).
   `requestData(request, request.body())` in `app/validators/request_rules.ts` places the route
   parameters and headers beside that body.
 - Do not wrap `validateUsing` in `try`/`catch`. Use `request.tryValidateUsing` when the action
@@ -284,7 +283,7 @@ Source: [Validation](https://docs.adonisjs.com/guides/basics/validation).
 - Global VineJS setup, such as shared messages, is in the `start/validator.ts` preload file.
 - Small helpers that build a schema field may live beside the validators that use them.
 - A validation failure takes the framework's answer: 422 with `{ errors: [...] }`. Empty strings
-  are not converted to `null` (departure 2).
+  are not converted to `null`.
 
 ## Middleware
 
@@ -296,7 +295,7 @@ Source: [Middleware](https://docs.adonisjs.com/guides/basics/middleware).
   - **named middleware**, exported as `middleware`, runs only on routes that ask for it.
 - Authentication and the membership check for a route are named middleware on that route or its
   group. Router middleware does not decide what to do from the route's name. A company permission
-  is authorized inside the transaction (departure 11).
+  is authorized inside the transaction (departure 4).
 - Body parsing, session, Shield and `initialize_auth` are router middleware, as in the starter kit.
 - A middleware is a class with `handle(ctx, next, options?)`. Code before `await next()` runs on
   the way in; code after it runs on the way out.
@@ -359,7 +358,8 @@ Source: [Transformers](https://docs.adonisjs.com/guides/frontend/transformers).
 - The framework's API response is `serialize(Transformer.transform(model))`, which wraps the
   result in `{ data }`, with `providers/api_provider.ts` supplying `serialize`.
 - Columns are `snake_case`; each model's column serialisation produces the camelCase wire format
-  and `projectStateForReader` projects it for the reader's role (departure 4). A plain projection
+  (departure 2 covers SQLite timestamps and booleans), and `projectStateForReader` projects it for
+  the reader's role. A plain projection
   of planning data is a function in `app/services/planning/`, not a transformer: a transformer
   shapes one resource the framework serialises.
 
@@ -392,7 +392,7 @@ Source: [Models](https://lucid.adonisjs.com/docs/models),
   on both `beforeFind` and `beforeFetch`. Hooks do not run for bulk `update` and `delete`.
 - A query scope is a static property made with `scope()` and applied with `withScopes`.
 - Avoid native database enums. Store a short string and narrow its type with a schema rule.
-- Product models fail closed without a company scope (departure 3).
+- Product models fail closed without a company scope (departure 1).
 
 **Queries and transactions**
 
@@ -415,7 +415,7 @@ Source: [Models](https://lucid.adonisjs.com/docs/models),
 - A released migration is never edited. A fix is a new migration.
 - Put data changes in `this.defer()` and raw DDL in `this.schema.raw()`.
 - Declare a foreign key with `.references().inTable()` and an explicit `.onDelete()`.
-- Production never rolls back: set `disableRollbacksInProduction: true` (departure 21).
+- Production never rolls back: set `disableRollbacksInProduction: true`.
 - A seeder extends `BaseSeeder`, lives in `database/seeders`, uses `this.client`, and limits itself
   with `static environment`.
 - A model factory lives in `database/factories` and is made with `node ace make:factory`.
@@ -478,13 +478,13 @@ Source: [Authentication](https://docs.adonisjs.com/guides/auth/introduction),
   `web`, which is Account Kit's session guard.
 - In the framework, an action reads the user with `auth.getUserOrFail()` and the `User` model
   composes `withAuthFinder`. In CapacityLens, Account Kit owns sign-in, sessions and credential
-  checks, and an action receives the verified actor (departure 24). Account Kit's
+  checks, and an action receives the verified actor (departure 8). Account Kit's
   session guard sets `auth.user`. Company handlers that enter a product transaction verify the
   actor through `withActor`. Own-account routes such as changing the password and deleting the
   account use the raw `web` guard and their own Account Kit operations.
 - Authorization in the framework is a Bouncer ability in `app/abilities/main.ts` or a policy in
   `app/policies`, called from the controller. CapacityLens authorizes a company permission inside
-  the product transaction through the Access Control package (departure 11). An authorization
+  the product transaction through the Access Control package (departure 4). An authorization
   callback a package runs inside its own transaction, such as Account Admission's decision and
   listing checks, is answered the same way.
 - Hash with the `hash` service and encrypt with the `encryption` service. No custom hashing.
@@ -492,7 +492,7 @@ Source: [Authentication](https://docs.adonisjs.com/guides/auth/introduction),
   applied with `.use()`.
 - `config/cors.ts` lists real origins. Never pair `credentials: true` with a wildcard origin.
 - `config/shield.ts` carries CSP, HSTS, frame and content-type settings. CSRF is the Origin and
-  Sec-Fetch-Site check, not Shield's token (departure 8).
+  Sec-Fetch-Site check, not Shield's token (departure 3).
 
 ## Logging, mail, events and health checks
 
@@ -504,7 +504,7 @@ Source: [Logger](https://docs.adonisjs.com/guides/digging-deeper/logger),
 - Inside a request, log with `ctx.logger` so the line carries the request id. Use the logger
   service only outside a request.
 - Log an error under the `err` key. Hide sensitive values with the logger's `redact` option.
-- The request id is always generated by the server (departure 15).
+- The request id is always generated by the server (departure 5).
 - A mail is a class in `app/mails`. Account Kit sends every CapacityLens message, so the backend
   has none.
 - An event is a class in `app/events` and a listener a class in `app/listeners` with a `handle`
@@ -550,10 +550,10 @@ Source: [Testing](https://docs.adonisjs.com/guides/testing/introduction),
   (`({ db }) => db.assertHas(table, row)`), or by reading them with the query builder
   (`db.from(table).where(...)`) and checking the result with `assert`.
 - The framework tests a command with `ace.create(Command, args)` and `command.assertSucceeded()`.
-  CapacityLens operator commands are tested by starting the CLI (departure 23).
+  CapacityLens operator commands are tested by starting the CLI.
 - An API test calls a route by its name with `client.visit('members.index')`.
 - Every database group starts from wipe and migrate, and only groups that send no HTTP request
-  use the global transaction (departure 17).
+  use the global transaction (departure 6).
 - A test signs in with `loginAs` unless sign-in or a session lasting across requests is what it
   tests; then it calls the real endpoint.
 
@@ -567,8 +567,9 @@ Source: [API client](https://docs.adonisjs.com/guides/frontend/api-client) and
 - The frontend creates one Tuyau client and calls a route by its name. It does not write a URL by
   hand.
 - A request's body, query and response types come from the registry. Do not restate them.
-- With TanStack Query, a read is `useQuery(api.route.queryOptions(...))`, a write is
-  `useMutation(api.route.mutationOptions(...))`, and cache keys come from the adapter.
+- With TanStack Query, a read is `useQuery(api.route.queryOptions(...))` (except `useAuthStatus`,
+  departure 11), a write is `useMutation(api.route.mutationOptions(...))`, and cache keys come from
+  the adapter.
 - TanStack Query owns server reads. The store owns the planning cache and the company directory
   (see [Browser data](https://github.com/Kevinjohn/capacitylens/blob/main/specs/decisions.md#browser-data)).
 

@@ -1,7 +1,6 @@
 import router from '@adonisjs/core/services/router'
 import { apiPrefix } from '#start/api'
 import { throttle } from '#start/limiter'
-import { sensitive } from '@kevinjohn/adonisjs-masquerade/http'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 
@@ -11,7 +10,10 @@ router
       .group(() => {
         router.get('/diagnostics', [controllers.Diagnostics, 'show'])
       })
-      .use([middleware.auth({ guards: ['web_effective'], access: 'admitted' }), sensitive()])
+      .use([
+        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
+        middleware.masquerade({ marker: 'sensitive' }),
+      ])
   })
   .prefix(apiPrefix)
   .as('api')

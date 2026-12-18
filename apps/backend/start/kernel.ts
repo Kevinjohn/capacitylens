@@ -52,6 +52,7 @@ router.use([
 export const middleware = router.named({
   auth: () => import('#middleware/auth_middleware'),
   companyScope: () => import('#middleware/company_scope_middleware'),
+  masquerade: () => import('@kevinjohn/adonisjs-masquerade/route_marker_middleware'),
   accountKitAccountBlocker: () =>
     import('@kevinjohn/adonisjs-masquerade/account-kit/account_blocker_middleware'),
 })

@@ -72,7 +72,7 @@ export const displayName = vine.createRule((value, _options, field) => {
 export const USER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
 
 /**
- * The data a credential or bearer-token validator reads: the request body alone (departure 22),
+ * The data a credential or bearer-token validator reads: the request body alone (departure 7),
  * with route parameters and headers beside it under `params` and `headers`, so credentials are
  * never accepted from a URL query string. A body that carries one of those keys itself is refused
  * rather than overwritten.

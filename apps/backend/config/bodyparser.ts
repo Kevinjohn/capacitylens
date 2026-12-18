@@ -13,10 +13,10 @@ const bodyParserConfig: BodyParserConfig = defineConfig({
     convertEmptyStringsToNull: false,
 
     /**
-     * A large save is one batch. Matches the 6 MB proxy allowance, less headroom; the 1 MB default
-     * refuses large saves. The import routes have their own limit, below.
+     * Matches the AdonisJS 1 MB default (under the 2 MB proxy allowance). The import routes use
+     * their own 20 MB limit below.
      */
-    limit: '5mb',
+    limit: '1mb',
   },
 
   multipart: {

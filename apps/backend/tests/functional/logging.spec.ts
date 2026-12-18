@@ -115,57 +115,57 @@ test.group('general HTTP logging privacy', (group) => {
   test('keeps unexpected error diagnostics when routine request logging is disabled', async ({
     client,
     assert,
+    cleanup,
   }) => {
     const owner = await seedDataOwner(true)
     const secret = 'SENTINEL_DISABLED_LOG_PRIVATE_EXCEPTION'
     const originalQuery = Company.query
     env.set('CAPACITYLENS_LOG', '0')
+    cleanup(() => env.set('CAPACITYLENS_LOG', '1'))
     Company.query = (() => {
       throw new Error(secret)
     }) as typeof Company.query
-    try {
-      const { output, result } = await captureLogs(() =>
-        signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
-      )
-      assert.equal(result.status(), 500)
-      assert.include(output, '"event":"http.request.error"')
-      assert.include(output, '"errorType":"unexpected"')
-      assert.include(output, '"method":"GET"')
-      assert.include(output, '"path":"/api/v1/companies/:companyId/planning"')
-      assert.include(output, '"status":500')
-      assert.notInclude(output, 'http.request.completed')
-      assert.notInclude(output, secret)
-    } finally {
+    cleanup(() => {
       Company.query = originalQuery
-      env.set('CAPACITYLENS_LOG', '1')
-    }
+    })
+    const { output, result } = await captureLogs(() =>
+      signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
+    )
+    assert.equal(result.status(), 500)
+    assert.include(output, '"event":"http.request.error"')
+    assert.include(output, '"errorType":"unexpected"')
+    assert.include(output, '"method":"GET"')
+    assert.include(output, '"path":"/api/v1/companies/:companyId/planning"')
+    assert.include(output, '"status":500')
+    assert.notInclude(output, 'http.request.completed')
+    assert.notInclude(output, secret)
   })
 
   test('logs the class, stack frames and causes of an unexpected failure without its message', async ({
     client,
     assert,
+    cleanup,
   }) => {
     const owner = await seedDataOwner(true)
     const originalQuery = Company.query
     Company.query = (() => {
       throw new Error('secret Bruce Wayne', { cause: new TypeError('inner') })
     }) as typeof Company.query
-    try {
-      const { output, result } = await captureLogs(() =>
-        signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
-      )
-      assert.equal(result.status(), 500)
-      const line = output.split('\n').find((entry) => entry.includes('"http.request.error"'))
-      assert.isDefined(line)
-      const logged = JSON.parse(line!) as { err?: { errorName?: string; stack?: string[] } }
-      assert.include(line!, '"errorName":"Error"')
-      assert.include(line!, '"causes":["TypeError"]')
-      assert.isTrue(logged.err?.stack?.some((frame) => frame.includes(' at ')))
-      assert.notInclude(output, 'Bruce Wayne')
-      assert.notInclude(output, 'inner')
-    } finally {
+    cleanup(() => {
       Company.query = originalQuery
-    }
+    })
+    const { output, result } = await captureLogs(() =>
+      signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
+    )
+    assert.equal(result.status(), 500)
+    const line = output.split('\n').find((entry) => entry.includes('"http.request.error"'))
+    assert.isDefined(line)
+    const logged = JSON.parse(line!) as { err?: { errorName?: string; stack?: string[] } }
+    assert.include(line!, '"errorName":"Error"')
+    assert.include(line!, '"causes":["TypeError"]')
+    assert.isTrue(logged.err?.stack?.some((frame) => frame.includes(' at ')))
+    assert.notInclude(output, 'Bruce Wayne')
+    assert.notInclude(output, 'inner')
   })
 
   test('preserves committed writes and emits a safe signal if completion logging fails', async ({
@@ -358,23 +358,23 @@ test.group('general HTTP logging privacy', (group) => {
   test('reports unexpected errors with useful classification and no private exception data', async ({
     client,
     assert,
+    cleanup,
   }) => {
     const owner = await seedDataOwner(true)
     const originalQuery = Company.query
     Company.query = (() => {
       throw new Error(privateError)
     }) as typeof Company.query
-    try {
-      const captured = await captureLogs(() =>
-        signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
-      )
-      assert.notInclude(captured.output, privateError)
-      assert.equal(captured.result.status(), 500)
-      assert.include(captured.output, 'GET')
-      assert.include(captured.output, '/api/v1/companies/:companyId/planning')
-      assert.include(captured.output, '500')
-    } finally {
+    cleanup(() => {
       Company.query = originalQuery
-    }
+    })
+    const captured = await captureLogs(() =>
+      signedInAs(client.visit('api.planning.show', { companyId: 'a-studio' }), owner).send()
+    )
+    assert.notInclude(captured.output, privateError)
+    assert.equal(captured.result.status(), 500)
+    assert.include(captured.output, 'GET')
+    assert.include(captured.output, '/api/v1/companies/:companyId/planning')
+    assert.include(captured.output, '500')
   })
 })

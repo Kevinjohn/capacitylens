@@ -1,33 +1,19 @@
 import type { ApplicationService } from '@adonisjs/core/types'
-import type { SqliteBackup } from '@kevinjohn/adonisjs-sqlite-backup'
+import { defineConfig } from '@kevinjohn/adonisjs-sqlite-backup'
 import { AccountKitCallbackConfiguration } from '@kevinjohn/adonisjs-account-kit'
 import { MasqueradeCallbackRegistration } from '@kevinjohn/adonisjs-masquerade'
 import BackupProvider from '#providers/backup_provider'
 import PackageCallbacksProvider from '#providers/package_callbacks_provider'
 
-export function makeApplication(
-  backup: BackupService,
-  environment = 'web',
-  directory = backup.config.directory
-) {
+export function makeApplication(environment = 'web', directory = '/test/backups') {
   return {
     getEnvironment: () => environment,
     config: {
-      get: (key: string) => (key === 'backup' ? { ...backup.config, directory } : undefined),
-    },
-    container: {
-      make: async (key: string) => {
-        if (key !== 'sqlite.backup') throw new Error(`Unexpected binding ${key}`)
-        return backup
-      },
+      get: (key: string) => (key === 'backup' ? defineConfig({ directory }) : undefined),
     },
   } as unknown as ApplicationService
 }
 
-export type BackupService = Pick<
-  SqliteBackup,
-  'config' | 'livePath' | 'checkSource' | 'prepareDirectory' | 'create' | 'pruneCooperatively'
->
 export const DAY_MS = 24 * 60 * 60_000
 
 export class LoggedProvider extends BackupProvider {
