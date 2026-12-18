@@ -1,8 +1,10 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
 import {
   E_ACCOUNT_KIT_DELIVERY,
   E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED,
@@ -407,13 +409,14 @@ test.group('company invitations', (group) => {
     cleanup,
     assert,
   }) => {
-    const original = accountKit.invitations.accept
-    accountKit.invitations.accept = async () => {
-      throw new E_ACCOUNT_KIT_DELIVERY('The welcome notification failed.')
-    }
-    cleanup(() => {
-      accountKit.invitations.accept = original
+    const fake = await fakeAccountKit(app, {
+      invitations: {
+        accept: async () => {
+          throw new E_ACCOUNT_KIT_DELIVERY('The welcome notification failed.')
+        },
+      },
     })
+    cleanup(() => fake.restore())
     const accepted = await accept(client, 'committed-token')
     accepted.assertStatus(202)
     assert.deepEqual(accepted.body().data, { accepted: true, signInRequired: true })
@@ -424,13 +427,14 @@ test.group('company invitations', (group) => {
     cleanup,
     assert,
   }) => {
-    const original = accountKit.invitations.accept
-    accountKit.invitations.accept = async () => {
-      throw new E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED()
-    }
-    cleanup(() => {
-      accountKit.invitations.accept = original
+    const fake = await fakeAccountKit(app, {
+      invitations: {
+        accept: async () => {
+          throw new E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED()
+        },
+      },
     })
+    cleanup(() => fake.restore())
 
     const response = await accept(client, 'existing-identity-token')
 
@@ -577,10 +581,15 @@ test.group('company invitations', (group) => {
     const adminUser = await User.findOrFail(adminId)
     const original = accountKit.invitations.send.bind(accountKit.invitations)
     const barrier = requestBarrier()
-    accountKit.invitations.send = async (...args) => {
-      await barrier.pause()
-      return original(...args)
-    }
+    using fake = await fakeAccountKit(app, {
+      invitations: {
+        send: async (...args) => {
+          await barrier.pause()
+          return original(...args)
+        },
+      },
+    })
+    void fake
     const audits = await db.from('audit_entries')
     const before = await revision()
     const pending = invite(client, adminUser, invitee)
@@ -596,7 +605,6 @@ test.group('company invitations', (group) => {
       assert.deepEqual(await db.from('audit_entries'), audits)
     } finally {
       barrier.release()
-      accountKit.invitations.send = original
       await pending
     }
   })

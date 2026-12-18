@@ -1,7 +1,6 @@
 import router from '@adonisjs/core/services/router'
 import { apiPrefix } from '#start/api'
 import { throttle } from '#start/limiter'
-import { sensitive } from '@kevinjohn/adonisjs-masquerade/http'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 
@@ -17,7 +16,7 @@ router
               .resource('invitations', controllers.Invitations)
               .apiOnly()
               .only(['index', 'destroy'])
-              .use('index', sensitive())
+              .use('index', middleware.masquerade({ marker: 'sensitive' }))
             router.post('/invitations/:id/deliveries', [controllers.InvitationDeliveries, 'store'])
           })
           .prefix('/companies/:companyId')
@@ -36,7 +35,9 @@ router
       .group(() => {
         router
           .group(() => {
-            router.get('/', [controllers.Admission, 'show']).use(sensitive())
+            router
+              .get('/', [controllers.Admission, 'show'])
+              .use(middleware.masquerade({ marker: 'sensitive' }))
             router
               .resource('requests', controllers.AdmissionRequests)
               .as('admission_requests')
@@ -53,7 +54,7 @@ router
               .as('admission_requests')
               .apiOnly()
               .only(['index'])
-              .use('index', sensitive())
+              .use('index', middleware.masquerade({ marker: 'sensitive' }))
             router.post('/requests/:userId/decisions', [controllers.AdmissionDecisions, 'store'])
             router.post('/membership', [controllers.Memberships, 'store'])
           })

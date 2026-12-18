@@ -5,7 +5,8 @@ import { existsSync, realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import type { ApplicationService } from '@adonisjs/core/types'
 import logger from '@adonisjs/core/services/logger'
-import { errors, type CreateResult, type SqliteBackup } from '@kevinjohn/adonisjs-sqlite-backup'
+import { errors, type CreateResult } from '@kevinjohn/adonisjs-sqlite-backup'
+import sqliteBackup from '@kevinjohn/adonisjs-sqlite-backup/services/main'
 import { formatBackupStartupFailure, type BackupConfig } from '#config/backup'
 
 const DAY_MS = 24 * 60 * 60_000
@@ -24,8 +25,7 @@ function assertOutsideLiveDatabase(directory: string, livePath: string): void {
  * preparation.
  */
 export default class BackupProvider {
-  #backup?: SqliteBackup
-  #initializing?: Promise<void>
+  #started = false
   #pending?: Promise<CreateResult>
   #cancelSchedule?: () => void
   #stopping = false
@@ -45,31 +45,22 @@ export default class BackupProvider {
   }
 
   ready() {
-    if (this.#initializing) return this.#initializing
-    const initializing = this.#startBackupSchedule()
-    this.#initializing = initializing
-    const clear = () => {
-      this.#initializing = undefined
-    }
-    void initializing.then(clear, clear)
-    return initializing
+    this.#startBackupSchedule()
   }
 
   #isStopping() {
     return this.#stopping || this.app.isTerminating || this.app.isTerminated
   }
 
-  async #startBackupSchedule() {
-    if (this.app.getEnvironment() !== 'web' || this.#backup || this.#isStopping()) return
+  #startBackupSchedule() {
+    if (this.app.getEnvironment() !== 'web' || this.#started || this.#isStopping()) return
     const { directory } = this.app.config.get<BackupConfig>('backup')
     if (!directory) return
     try {
-      const backup = await this.app.container.make('sqlite.backup')
-      if (this.#isStopping()) return
-      backup.checkSource()
-      assertOutsideLiveDatabase(directory, backup.livePath())
-      backup.prepareDirectory()
-      this.#backup = backup
+      sqliteBackup.checkSource()
+      assertOutsideLiveDatabase(directory, sqliteBackup.livePath())
+      sqliteBackup.prepareDirectory()
+      this.#started = true
     } catch (error) {
       throw new Error(formatBackupStartupFailure(directory, error), { cause: error })
     }
@@ -93,14 +84,13 @@ export default class BackupProvider {
   runBackup(): Promise<CreateResult> {
     if (this.#stopping) return Promise.reject(new Error('backups stopped during shutdown'))
     if (this.#pending) return this.#pending
-    const backup = this.#backup
-    if (!backup) return Promise.reject(new Error('backups have not started'))
+    if (!this.#started) return Promise.reject(new Error('backups have not started'))
     const run = (async () => {
-      const created = await backup.create()
+      const created = await sqliteBackup.create()
       for (const warning of created.warnings) this.log(`backup warning: ${warning}`, 'warn')
       this.log(`backup written ${created.path}`)
       try {
-        const result = await backup.pruneCooperatively()
+        const result = await sqliteBackup.pruneCooperatively()
         for (const failure of result.failed) {
           this.log(`backup retention left ${failure.name} in place: ${failure.reason}`, 'error')
         }

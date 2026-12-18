@@ -14,15 +14,14 @@ import {
   errors as backupErrors,
   type CreateResult,
 } from '@kevinjohn/adonisjs-sqlite-backup'
+import {
+  fakeSqliteBackup,
+  type SqliteBackupOverrides,
+} from '@kevinjohn/adonisjs-sqlite-backup/testing'
 import BackupProvider from '#providers/backup_provider'
 import { recordRootLogger } from '#tests/helpers/data/log_capture'
 import { operatorFixture } from '#tests/helpers/operator_command_helpers'
-import {
-  type BackupService,
-  DAY_MS,
-  LoggedProvider,
-  makeApplication,
-} from '#tests/helpers/unit/providers'
+import { DAY_MS, LoggedProvider, makeApplication } from '#tests/helpers/unit/providers'
 
 test.group('backup provider', () => {
   test('provider messages reach the logger at their own level', ({ assert, cleanup }) => {
@@ -62,9 +61,12 @@ test.group('backup provider', () => {
     warnings: [],
   }
 
-  function makeBackup(events: string[]): BackupService {
-    return {
-      config: defineConfig({ directory: '/test/backups' }),
+  async function useFakeBackup(
+    cleanup: TestContext['cleanup'],
+    events: string[],
+    overrides: SqliteBackupOverrides = {}
+  ) {
+    const fake = await fakeSqliteBackup(app, {
       livePath: () => '/test/live.db',
       checkSource: () => void events.push('source'),
       prepareDirectory: () => void events.push('directory'),
@@ -76,7 +78,10 @@ test.group('backup provider', () => {
         events.push('prune')
         return { removed: [], abandoned: [], failed: [] }
       },
-    }
+      ...overrides,
+    })
+    cleanup(() => fake.restore())
+    return fake
   }
 
   function makeRealBackup(root: string, directory = join(root, 'backups')) {
@@ -98,21 +103,27 @@ test.group('backup provider', () => {
     const clock = useClock(context)
     const root = mkdtempSync(join(tmpdir(), 'capacitylens-provider-'))
     const backup = makeRealBackup(root)
-    const create = backup.create.bind(backup)
     let startupCalled = false
-    backup.create = (options) => {
-      startupCalled = true
-      return create(options)
-    }
-    const provider = new LoggedProvider(makeApplication(backup))
+    const fake = await fakeSqliteBackup(app, {
+      livePath: () => backup.livePath(),
+      checkSource: () => backup.checkSource(),
+      prepareDirectory: () => backup.prepareDirectory(),
+      create: (options) => {
+        startupCalled = true
+        return backup.create(options)
+      },
+      pruneCooperatively: () => backup.pruneCooperatively(),
+    })
+    const provider = new LoggedProvider(makeApplication('web', backup.config.directory))
     cleanup(async () => {
       await provider.shutdown()
+      fake.restore()
       rmSync(root, { recursive: true, force: true })
     })
-    await provider.ready()
+    provider.ready()
     assert.isTrue(startupCalled, 'startup invoked the real package create')
     const pending = provider.runBackup()
-    await provider.ready()
+    provider.ready()
     assert.strictEqual(provider.runBackup(), pending)
     const result = await pending
     const archive = new BackupArchive(backup.config.directory)
@@ -128,18 +139,17 @@ test.group('backup provider', () => {
   })
 
   test('the provider schedules only enabled web applications', async (context) => {
-    const { assert } = context
+    const { assert, cleanup } = context
     const clock = useClock(context)
     const events: string[] = []
+    await useFakeBackup(cleanup, events)
     for (const [environment, directory] of [
       ['console', '/test/backups'],
       ['test', '/test/backups'],
       ['web', ''],
     ]) {
-      const provider = new LoggedProvider(
-        makeApplication(makeBackup(events), environment, directory)
-      )
-      await provider.ready()
+      const provider = new LoggedProvider(makeApplication(environment, directory))
+      provider.ready()
       clock.tick(DAY_MS)
       await Promise.resolve()
       assert.deepEqual(events, [])
@@ -148,29 +158,21 @@ test.group('backup provider', () => {
     }
   })
 
-  test('concurrent startup does not publish a schedule after shutdown', async (context) => {
+  test('startup after shutdown does not publish a schedule', async (context) => {
     const { assert, cleanup } = context
     const clock = useClock(context)
     const events: string[] = []
-    const backup = makeBackup(events)
-    const application = makeApplication(backup)
-    const resolution = Promise.withResolvers<BackupService>()
-    const make = mock.method(application.container, 'make', () => resolution.promise)
-    cleanup(() => make.mock.restore())
-    const provider = new LoggedProvider(application)
+    await useFakeBackup(cleanup, events)
+    const provider = new LoggedProvider(makeApplication())
     cleanup(() => provider.shutdown())
 
-    const first = provider.ready()
-    const second = provider.ready()
     await provider.shutdown()
-    resolution.resolve(backup)
-    await Promise.all([first, second])
+    provider.ready()
     clock.tick(DAY_MS)
     await Promise.resolve()
 
     assert.deepEqual(events, [])
     assert.deepEqual(provider.messages, [])
-    assert.equal(make.mock.callCount(), 1)
   })
 
   test('startup refuses a backup directory that contains the live database', async (context) => {
@@ -180,12 +182,18 @@ test.group('backup provider', () => {
     chmodSync(root, 0o755)
     const backup = makeRealBackup(root, root)
     let createCalled = false
-    backup.create = async () => {
-      createCalled = true
-      throw new Error('unexpected create')
-    }
-    const provider = new LoggedProvider(makeApplication(backup, 'web', root))
-    await assert.rejects(
+    const fake = await fakeSqliteBackup(app, {
+      livePath: () => backup.livePath(),
+      checkSource: () => backup.checkSource(),
+      prepareDirectory: () => backup.prepareDirectory(),
+      create: async () => {
+        createCalled = true
+        throw new Error('unexpected create')
+      },
+    })
+    cleanup(() => fake.restore())
+    const provider = new LoggedProvider(makeApplication('web', root))
+    assert.throws(
       () => provider.ready(),
       /CAPACITYLENS_BACKUP_DIR=.*could not be initialized: backup directory contains the live database/
     )
@@ -196,16 +204,17 @@ test.group('backup provider', () => {
 
   for (const phase of ['source', 'directory'] as const) {
     test(`startup ${phase} failure is fatal before scheduling`, async (context) => {
-      const { assert } = context
+      const { assert, cleanup } = context
       const clock = useClock(context)
       const events: string[] = []
-      const backup = makeBackup(events)
-      backup[phase === 'source' ? 'checkSource' : 'prepareDirectory'] = () => {
-        events.push(phase)
-        throw new Error(`${phase} unavailable`)
-      }
-      const provider = new LoggedProvider(makeApplication(backup))
-      await assert.rejects(
+      await useFakeBackup(cleanup, events, {
+        [phase === 'source' ? 'checkSource' : 'prepareDirectory']: () => {
+          events.push(phase)
+          throw new Error(`${phase} unavailable`)
+        },
+      })
+      const provider = new LoggedProvider(makeApplication())
+      assert.throws(
         () => provider.ready(),
         new RegExp(`CAPACITYLENS_BACKUP_DIR=.*could not be initialized: ${phase} unavailable`)
       )
@@ -221,19 +230,20 @@ test.group('backup provider', () => {
     const { assert, cleanup } = context
     const clock = useClock(context)
     const events: string[] = []
-    const backup = makeBackup(events)
     const pending = Promise.withResolvers<CreateResult>()
-    backup.create = () => {
-      events.push('create')
-      return pending.promise
-    }
-    const provider = new LoggedProvider(makeApplication(backup))
+    await useFakeBackup(cleanup, events, {
+      create: () => {
+        events.push('create')
+        return pending.promise
+      },
+    })
+    const provider = new LoggedProvider(makeApplication())
     cleanup(async () => {
       pending.resolve(created)
       await provider.shutdown()
     })
-    await provider.ready()
-    await provider.ready()
+    provider.ready()
+    provider.ready()
     assert.deepEqual(events, ['source', 'directory', 'create'])
     const active = provider.runBackup()
     clock.tick(DAY_MS - 1)
@@ -264,31 +274,38 @@ test.group('backup provider', () => {
     const { assert, cleanup } = context
     const clock = useClock(context)
     const events: string[] = []
-    const backup = makeBackup(events)
     const createFailure = new Error('copy unavailable')
     const details = mock.method(backupErrors.BackupErrorDetails, 'get', (error: unknown) =>
       error === createFailure ? { cleanupError: new Error('cleanup unavailable') } : undefined
     )
     cleanup(() => details.mock.restore())
-    backup.create = async () => {
+    let createImpl: () => Promise<CreateResult> = async () => {
       events.push('create')
       throw createFailure
     }
-    const provider = new LoggedProvider(makeApplication(backup))
+    let pruneImpl: SqliteBackup['pruneCooperatively'] = async () => {
+      events.push('prune')
+      return { removed: [], abandoned: [], failed: [] }
+    }
+    await useFakeBackup(cleanup, events, {
+      create: () => createImpl(),
+      pruneCooperatively: () => pruneImpl(),
+    })
+    const provider = new LoggedProvider(makeApplication())
     cleanup(() => provider.shutdown())
-    await provider.ready()
+    provider.ready()
     await assert.rejects(() => provider.runBackup(), /copy unavailable/)
     assert.deepEqual(events, ['source', 'directory', 'create'])
     assert.deepEqual(provider.messages, [
       'backup FAILED — Error: copy unavailable',
       'backup temp cleanup failed: Error: cleanup unavailable',
     ])
-    backup.create = async () => {
+    createImpl = async () => {
       events.push('create')
       return { ...created, warnings: ['journal warning'] }
     }
     for (const pruneFails of [false, true]) {
-      backup.pruneCooperatively = async () => {
+      pruneImpl = async () => {
         events.push('prune')
         if (pruneFails) throw new Error('retention unavailable')
         return {

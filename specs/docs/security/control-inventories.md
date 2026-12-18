@@ -14,7 +14,7 @@ policy.
 
 | Input | Format and limit | Trusted enforcement | Security treatment |
 | --- | --- | --- | --- |
-| Company API route, body, query and path | JSON requests up to the configured 5 MB limit (20 MB on the import routes); compiled Vine schemas | AdonisJS and shared domain | Authenticated operation; server membership/action checks, validated fields and relational checks; unknown Vine object properties are stripped |
+| Company API route, body, query and path | JSON requests up to the configured 1 MB limit (20 MB on the import routes); compiled Vine schemas | AdonisJS and shared domain | Authenticated operation; server membership/action checks, validated fields and relational checks; unknown Vine object properties are stripped |
 | Whole-company import | Full beta version 2 JSON request, subject to the configured 20 MB limit of the import preview and import routes; password confirmation binds the previewed revision and document digest, not the document | Owner-only API and SQLite | Validate source rows against the exported company before rebinding to the destination; retain destination identity, company ID, memberships, admission records and sessions; check references and replace atomically |
 | Password creation, change and reset | 8–128 Unicode code points | Account Kit with application auth routes | Password length validation; offline screening against Account Kit's bundled common-password list (13,000 entries of 8 or more code points), the account's email address and local part, and the product name; no breached-password lookup. |
 | Sign-in credentials | Email and password in bounded JSON | Account Kit with application auth routes | Generic invalid-credential response and authentication throttling |

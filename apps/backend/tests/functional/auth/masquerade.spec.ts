@@ -6,6 +6,7 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
 import type { ResolvedContext } from '@kevinjohn/adonisjs-masquerade'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
+import { fakeMasquerade } from '@kevinjohn/adonisjs-masquerade/testing'
 import { resetState } from '#tests/helpers/state_fixture'
 import { createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
 import {
@@ -17,7 +18,6 @@ import {
 import { requestBarrier } from '#tests/helpers/request_barrier'
 import { masqueradeAdmission } from '#tests/helpers/masquerade_admission'
 import app from '@adonisjs/core/services/app'
-import { MasqueradeModeService } from '#services/auth/masquerade_mode_service'
 import { ClientFactory } from '#database/factories/client_factory'
 import { CompanyFactory } from '#database/factories/company_factory'
 import type { ApiRequest } from '@japa/api-client'
@@ -889,35 +889,31 @@ test.group('native read-only masquerade', (group) => {
       .send()
     ended.assertStatus(200)
 
-    const masqueradeModes = await app.container.make(MasqueradeModeService)
-    const service = await masqueradeModes.getMasqueradeService()
-    const originalStart = service.start
-    try {
-      for (const [code, status, body] of [
-        [
-          'E_MASQUERADE_UNAUTHENTICATED',
-          401,
-          {
-            errors: [
-              { code: 'E_MASQUERADE_UNAUTHENTICATED', message: 'Actor authentication required' },
-            ],
-          },
-        ],
-        [
-          'E_MASQUERADE_UNAVAILABLE',
-          503,
-          { errors: [{ code: 'E_MASQUERADE_UNAVAILABLE', message: 'Masquerade is unavailable' }] },
-        ],
-      ] as const) {
-        service.start = async () => {
+    for (const [code, status, body] of [
+      [
+        'E_MASQUERADE_UNAUTHENTICATED',
+        401,
+        {
+          errors: [
+            { code: 'E_MASQUERADE_UNAUTHENTICATED', message: 'Actor authentication required' },
+          ],
+        },
+      ],
+      [
+        'E_MASQUERADE_UNAVAILABLE',
+        503,
+        { errors: [{ code: 'E_MASQUERADE_UNAVAILABLE', message: 'Masquerade is unavailable' }] },
+      ],
+    ] as const) {
+      using fake = await fakeMasquerade(app, {
+        start: async () => {
           throw new masqueradeErrors[code]()
-        }
-        const refused = await startView(client, cookie, targetId)
-        refused.assertStatus(status)
-        assert.deepEqual(refused.body(), body)
-      }
-    } finally {
-      service.start = originalStart
+        },
+      })
+      void fake
+      const refused = await startView(client, cookie, targetId)
+      refused.assertStatus(status)
+      assert.deepEqual(refused.body(), body)
     }
   })
 

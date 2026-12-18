@@ -2,7 +2,8 @@ import { planningMutationValidator } from '#validators/planning'
 import { signUpValidator } from '#validators/new_account'
 import { requireRegistrationDisplayName } from '#services/account_kit/account_users'
 import { test } from '@japa/runner'
-import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
+import app from '@adonisjs/core/services/app'
+import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
 import { E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED } from '@kevinjohn/adonisjs-account-kit/errors'
 import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
@@ -193,14 +194,17 @@ test.group('ordinary authentication request contracts', (group) => {
     // Open sign-up needs mail to confirm the new address.
     cleanup(captureMail()[Symbol.dispose])
     const previousSignUp = env.get('CAPACITYLENS_ALLOW_OPEN_SIGN_UP')
-    const originalRegister = accountKit.registration.register
     env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', true)
-    accountKit.registration.register = async () => {
-      throw new E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED()
-    }
+    const fake = await fakeAccountKit(app, {
+      registration: {
+        register: async () => {
+          throw new E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED()
+        },
+      },
+    })
     cleanup(() => {
       env.set('CAPACITYLENS_ALLOW_OPEN_SIGN_UP', previousSignUp)
-      accountKit.registration.register = originalRegister
+      fake.restore()
     })
 
     const response = await client
