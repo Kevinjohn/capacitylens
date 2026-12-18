@@ -39,4 +39,4 @@ router
   .as('api')
   .use(throttle)
 
-router.get('*', [controllers.SpaFallback])
+router.get('*', [controllers.SpaFallback]).as('spa_fallback')

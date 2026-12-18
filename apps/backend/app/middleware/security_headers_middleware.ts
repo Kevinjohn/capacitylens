@@ -5,6 +5,7 @@ import { publicOrigin } from '#config/public_origin'
 import { contentSecurityPolicy, strictTransportSecurity } from '#config/shield'
 export default class SecurityHeadersMiddleware {
   async handle({ request, response }: HttpContext, next: NextFn) {
+    response.header('Cross-Origin-Embedder-Policy', 'require-corp')
     response.header('Cross-Origin-Opener-Policy', 'same-origin')
     response.header('Cross-Origin-Resource-Policy', 'same-origin')
     // Every answer, validation failures included, is kept out of shared caches and referrers, which
