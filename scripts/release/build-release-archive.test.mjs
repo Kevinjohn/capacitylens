@@ -10,9 +10,9 @@ import { buildReleaseArchive, releaseArchiveName } from './build-release-archive
 test('releaseArchiveName normalizes tag prefixes and architecture names', () => {
   assert.equal(
     releaseArchiveName('v0.104.0-beta', 'x64'),
-    'capacitylens-v0.104.0-beta-linux-x64.tar.gz'
+    'capacitylens-0.104.0-beta-linux-x64.tar.gz'
   )
-  assert.equal(releaseArchiveName('1.0.0', 'arm64'), 'capacitylens-v1.0.0-linux-arm64.tar.gz')
+  assert.equal(releaseArchiveName('1.0.0', 'arm64'), 'capacitylens-1.0.0-linux-arm64.tar.gz')
 })
 
 test('buildReleaseArchive creates a verified, self-contained runtime tarball', async (t) => {
@@ -61,7 +61,7 @@ test('buildReleaseArchive creates a verified, self-contained runtime tarball', a
   assert.equal(result.sha256, actualSha)
   assert.equal(
     await readFile(result.checksumPath, 'utf8'),
-    `${actualSha}  capacitylens-v0.104.0-beta-linux-x64.tar.gz\n`
+    `${actualSha}  capacitylens-0.104.0-beta-linux-x64.tar.gz\n`
   )
 
   await mkdir(extracted, { recursive: true })

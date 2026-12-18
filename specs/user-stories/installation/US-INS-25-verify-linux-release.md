@@ -12,7 +12,7 @@ As a hosting operator, I want to verify the pre-built archive for my server so t
 ## Acceptance criteria
 
 - Choose the exact release tag, including its initial `v` and any prerelease suffix. Match the host architecture to `x64` or `arm64`. Both choices are explicit.
-- Download `capacitylens-<tag>-linux-<arch>.tar.gz` and `SHA256SUMS.txt` from that release. Check the matching entry with `sha256sum --check`. If an asset or matching entry is missing, the check fails or the host does not match, stop. Obtain the right files or use the tagged source build.
+- Download `capacitylens-<version>-linux-<arch>.tar.gz` (omit the tag’s leading `v`) and `SHA256SUMS.txt` from that release. Check the matching entry with `sha256sum --check`. If an asset or matching entry is missing, the check fails or the host does not match, stop. Obtain the right files or use the tagged source build.
 - Extract the verified archive into a prepared release directory. It includes the compiled server and web app, production dependencies and service templates. Keep the environment, database and backups outside it. Extraction does not configure or start a service.
 - Continue with [installation](US-INS-01-install-one-agency.md) or the [compatible upgrade procedure](US-INS-04-upgrade-release.md). Do not apply a fresh-install beta to an older database.
 

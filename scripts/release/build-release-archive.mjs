@@ -16,7 +16,7 @@ const RELEASE_PACKAGING_FILES = [
 /** Build the canonical filename for a native Linux release archive. */
 export function releaseArchiveName(version, arch) {
   const normalizedVersion = version.replace(/^v/, '')
-  return `capacitylens-v${normalizedVersion}-linux-${arch}.tar.gz`
+  return `capacitylens-${normalizedVersion}-linux-${arch}.tar.gz`
 }
 
 /**

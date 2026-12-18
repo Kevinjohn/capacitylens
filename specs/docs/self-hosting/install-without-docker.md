@@ -44,10 +44,10 @@ For releases that include native archives, choose the archive for your host (`li
 service templates — no repository clone, `pnpm` or build tools are needed on the server:
 
 ```bash
-VERSION=vX.Y.Z
+VERSION=X.Y.Z
 ARCH=x64 # or arm64
-curl -fsSLO "https://github.com/Kevinjohn/capacitylens/releases/download/${VERSION}/capacitylens-${VERSION}-linux-${ARCH}.tar.gz"
-curl -fsSLO "https://github.com/Kevinjohn/capacitylens/releases/download/${VERSION}/SHA256SUMS.txt"
+curl -fsSLO "https://github.com/Kevinjohn/capacitylens/releases/download/v${VERSION}/capacitylens-${VERSION}-linux-${ARCH}.tar.gz"
+curl -fsSLO "https://github.com/Kevinjohn/capacitylens/releases/download/v${VERSION}/SHA256SUMS.txt"
 grep "capacitylens-${VERSION}-linux-${ARCH}.tar.gz" SHA256SUMS.txt | sha256sum --check
 sudo mkdir -p /opt/capacitylens
 sudo tar -xzf "capacitylens-${VERSION}-linux-${ARCH}.tar.gz" -C /opt/capacitylens
