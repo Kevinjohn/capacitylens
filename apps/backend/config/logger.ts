@@ -123,8 +123,11 @@ const loggerConfig: CapacityLensLoggerConfig = defineConfig<{ app: AppLoggerConf
         remove: true,
       },
 
-      // A synchronous destination outside production flushes each line at once.
-      destination: !app.inProduction ? await syncDestination() : undefined,
+      // Only the source checkout ships pino-pretty. The compiled demo also runs in development mode.
+      destination:
+        !app.inProduction && import.meta.filename.endsWith('.ts')
+          ? await syncDestination()
+          : undefined,
 
       transport: {
         targets: [targets.file({ destination: 1 })],

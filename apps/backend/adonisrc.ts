@@ -5,6 +5,10 @@ import { defineCommands } from '@kevinjohn/adonisjs-account-kit/define_commands'
 import { generateRegistry } from '@tuyau/core/hooks'
 
 export default defineConfig({
+  // The compiled demo emits development route metadata, but the image owns .adonisjs/server.
+  ...(process.env.NODE_ENV === 'development' && import.meta.filename.endsWith('.js')
+    ? { directories: { generatedServer: 'tmp/generated' } }
+    : {}),
   /*
   |--------------------------------------------------------------------------
   | Experimental flags
