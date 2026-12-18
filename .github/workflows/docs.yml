@@ -6,7 +6,7 @@ on:
     paths:
       - 'specs/docs/**'
       - 'scripts/docs/**'
-      - 'tooling/ports.mjs'
+      - 'packages/tooling/ports.mjs'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -19,7 +19,7 @@ on:
     paths:
       - 'specs/docs/**'
       - 'scripts/docs/**'
-      - 'tooling/ports.mjs'
+      - 'packages/tooling/ports.mjs'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'

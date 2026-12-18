@@ -4,7 +4,7 @@
     { "path": "./packages/shared/tsconfig.json" },
     { "path": "./packages/shared/tsconfig.test.json" },
     { "path": "./apps/frontend/tsconfig.app.json" },
-    { "path": "./tsconfig.e2e.json" },
+    { "path": "./e2e/tsconfig.json" },
     { "path": "./apps/frontend/tsconfig.node.json" }
   ]
 }

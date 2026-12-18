@@ -26,8 +26,14 @@ test('supported presets preserve literal forwarded arguments and mode environmen
     { mode: 0o755 }
   )
   for (const [preset, prefix] of [
-    ['webkit', ['exec', 'playwright', 'test', '--project=webkit']],
-    ['firefox', ['exec', 'playwright', 'test', '--project=firefox']],
+    [
+      'webkit',
+      ['exec', 'playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project=webkit'],
+    ],
+    [
+      'firefox',
+      ['exec', 'playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project=firefox'],
+    ],
   ]) {
     const result = spawnSync(process.execPath, [presetScript, preset, 'literal argument;$()'], {
       encoding: 'utf8',

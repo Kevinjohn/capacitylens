@@ -6,14 +6,14 @@
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { assertSupportedNodeVersion } from '../../apps/backend/bin/node_version.ts'
-import { mirrorChildExit } from '../../tooling/devProcesses.mjs'
+import { mirrorChildExit } from '../../packages/tooling/devProcesses.mjs'
 import { assertPortLaneFree, resolveLaunchClaim } from './laneClaims.mjs'
 import {
   PORT_LANE_CLAIM_ENVIRONMENT_KEY,
   PORT_LANE_ENVIRONMENT_KEY,
   SHARE_ENVIRONMENT_KEY,
   portsForPortLane,
-} from '../../tooling/ports.mjs'
+} from '../../packages/tooling/ports.mjs'
 
 // Refuse an unsupported runtime before a port lane is claimed, so nothing is left to release.
 try {

@@ -4,11 +4,27 @@ import { E2E_RUN_PRESETS, presetEnvironment } from './playwrightRunMode.mjs'
 const [preset, ...forwardedArgs] = process.argv.slice(2)
 const presets = {
   webkit: {
-    args: ['exec', 'playwright', 'test', '--project=webkit', ...forwardedArgs],
+    args: [
+      'exec',
+      'playwright',
+      'test',
+      '-c',
+      'e2e/playwright.config.ts',
+      '--project=webkit',
+      ...forwardedArgs,
+    ],
     environment: E2E_RUN_PRESETS.webkitOnly.environment,
   },
   firefox: {
-    args: ['exec', 'playwright', 'test', '--project=firefox', ...forwardedArgs],
+    args: [
+      'exec',
+      'playwright',
+      'test',
+      '-c',
+      'e2e/playwright.config.ts',
+      '--project=firefox',
+      ...forwardedArgs,
+    ],
     environment: E2E_RUN_PRESETS.firefoxOnly.environment,
   },
 }

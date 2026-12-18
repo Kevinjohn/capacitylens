@@ -192,7 +192,7 @@ importers:
         version: 2.0.0
       '@capacitylens/tooling':
         specifier: workspace:*
-        version: link:../../tooling
+        version: link:../../packages/tooling
       '@japa/api-client':
         specifier: 3.2.1
         version: 3.2.1(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)
@@ -360,7 +360,7 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@24.19.2)
 
-  tooling: {}
+  packages/tooling: {}
 
 packages:
 

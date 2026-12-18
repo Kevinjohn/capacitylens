@@ -1,7 +1,7 @@
 # Contributing to CapacityLens
 
 Thank you for helping. Small, focused pull requests with tests are easiest to review and merge.
-For feature proposals, first check the deliberate scope in [specs/decisions.md](specs/decisions.md): budgets,
+For feature proposals, first check the deliberate scope in [specs/decisions.md](../specs/decisions.md): budgets,
 timesheets, hour-by-hour workflows and mobile scheduling are not planned.
 
 - **Making your first change?** Follow [Your first change](#your-first-change).
@@ -9,12 +9,12 @@ timesheets, hour-by-hour workflows and mobile scheduling are not planned.
 
 ## Your first change
 
-1. Check [specs/decisions.md](specs/decisions.md) and the open issues; for anything beyond a small fix, open an
+1. Check [specs/decisions.md](../specs/decisions.md) and the open issues; for anything beyond a small fix, open an
    issue and agree the approach before writing code.
 2. Fork the repository, clone it and create a branch from `main`.
 3. Follow [Set up](#set-up), then run `pnpm run dev:demo` to see the app with demo data.
-4. Find what to edit with the README's [Where do I edit?](README.md#where-do-i-edit) map; the
-   [architecture reference](specs/docs/reference/architecture.md) shows where each capability lives
+4. Find what to edit with the README's [Where do I edit?](../README.md#where-do-i-edit) map; the
+   [architecture reference](../specs/docs/reference/architecture.md) shows where each capability lives
    and which tests pin it.
 5. Make one focused change. Keep unrelated formatting and refactors out.
 6. Code changes: add a test that fails without the change. To show it, commit, revert or alter the
@@ -136,7 +136,7 @@ so the automatic cleanup leaves them in place.
 
 A prose-only change needs formatting and a content and link review instead; rebuild the
 documentation when its sources change. Run the focused checks for changed behaviour and preserve
-the security, data-integrity and migration invariants in [specs/decisions.md](specs/decisions.md).
+the security, data-integrity and migration invariants in [specs/decisions.md](../specs/decisions.md).
 
 Authentication and account changes require focused backend tests for the affected authorization and
 failure paths. Use controlled responses for external-service behaviour; any live-service check needs
@@ -174,7 +174,7 @@ request. CI runs:
   ZAP baseline. The tag push publishes the images, only after the tag's Validation run and the
   container smoke succeed.
 
-Dispatch [Validation](.github/workflows/validation.yml) for any required pre-merge evidence.
+Dispatch [Validation](./workflows/validation.yml) for any required pre-merge evidence.
 
 User-visible changes should update `specs/user-stories/REFERENCE.md`, the matching story and its E2E
 spec. A new domain field is added to the field table
@@ -183,8 +183,10 @@ the compile-time checks then name every validator and list that must follow.
 
 ## Pull requests
 
-- Create pull requests on GitHub and leave them open for review; merging follows
-  [GOVERNANCE.md](GOVERNANCE.md).
+- Create pull requests on GitHub and leave them open for review. CapacityLens is maintained by
+  [@Kevinjohn](https://github.com/Kevinjohn), who holds merge, release, repository-settings and
+  private vulnerability-report access; every pull request requires explicit maintainer review before
+  merging.
 - Explain what changed and why.
 - Link an issue when one exists.
 - Keep unrelated formatting and refactors out of the patch.
@@ -225,10 +227,10 @@ genuinely reads better, and say why in the patch.
 
 ## Engineering standard
 
-The [code standards](specs/docs/reference/code-standards.md) page sets how code is formatted, named,
+The [code standards](../specs/docs/reference/code-standards.md) page sets how code is formatted, named,
 documented and reviewed, including the comment and TSDoc rules.
 
-When changing a data path, preserve the product and security invariants in [specs/decisions.md](specs/decisions.md).
+When changing a data path, preserve the product and security invariants in [specs/decisions.md](../specs/decisions.md).
 In brief:
 
 - Surface errors; never silently swallow them.
@@ -255,12 +257,12 @@ source before publishing.
 
 The supported and recommended server runtime is Node 24.19.0 or later within 24.x. The package
 engine declaration and backend startup guard also accept Node 26.9.0 or later within 26.x, but that
-path remains experimental and best-effort: [`.nvmrc`](.nvmrc) selects Node 24 for development and
-standard CI setup, while [`check:node26`](scripts/ci/check-node26.mjs) covers selected compatibility
+path remains experimental and best-effort: [`.nvmrc`](../.nvmrc) selects Node 24 for development and
+standard CI setup, while [`check:node26`](../scripts/ci/check-node26.mjs) covers selected compatibility
 paths rather than the complete gate. Keep the documented production host boundary in the
-[self-hosting installation guide](specs/docs/self-hosting/install.md): Linux. The runtime floors are
-declared in [package.json](package.json) and enforced before the backend starts in
-[node_version.ts](apps/backend/bin/node_version.ts).
+[self-hosting installation guide](../specs/docs/self-hosting/install.md): Linux. The runtime floors are
+declared in [package.json](../package.json) and enforced before the backend starts in
+[node_version.ts](../apps/backend/bin/node_version.ts).
 
 Keep patch and minor updates within the existing runtime and browser requirements. Check dependency
 engines, peers and generated output, and verify on the minimum supported Node 24 version. Treat an
@@ -268,8 +270,8 @@ increase to a minimum requirement as a separate product decision; a newer packag
 justify excluding an otherwise supported installation.
 
 Use `nvm use` and the pinned pnpm version before changing dependencies. Ranges live in the root,
-[backend](apps/backend/package.json), [frontend](apps/frontend/package.json) and
-[shared](packages/shared/package.json) manifests; [pnpm-lock.yaml](pnpm-lock.yaml) records the
+[backend](../apps/backend/package.json), [frontend](../apps/frontend/package.json) and
+[shared](../packages/shared/package.json) manifests; [pnpm-lock.yaml](../pnpm-lock.yaml) records the
 resolved workspace graph. Upgrade related AdonisJS packages as a compatible set. Keep the backend
 and frontend Tuyau dependencies compatible, then regenerate the backend route client and type-check
 its consumers. Account Kit is pinned to a GitHub release asset URL: changing its pin can affect sign-in,
@@ -281,10 +283,10 @@ without requiring this repository to adopt it. If an upgrade requires a higher c
 or browser target, make that a separate launch-compatibility decision supported by validation
 ([issue #1731](https://github.com/Kevinjohn/capacitylens/issues/1731)).
 
-The intended registry policy in [Dependabot configuration](.github/dependabot.yml) is separate
+The intended registry policy in [Dependabot configuration](./dependabot.yml) is separate
 weekly groups for npm patch and minor updates, with majors reviewed manually from `pnpm outdated`.
 GitHub Actions and Docker updates stay monthly and patch-only. Advisories are checked by
-`pnpm run check:deps`. Keep [pnpm-workspace.yaml](pnpm-workspace.yaml) overrides only for a specific
+`pnpm run check:deps`. Keep [pnpm-workspace.yaml](../pnpm-workspace.yaml) overrides only for a specific
 advisory when consumers still allow the affected version; explain the reason beside the override
 and remove it when no longer needed. Track a wider security upgrade and any exception in the issue
 or pull request that owns the change. Dependabot reads its configuration from the default branch,
@@ -292,28 +294,28 @@ or pull request that owns the change. Dependabot reads its configuration from th
 
 Choose checks for the changed boundary. Run focused tests first; framework or Tuyau changes also
 need generated route types and the relevant backend/client type checks. Dependency and code changes
-use the applicable [repository gate](.github/workflows/gate.yml) and
-[browser suite](.github/workflows/e2e.yml). A prose-only change needs
+use the applicable [repository gate](./workflows/gate.yml) and
+[browser suite](./workflows/e2e.yml). A prose-only change needs
 formatting and content/link review; changes under `specs/docs/` also need `pnpm run docs:build`.
 
 When a release changes the runtime floor or host, required configuration, database migration,
 package format or recovery action, update the release notes and the relevant operator instructions
-in `specs/docs/self-hosting/`, especially [installation](specs/docs/self-hosting/install-without-docker.md)
-and [upgrades](specs/docs/self-hosting/upgrades.md). State the required sequence and recovery action
+in `specs/docs/self-hosting/`, especially [installation](../specs/docs/self-hosting/install-without-docker.md)
+and [upgrades](../specs/docs/self-hosting/upgrades.md). State the required sequence and recovery action
 operators can actually use. Do not copy historical compatibility investigations into the install
 steps or treat experimental checks as a new support commitment.
 
 ## Reference records
 
-- The [AdonisJS review record](specs/docs/security/reviews.md#adonisjs-review-record)
+- The [AdonisJS review record](../specs/docs/security/reviews.md#adonisjs-review-record)
   (26 October 2026) lists the framework-alignment review and its limits.
-- The [beta import contract](specs/docs/reference/architecture.md#beta-import-implementation)
+- The [beta import contract](../specs/docs/reference/architecture.md#beta-import-implementation)
   defines the import/export document and its server-side apply.
 
 ## Releases
 
 Release notes are generated from merged pull-request titles and grouped by label through
-[`.github/release.yml`](.github/release.yml). To release, bump the version in `package.json`, tag
+[`.github/release.yml`](./release.yml). To release, bump the version in `package.json`, tag
 that commit, then create a draft with generated notes and edit it before publishing:
 
 ```bash
@@ -322,8 +324,8 @@ gh release create <tag> --generate-notes --draft
 
 Release notes are published on the [Releases page](https://github.com/Kevinjohn/capacitylens/releases).
 
-## Community and security
+## Support and security
 
-Follow the [Code of Conduct](CODE_OF_CONDUCT.md). For ordinary help use
-[SUPPORT.md](SUPPORT.md). Never disclose a vulnerability in a public issue; use the private route
-in [SECURITY.md](SECURITY.md).
+For setup and usage questions, use
+[GitHub Discussions](https://github.com/Kevinjohn/capacitylens/discussions/categories/q-a). Never
+disclose a vulnerability in a public issue; use the private route in [SECURITY.md](./SECURITY.md).

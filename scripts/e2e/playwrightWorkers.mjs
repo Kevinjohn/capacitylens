@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { freemem } from 'node:os'
-import { testShare } from '../../tooling/ports.mjs'
+import { testShare } from '../../packages/tooling/ports.mjs'
 
 // Baseline RSS in KiB: API tree and largest representative browser worker/tree (WebKit).
 // Each worker runs only an API, which serves the built SPA.

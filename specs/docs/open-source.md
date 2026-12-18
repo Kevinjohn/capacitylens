@@ -17,8 +17,8 @@ version for your company under its terms.
 
 ## Get help
 
-For a usage or operating question, when nothing appears broken, follow the
-[support guide](https://github.com/Kevinjohn/capacitylens/blob/main/SUPPORT.md). Include the
+For a usage or operating question, when nothing appears broken, start a
+[GitHub Discussion](https://github.com/Kevinjohn/capacitylens/discussions/categories/q-a). Include the
 release version, the guide page, what you were trying to do, what happened and any non-sensitive
 error message.
 
@@ -33,7 +33,7 @@ do. You don't need to be a developer: clear bug reports and documentation correc
 
 ## Contribute a change
 
-Read the [contribution guide](https://github.com/Kevinjohn/capacitylens/blob/main/CONTRIBUTING.md)
+Read the [contribution guide](https://github.com/Kevinjohn/capacitylens/blob/main/.github/CONTRIBUTING.md)
 first. It covers setup, standards, tests, signed commits and the pull-request process.
 
 For documentation, edit the Markdown sources under `specs/docs/`, follow the

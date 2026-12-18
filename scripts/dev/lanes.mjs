@@ -10,9 +10,9 @@ import { execFileSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { portInUse } from '../../tooling/devProcesses.mjs'
+import { portInUse } from '../../packages/tooling/devProcesses.mjs'
 import { portLaneDirectory, listenerDirectory, listenerPid, readLiveClaims } from './laneClaims.mjs'
-import { PORT_LANE_CEILING, portsForPortLane } from '../../tooling/ports.mjs'
+import { PORT_LANE_CEILING, portsForPortLane } from '../../packages/tooling/ports.mjs'
 
 /** Every worktree path of the repository this script belongs to. */
 export function repositoryWorktrees(run = execFileSync) {

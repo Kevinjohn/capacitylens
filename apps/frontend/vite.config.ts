@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import { fileURLToPath } from 'node:url'
 import { parsePort } from '../../scripts/dev/parsePort.mjs'
-import { ports, testShare } from '../../tooling/ports.mjs'
+import { ports, testShare } from '../../packages/tooling/ports.mjs'
 import { ENTRY_RAW_LIMIT_KB } from '../../scripts/build/bundleBudget.mjs'
 import { isAccountEmail } from '../../packages/shared/src/account/validation.ts'
 

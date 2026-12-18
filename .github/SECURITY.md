@@ -47,5 +47,5 @@ proxy the operator trusts by address. Keep that listener and network private and
 installation guide for your deployment method.
 
 The current threat model, control inventories and full OWASP ASVS 5.0.0 ledger are in
-[`docs-src/security`](docs-src/security). They distinguish application guarantees from deployment controls
+[`specs/docs/security`](../specs/docs/security). They distinguish application guarantees from deployment controls
 and list residual gaps; please include the relevant control/finding id in a report when possible.

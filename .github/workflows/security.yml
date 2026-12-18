@@ -44,7 +44,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Named rather than left to discovery: the reviewed fixture allowlist lives here, and a
           # silently unloaded config would turn this gate red on values already signed off.
-          GITLEAKS_CONFIG: ${{ github.workspace }}/.gitleaks.toml
+          GITLEAKS_CONFIG: ${{ github.workspace }}/.github/gitleaks.toml
 
   dependency-review:
     name: Dependency review
@@ -143,7 +143,7 @@ jobs:
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-baseline-report
-          rules_file_name: .zap/rules.tsv
+          rules_file_name: .github/zap/rules.tsv
       - name: Show Compose logs on failure
         if: failure()
         run: docker compose logs

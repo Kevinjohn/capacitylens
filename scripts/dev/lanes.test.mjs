@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { portLaneDirectory } from './laneClaims.mjs'
 import { leftoverPids, surveyPortLanes } from './lanes.mjs'
-import { portsForPortLane } from '../../tooling/ports.mjs'
+import { portsForPortLane } from '../../packages/tooling/ports.mjs'
 
 function scratch() {
   const cache = mkdtempSync(join(tmpdir(), 'lanes-report-'))
