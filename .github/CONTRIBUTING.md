@@ -306,8 +306,6 @@ steps or treat experimental checks as a new support commitment.
 
 ## Reference records
 
-- The [AdonisJS review record](../specs/docs/security/reviews.md#adonisjs-review-record)
-  (26 October 2026) lists the framework-alignment review and its limits.
 - The [beta import contract](../specs/docs/reference/architecture.md#beta-import-implementation)
   defines the import/export document and its server-side apply.
 

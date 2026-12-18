@@ -46,5 +46,5 @@ The suites cover the frontend, backend and shared workspace packages.
   tests detect changes to the rest of the code.
 
 The repository README shows CI status, code coverage, CodeQL, OpenSSF Scorecard and OpenSSF
-Baseline badges. The [OpenSSF Baseline assessment](/security/OpenSSF-best-practices-dev) has the
-evidence behind the Baseline badge.
+Baseline badges. See [Reviews and compliance](/security/reviews) for the current status of formal
+security assessments for the beta series.
