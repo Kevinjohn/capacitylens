@@ -2,7 +2,11 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { readdir } from 'node:fs/promises'
-import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
+import {
+  resetAuthenticatedData,
+  seedDataOwner,
+  signedInAs,
+} from '#tests/helpers/authenticated_data_fixture'
 import { strictPolicy } from '#tests/helpers/state/http_responses'
 
 test.group('static fallback', (group) => {
@@ -19,12 +23,25 @@ test.group('static fallback', (group) => {
       // A redirect is not followed: the address asked for must itself answer with the shell.
       const response = await client.get(path).redirects(0)
       assert.equal(response.status(), 200, path)
+      assert.isUndefined(response.header('set-cookie'), path)
       assert.include(response.header('content-type'), 'text/html')
       assert.equal(response.header('cache-control'), 'no-store')
+      assert.equal(response.header('cross-origin-embedder-policy'), 'require-corp', path)
       assert.equal(response.header('content-security-policy'), strictPolicy)
       assert.equal(response.header('x-content-type-options'), 'nosniff')
       assert.equal(response.header('x-frame-options'), 'DENY')
     }
+  })
+
+  test('loading a public page leaves a signed-in API session alone', async ({ client, assert }) => {
+    const { cookieHeader, userId } = await resetAuthenticatedData(client)
+    const page = await client.get('/schedule').header('cookie', cookieHeader)
+    page.assertStatus(200)
+    assert.isUndefined(page.header('set-cookie'))
+
+    const session = await client.visit('api.session.show').header('cookie', cookieHeader)
+    session.assertStatus(200)
+    assert.equal(session.body().data.user.id, userId)
   })
 
   test('does not turn missing files, directories, traversal, or APIs into the shell', async ({
@@ -32,6 +49,8 @@ test.group('static fallback', (group) => {
     assert,
   }) => {
     for (const path of [
+      '/sitemap.xml',
+      '/robots.txt',
       '/missing.js',
       '/offline-worker.js',
       '/assets/missing.js',
@@ -41,6 +60,7 @@ test.group('static fallback', (group) => {
     ]) {
       const response = await client.get(path)
       assert.equal(response.status(), 404, path)
+      assert.isUndefined(response.header('set-cookie'), path)
       assert.notInclude(response.text(), '<!doctype html>')
     }
     const owner = await seedDataOwner(true)
@@ -68,6 +88,7 @@ test.group('static fallback', (group) => {
     ]) {
       const response = await client.get(path).redirects(0)
       assert.equal(response.status(), 301, path)
+      assert.isUndefined(response.header('set-cookie'), path)
       assert.equal(response.header('location'), location, path)
       assert.equal(response.header('content-type'), 'text/plain; charset=utf-8', path)
       assert.equal(response.text(), `Redirecting to ${location}`, path)
@@ -129,6 +150,7 @@ test.group('static fallback', (group) => {
 
     const htmlDocument = await client.get('/index.html')
     assert.equal(htmlDocument.status(), 200)
+    assert.equal(htmlDocument.header('cross-origin-embedder-policy'), 'require-corp')
     assert.equal(htmlDocument.header('cache-control'), 'no-store')
   })
 })
