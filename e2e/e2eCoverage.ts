@@ -139,7 +139,11 @@ async function loadBuiltAsset(
     }
     cache.set(assetPath, loaded)
     return loaded
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    console.warn(
+      `e2e-coverage: unable to load built asset or sourcemap for ${assetPath}: ${reason}`
+    )
     cache.set(assetPath, null)
     return null
   }
@@ -155,10 +159,15 @@ export async function generateE2eCoverageReport(): Promise<void> {
   let rawFiles: string[]
   try {
     rawFiles = (await readdir(RAW_COVERAGE_DIR)).filter((name) => name.endsWith('.json'))
-  } catch {
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    console.warn(`e2e-coverage: unable to read raw coverage directory: ${reason}`)
     return
   }
-  if (rawFiles.length === 0) return
+  if (rawFiles.length === 0) {
+    console.warn('e2e-coverage: no raw browser coverage files were collected; skipping report.')
+    return
+  }
 
   const coverageReport = new CoverageReport({
     name: 'CapacityLens Frontend E2E Coverage',
@@ -172,6 +181,7 @@ export async function generateE2eCoverageReport(): Promise<void> {
   })
 
   const assetCache = new Map<string, LoadedAsset | null>()
+  let matchedEntries = 0
   for (const fileName of rawFiles) {
     const rawText = await readFile(resolve(RAW_COVERAGE_DIR, fileName), 'utf8')
     const rawEntries = JSON.parse(rawText) as RawScriptCoverage[]
@@ -187,8 +197,17 @@ export async function generateE2eCoverageReport(): Promise<void> {
       })
     }
     if (entries.length > 0) {
+      matchedEntries += entries.length
       await coverageReport.add(entries)
     }
+  }
+
+  if (matchedEntries === 0) {
+    console.warn(
+      'e2e-coverage: no collected scripts matched built assets with sourcemaps in dist/; skipping report.'
+    )
+    await rm(RAW_COVERAGE_DIR, { recursive: true, force: true })
+    return
   }
 
   await coverageReport.generate()
