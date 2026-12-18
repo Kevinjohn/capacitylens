@@ -21,6 +21,7 @@ interface PermissionRefresh {
   userId: string
   companyId: string
   membershipRevision: number
+  signal: AbortSignal
   isCurrent: () => boolean
   setFetched: Dispatch<SetStateAction<FetchedPermission | null>>
 }
@@ -66,6 +67,7 @@ async function refreshPermission(refresh: PermissionRefresh) {
     const summaries =
       readFreshBootstrapDirectory(refresh.userId) ??
       (await refreshCompanySummaries({
+        signal: refresh.signal,
         isCurrent: refresh.isCurrent,
       }))
     if (summaries === null) {
@@ -88,6 +90,7 @@ async function refreshPermission(refresh: PermissionRefresh) {
       grant: entry.grant,
     })
   } catch (error) {
+    if (!refresh.isCurrent()) return
     // Keep the fail-closed Viewer projection until a later successful lookup.
     console.warn('PermissionProvider: the active company role could not be resolved', error)
     publishUnavailable(refresh)
@@ -123,16 +126,17 @@ export function PermissionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (masquerade.kind !== 'inactive' || userId === null || !activeCompanyId) return
-    let cancelled = false
+    const controller = new AbortController()
     void refreshPermission({
       userId,
       companyId: activeCompanyId,
       membershipRevision,
-      isCurrent: () => !cancelled,
+      signal: controller.signal,
+      isCurrent: () => !controller.signal.aborted,
       setFetched,
     })
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [userId, activeCompanyId, membershipRevision, masquerade])
 

@@ -1,7 +1,6 @@
-# Report coverage deltas on pull requests without failing checks when UI or hook
-# behaviour is verified by end-to-end tests rather than Vitest jsdom mocks.
-# Coverage is reported, never enforced: these numbers come from Vitest alone,
-# so code covered by the Playwright specs reads as uncovered.
+# Report coverage deltas on pull requests without failing checks.
+# Frontend coverage merges Vitest unit coverage (apps/frontend and packages/shared)
+# with Chromium Playwright E2E coverage collected during full validation runs.
 coverage:
   status:
     project:

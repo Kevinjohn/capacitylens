@@ -156,8 +156,7 @@ shared TypeScript domain package for scheduling rules.
 - **Contributors**: [CONTRIBUTING.md](.github/CONTRIBUTING.md) ·
   [specs/decisions.md](specs/decisions.md) · [Terminology](specs/terminology.md)
 - **Security**: [SECURITY.md](.github/SECURITY.md) ·
-  [Reviews and compliance](specs/docs/security/reviews.md) ·
-  [ASVS 5.0.0 ledger](specs/docs/security/owasp-asvs-5.0.0.md)
+  [Reviews and compliance](specs/docs/security/reviews.md)
 
 ## Licence
 

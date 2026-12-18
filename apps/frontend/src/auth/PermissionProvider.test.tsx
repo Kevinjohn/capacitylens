@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { PermissionProvider } from './PermissionProvider'
 import { AuthContext } from './authContext'
 import type { AuthContextValue } from './authContext'
@@ -61,6 +61,9 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
+  // Unmount before resetting store state and globals so the provider effect does not kick off a
+  // fresh fetch against the real global fetch during teardown.
+  cleanup()
   useStore.setState({ masquerade: { kind: 'inactive' } })
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -102,8 +105,36 @@ describe('PermissionProvider', () => {
   })
 
   it('stays read-only when role lookup fails', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     renderProvider()
     expect(await screen.findByText('unavailable:viewer:read')).toBeInTheDocument()
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('aborts an in-flight role lookup on unmount without logging', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let capturedSignal: AbortSignal | undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+        capturedSignal = init?.signal ?? undefined
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted.', 'AbortError'))
+          })
+        })
+      })
+    )
+
+    const { unmount } = renderProvider()
+    await vi.waitFor(() => {
+      expect(capturedSignal).toBeDefined()
+    })
+    unmount()
+    expect(capturedSignal?.aborted).toBe(true)
+    // Let the aborted request's rejection run through every catch before checking the log.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(warnSpy).not.toHaveBeenCalled()
   })
 })

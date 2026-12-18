@@ -1,13 +1,14 @@
 // A schedule write used by the backend's company initialisation test.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import type { AppData } from '@capacitylens/shared/types/entities'
 
 const REQUEST_TIMEOUT_MS = 10_000
 
 /** The name of the person the smoke schedule creates. */
 export const RESOURCE_NAME = 'Bruce Wayne Packaged Schedule'
 
-async function fetchOk(url, options = {}) {
+async function fetchOk(url: string, options: RequestInit = {}) {
   const response = await fetch(url, {
     ...options,
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -18,15 +19,24 @@ async function fetchOk(url, options = {}) {
 }
 
 /** Write one scheduled allocation through authenticated typed planning routes. */
-export async function writeSmokeSchedule(baseUrl, cookie, companyId, fixture, masqueradeToken) {
+export async function writeSmokeSchedule(
+  baseUrl: string,
+  cookie: string,
+  companyId: string,
+  fixture: AppData,
+  masqueradeToken: string
+) {
   const company = fixture.companies.find((row) => row.id === 'a-studio')
   assert.ok(company)
+  const seedPerson = fixture.resources.find(
+    (row) => row.kind === 'person' && row.companyId === 'a-studio'
+  )
+  assert.ok(seedPerson)
   const resource = {
-    ...fixture.resources.find((row) => row.kind === 'person' && row.companyId === 'a-studio'),
+    ...seedPerson,
     id: randomUUID(),
     name: RESOURCE_NAME,
   }
-  assert.ok(resource.id)
   const createdResource = await fetchOk(
     `${baseUrl}/api/v1/companies/${companyId}/planning/mutations`,
     {
@@ -64,7 +74,10 @@ export async function writeSmokeSchedule(baseUrl, cookie, companyId, fixture, ma
       }),
     }
   )
-  assert.equal(JSON.parse(createdResource.body).data.revision, 2)
+  assert.equal(
+    (JSON.parse(createdResource.body) as { data: { revision: number } }).data.revision,
+    2
+  )
 
   const activity = {
     id: randomUUID(),
@@ -97,7 +110,10 @@ export async function writeSmokeSchedule(baseUrl, cookie, companyId, fixture, ma
       }),
     }
   )
-  assert.equal(JSON.parse(createdActivity.body).data.revision, 3)
+  assert.equal(
+    (JSON.parse(createdActivity.body) as { data: { revision: number } }).data.revision,
+    3
+  )
 
   const allocation = {
     id: randomUUID(),
@@ -126,6 +142,9 @@ export async function writeSmokeSchedule(baseUrl, cookie, companyId, fixture, ma
       }),
     }
   )
-  assert.equal(JSON.parse(createdAllocation.body).data.revision, 4)
+  assert.equal(
+    (JSON.parse(createdAllocation.body) as { data: { revision: number } }).data.revision,
+    4
+  )
   return { companyId, resource, activity, allocation }
 }

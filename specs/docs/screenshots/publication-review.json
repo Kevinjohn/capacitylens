@@ -64,10 +64,6 @@
     "sha256": "3daf136863bb83d349187528ddbd6de0b68ada2179f46923693e8de397e66c31"
   },
   {
-    "path": "specs/docs/screenshots/flows/owner_delete_company_confirmation.jpg",
-    "sha256": "9527ba0f43fa8bab8c72d81b4a75d41c27767d515639537db4a4ecc25e5f4547"
-  },
-  {
     "path": "specs/docs/screenshots/flows/owner_members_current.jpg",
     "sha256": "4874070c7ab17a771a47ef19c2c98018b667c5714aae05483b2711e787666cd5"
   },

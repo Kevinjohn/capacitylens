@@ -242,9 +242,6 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const suiteReasons = []
   if (sharedChanged) suiteReasons.push('the shared contract package changed')
   if (workspaceChanged) suiteReasons.push('dependencies or workspace configuration changed')
-  // The backend loads the reset harness from packages/tooling/, and its entry spec checks when it loads.
-  if (paths.some((path) => path.startsWith('packages/tooling/e2e_')))
-    suiteReasons.push('the reset harness the backend loads changed')
   const mappedSpecs = new Map()
   for (const path of backendSources) {
     if (backendSuiteInput.test(path) || backendPermissionFile.test(path)) {

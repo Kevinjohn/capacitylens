@@ -7,6 +7,8 @@ import type {
   Page,
 } from '@playwright/test'
 import { recordTestStart } from './browserTestKit'
+import { createPageCoverageCollector } from './e2eCoverage'
+import type { PageCoverageCollector } from './e2eCoverage'
 
 export { expect, type APIRequestContext, type Locator, type Page }
 
@@ -15,6 +17,7 @@ type CapacityLensFixtures = {
   testStart: void
   newObservedContext: (options?: BrowserContextOptions) => Promise<BrowserContext>
   pageErrorObserver: PageErrorObserver
+  pageCoverageCollector: PageCoverageCollector
 }
 
 /**
@@ -82,8 +85,30 @@ export const test = base.extend<CapacityLensFixtures>({
     },
     { auto: true },
   ],
-  context: async ({ context, pageErrorObserver }, use) => {
-    const observePage = pageErrorObserver.observePage
+  pageCoverageCollector: [
+    async ({ browserName }, use, testInfo) => {
+      const collector = createPageCoverageCollector(browserName, testInfo.workerIndex)
+      try {
+        await use(collector)
+      } finally {
+        await collector.flush()
+      }
+    },
+    { auto: true },
+  ],
+  page: async ({ page, pageCoverageCollector }, use) => {
+    await pageCoverageCollector.trackPage(page)
+    try {
+      await use(page)
+    } finally {
+      await pageCoverageCollector.collectPage(page)
+    }
+  },
+  context: async ({ context, pageErrorObserver, pageCoverageCollector }, use) => {
+    const observePage = (page: Page) => {
+      pageErrorObserver.observePage(page)
+      void pageCoverageCollector.trackPage(page)
+    }
     await exposePlanningMutationBodies(context)
     context.pages().forEach(observePage)
     context.on('page', observePage)
@@ -91,10 +116,17 @@ export const test = base.extend<CapacityLensFixtures>({
       await use(context)
     } finally {
       context.off('page', observePage)
+      await pageCoverageCollector.collectContext(context)
     }
   },
-  newObservedContext: async ({ browser, pageErrorObserver, baseURL, extraHTTPHeaders }, use) => {
-    const observePage = pageErrorObserver.observePage
+  newObservedContext: async (
+    { browser, pageErrorObserver, pageCoverageCollector, baseURL, extraHTTPHeaders },
+    use
+  ) => {
+    const observePage = (page: Page) => {
+      pageErrorObserver.observePage(page)
+      void pageCoverageCollector.trackPage(page)
+    }
     const contexts: BrowserContext[] = []
     try {
       await use(async (options) => {
@@ -116,6 +148,7 @@ export const test = base.extend<CapacityLensFixtures>({
       await Promise.all(
         contexts.map(async (context) => {
           context.off('page', observePage)
+          await pageCoverageCollector.collectContext(context)
           await context.close()
         })
       )

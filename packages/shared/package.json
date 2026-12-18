@@ -179,9 +179,9 @@
       "default": "./dist/api/httpErrors.js"
     }
   },
-  "dependencies": {},
   "devDependencies": {
     "@types/node": "^24.19.2",
+    "@vitest/coverage-v8": "^4.1.12",
     "fast-check": "^4.10.2",
     "vite": "^8.3.8",
     "vitest": "^4.1.12"
