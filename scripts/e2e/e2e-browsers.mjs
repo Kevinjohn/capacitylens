@@ -14,10 +14,22 @@ const forwardedArgs = process.argv.slice(2)
 /** Run one Playwright invocation to completion; return its exit status (2 if it never started). */
 function run(label, env, extraArgs = []) {
   console.log(`\n=== e2e:browsers — ${label} ===`)
-  const res = spawnSync('pnpm', ['exec', 'playwright', 'test', ...extraArgs, ...forwardedArgs], {
-    stdio: 'inherit',
-    env: nonColourEnvironment({}, presetEnvironment(process.env, env)),
-  })
+  const res = spawnSync(
+    'pnpm',
+    [
+      'exec',
+      'playwright',
+      'test',
+      '-c',
+      'e2e/playwright.config.ts',
+      ...extraArgs,
+      ...forwardedArgs,
+    ],
+    {
+      stdio: 'inherit',
+      env: nonColourEnvironment({}, presetEnvironment(process.env, env)),
+    }
+  )
   return reportSpawnFailureAndResolveExitStatus(`e2e:browsers ${label}`, res)
 }
 

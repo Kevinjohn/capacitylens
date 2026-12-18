@@ -163,13 +163,16 @@ test('deleted paths select checks but are never passed to file tools', () => {
 })
 
 test('a changed tooling module runs its own test file', () => {
-  const steps = planChecks(['tooling/ports.mjs'], everything, noImporters)
-  assert.deepEqual(step(steps, 'test: 1 script test').args, ['--test', 'tooling/ports.test.mjs'])
+  const steps = planChecks(['packages/tooling/ports.mjs'], everything, noImporters)
+  assert.deepEqual(step(steps, 'test: 1 script test').args, [
+    '--test',
+    'packages/tooling/ports.test.mjs',
+  ])
   assert.ok(step(steps, 'lint: 1 file(s)'))
 })
 
 test('a changed reset harness runs the backend suite and the script tests that load it', () => {
-  const harness = 'tooling/e2e_request_activity.ts'
+  const harness = 'packages/tooling/e2e_request_activity.ts'
   const steps = planChecks([harness], everything, (path) =>
     path === harness ? ['scripts/e2e/e2eRequestTag.test.mjs'] : []
   )
@@ -479,7 +482,7 @@ test('changed end-to-end specs are selected on their own, alongside application 
 test('end-to-end support changes select the Chromium and auth suites; deleted specs and no end-to-end change select nothing', () => {
   for (const [paths, run, reason] of [
     [['e2e/a.spec.ts', 'e2e/fixtures.ts'], 'suite', /support file.+e2e\/fixtures\.ts/],
-    [['playwright.config.ts'], 'suite', /support file/],
+    [['e2e/playwright.config.ts'], 'suite', /support file/],
     [['apps/backend/scripts/e2e_server.mjs'], 'suite', /support file.+e2e_server\.mjs/],
     [['scripts/e2e/playwrightRunMode.mjs'], 'suite', /support file/],
     [['e2e/gone.spec.ts'], 'none', /only deleted/],
@@ -611,7 +614,12 @@ test('--push runs format, lint and the type-check and leaves tests and the docs 
 })
 
 test('--push on a documentation-only change runs the formatter and the terminology check', () => {
-  const steps = planChecks(['AGENTS.md', 'CONTRIBUTING.md'], everything, noImporters, pushOnly)
+  const steps = planChecks(
+    ['README.md', '.github/CONTRIBUTING.md'],
+    everything,
+    noImporters,
+    pushOnly
+  )
   assert.deepEqual(labels(steps.filter((item) => item.args)), [
     'format: 2 file(s)',
     'terminology: 2 file(s)',
@@ -647,11 +655,7 @@ test('changed files run the terminology check on their own paths and nothing els
 })
 
 test('a change to the dictionary, its exemptions or the pinned checker checks the whole tree', () => {
-  for (const path of [
-    'terminology.config.json',
-    'code_convention_terminology.md',
-    'pnpm-lock.yaml',
-  ]) {
+  for (const path of ['terminology.config.json', 'specs/terminology.md', 'pnpm-lock.yaml']) {
     const steps = planChecks([path], everything, noImporters)
     assert.deepEqual(
       step(steps, 'terminology: whole tree').args,
@@ -842,7 +846,7 @@ test('main validation skips tooling checks only for application source, tests an
     'apps/backend/scripts/e2e_server.mjs',
     'specs/docs/screenshots/publication-review.json',
     'packaging/README.txt',
-    '.gitleaks.toml',
+    '.github/gitleaks.toml',
     'e2e/fixtures.ts',
   ]) {
     const selected = toolingScope(['apps/frontend/src/App.tsx', path])

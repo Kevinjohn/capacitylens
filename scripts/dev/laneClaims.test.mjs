@@ -32,7 +32,7 @@ import {
   PORT_LANE_CEILING,
   PORT_LANE_CLAIM_ENVIRONMENT_KEY,
   portsForPortLane,
-} from '../../tooling/ports.mjs'
+} from '../../packages/tooling/ports.mjs'
 
 function scratch() {
   const cache = mkdtempSync(join(tmpdir(), 'lanes-'))

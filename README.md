@@ -153,14 +153,13 @@ shared TypeScript domain package for scheduling rules.
   [How it is tested](specs/docs/reference/how-it-is-tested.md)
 - **User stories**: [specs/user-stories/README.md](specs/user-stories/README.md) — mechanical acceptance
   criteria and Mermaid diagrams.
-- **Contributors & coding agents**: [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) ·
-  [specs/decisions.md](specs/decisions.md) · [Terminology](code_convention_terminology.md)
-- **Security & governance**: [SECURITY.md](SECURITY.md) ·
+- **Contributors**: [CONTRIBUTING.md](.github/CONTRIBUTING.md) ·
+  [specs/decisions.md](specs/decisions.md) · [Terminology](specs/terminology.md)
+- **Security**: [SECURITY.md](.github/SECURITY.md) ·
   [Reviews and compliance](specs/docs/security/reviews.md) ·
-  [ASVS 5.0.0 ledger](specs/docs/security/owasp-asvs-5.0.0.md) · [GOVERNANCE.md](GOVERNANCE.md) ·
-  [SUPPORT.md](SUPPORT.md) · [TRADEMARKS.md](TRADEMARKS.md)
+  [ASVS 5.0.0 ledger](specs/docs/security/owasp-asvs-5.0.0.md)
 
 ## Licence
 
-CapacityLens is [GPL-3.0-or-later](LICENSE.md). Product names and logos are covered separately in
-[TRADEMARKS.md](TRADEMARKS.md).
+CapacityLens is [GPL-3.0-or-later](LICENSE.md). The licence grants rights to the software, not to
+the CapacityLens name, logo or visual brand.

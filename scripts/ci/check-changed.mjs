@@ -80,7 +80,7 @@ const applicationOnly =
 // Specs run on their own; any other end-to-end input can affect every spec.
 const e2eSpec = /^e2e\/.+\.spec\.ts$/
 const e2eInput =
-  /^(?:e2e\/|tooling\/|playwright\.config\.ts$|scripts\/e2e\/playwright|apps\/backend\/scripts\/e2e_server\.mjs$)/
+  /^(?:e2e\/|packages\/tooling\/|scripts\/e2e\/playwright|apps\/backend\/scripts\/e2e_server\.mjs$)/
 const japaNoTests = /NO TESTS EXECUTED/
 const nodeTestNoTests = /^(?:# |ℹ )tests 0$/m
 // Vitest and Japa summarise as "Tests  12 passed (12)"; node --test reports "tests 12".
@@ -88,8 +88,7 @@ const testCounts = [/^\s*Tests\s+(\d+) passed/m, /^(?:# |ℹ )tests (\d+)$/m]
 
 // The dictionary, its exemptions and the lockfile that pins the shared checker: a change to any of
 // them can fail files the branch never touched, so the whole tree is checked.
-const terminologyInput =
-  /^(?:terminology\.config\.json|code_convention_terminology\.md|pnpm-lock\.yaml)$/
+const terminologyInput = /^(?:terminology\.config\.json|specs\/terminology\.md|pnpm-lock\.yaml)$/
 const terminologyCheck =
   'node_modules/@kevinjohn/adonisjs-code-conventions/scripts/check-terminology.mjs'
 
@@ -97,7 +96,7 @@ const relativeTo = (prefix) => (path) => path.slice(prefix.length)
 
 /** List the script and tooling test files that import a changed `.mjs` file, whatever they are called. */
 function scriptTestsImporting(path) {
-  return ['scripts', 'tooling']
+  return ['scripts', 'packages/tooling']
     .flatMap((directory) =>
       readdirSync(new URL(`${directory}/`, pathToFileURL(root)), { recursive: true }).map(
         (entry) => `${directory}/${entry}`
@@ -243,8 +242,8 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const suiteReasons = []
   if (sharedChanged) suiteReasons.push('the shared contract package changed')
   if (workspaceChanged) suiteReasons.push('dependencies or workspace configuration changed')
-  // The backend loads the reset harness from tooling/, and its entry spec checks when it loads.
-  if (paths.some((path) => path.startsWith('tooling/e2e_')))
+  // The backend loads the reset harness from packages/tooling/, and its entry spec checks when it loads.
+  if (paths.some((path) => path.startsWith('packages/tooling/e2e_')))
     suiteReasons.push('the reset harness the backend loads changed')
   const mappedSpecs = new Map()
   for (const path of backendSources) {
@@ -275,7 +274,7 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const frontendTests = present.filter((path) => frontendTest.test(path))
   const frontendLint = presentCode.filter((path) => path.startsWith('apps/frontend/'))
   const rootLint = presentCode.filter((path) =>
-    /^(?:scripts|e2e|tooling|packages\/shared\/(?:src|tests))\//.test(path)
+    /^(?:scripts|e2e|packages\/tooling|packages\/shared\/(?:src|tests))\//.test(path)
   )
   const backendLint = presentCode.filter((path) => path.startsWith('apps/backend/'))
   const related = presentCode.filter((path) =>
@@ -302,7 +301,7 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const scriptTests = [
     ...new Set(
       paths
-        .filter((path) => /^(?:scripts|tooling)\/.+\.(?:mjs|ts)$/.test(path))
+        .filter((path) => /^(?:scripts|packages\/tooling)\/.+\.(?:mjs|ts)$/.test(path))
         .flatMap((path) => {
           if (path.endsWith('.test.mjs')) return [path]
           // A TypeScript helper has no sibling test of its own; its importers test it.

@@ -6,14 +6,14 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { parsePort } from './parsePort.mjs'
-import { ports, resolvePortLane } from '../../tooling/ports.mjs'
+import { ports, resolvePortLane } from '../../packages/tooling/ports.mjs'
 import { createDisposableDemoStorage } from './disposableDemoStorage.mjs'
 import {
   isProcessTreeRunning,
   portInUse,
   requireNode24,
   terminateProcessTrees,
-} from '../../tooling/devProcesses.mjs'
+} from '../../packages/tooling/devProcesses.mjs'
 
 export async function runDevelopmentStack({ demo = false, capture = false } = {}) {
   if (demo && process.env.NODE_ENV === 'production')

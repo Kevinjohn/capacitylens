@@ -8,7 +8,7 @@ commands.
 
 ## Running it
 
-Setup, development and checks are in [CONTRIBUTING.md](../../CONTRIBUTING.md#set-up).
+Setup, development and checks are in [CONTRIBUTING.md](../../.github/CONTRIBUTING.md#set-up).
 
 ## Conventions
 

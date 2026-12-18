@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 import type { ReporterDescription } from '@playwright/test'
-import { parseReportPhaseName } from './scripts/e2e/playwrightServerScope'
-import { resolvePlaywrightRunMode } from './scripts/e2e/playwrightRunMode.mjs'
-import { configurationWorkerCount } from './scripts/e2e/playwrightWorkers.mjs'
+import { parseReportPhaseName } from '../scripts/e2e/playwrightServerScope'
+import { resolvePlaywrightRunMode } from '../scripts/e2e/playwrightRunMode.mjs'
+import { configurationWorkerCount } from '../scripts/e2e/playwrightWorkers.mjs'
 
 const runMode = resolvePlaywrightRunMode(process.env)
 const projectEnabled = (name: (typeof runMode.projects)[number]) => runMode.projects.includes(name)
@@ -10,8 +10,8 @@ const reportPhase = parseReportPhaseName(process.env.CAPACITYLENS_E2E_PHASE)
 const reporters: ReporterDescription[] = process.env.CI
   ? [
       ['github'],
-      ['html', { outputFolder: `playwright-report/${reportPhase}`, open: 'never' }],
-      ['junit', { outputFile: `test-results/${reportPhase}.xml` }],
+      ['html', { outputFolder: `../playwright-report/${reportPhase}`, open: 'never' }],
+      ['junit', { outputFile: `../test-results/${reportPhase}.xml` }],
     ]
   : [['list']]
 const specExtension = String.raw`(?:ts|tsx|mts|cts)`
@@ -21,8 +21,8 @@ const engineSensitive = /@engine/
 
 /** Every Playwright worker owns one real SQLite-backed server serving the built SPA. */
 export default defineConfig({
-  testDir: './e2e',
-  globalSetup: './e2e/globalSetup.ts',
+  testDir: '.',
+  globalSetup: './globalSetup.ts',
   fullyParallel: true,
   forbidOnly: true,
   timeout: 30_000,
@@ -30,7 +30,7 @@ export default defineConfig({
   workers: configurationWorkerCount(),
   retries: process.env.CI ? 2 : 0,
   reporter: reporters,
-  outputDir: `test-results/artifacts/${reportPhase}`,
+  outputDir: `../test-results/artifacts/${reportPhase}`,
   use: { trace: 'on-first-retry' },
   projects: [
     ...(projectEnabled('chromium')

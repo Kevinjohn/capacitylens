@@ -68,6 +68,8 @@ FORGE-DEPLOY-TODO.md
 FORGE-DEPLOY-RUNBOOK.md
 .claude/
 .codex/
+/AGENTS.md
+/CLAUDE.md
 plan__*.md
 shadcn-branch-plan.md
 CapacityLens.md
@@ -79,5 +81,5 @@ _code-review-2026-07-17-below-cap.md
 /docs/
 specs/docs/.vitepress/cache
 
-# Transient single-flight locks for the fixed-port suites (see tooling/ports.mjs)
+# Transient single-flight locks for the fixed-port suites (see packages/tooling/ports.mjs)
 server/*.lock

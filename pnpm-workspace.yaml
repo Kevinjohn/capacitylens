@@ -3,7 +3,6 @@
 packages:
   - apps/*
   - packages/*
-  - tooling
 
 # Refuse to install on a Node version outside the root `engines` range instead of warning.
 engineStrict: true

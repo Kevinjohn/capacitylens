@@ -67,5 +67,5 @@ audit events. They distinguish application controls from operator-managed deploy
 
 ## What's next
 
-Report a vulnerability through the process in the [security policy](https://github.com/Kevinjohn/capacitylens/blob/main/SECURITY.md),
+Report a vulnerability through the process in the [security policy](https://github.com/Kevinjohn/capacitylens/blob/main/.github/SECURITY.md),
 or go back to the [Security and privacy](/security/) for the plain-language summary.

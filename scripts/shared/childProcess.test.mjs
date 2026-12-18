@@ -24,8 +24,16 @@ function stubPnpm(prefix, body) {
 }
 
 for (const [preset, expectedPrefix, expectedFlag] of [
-  ['webkit', ['exec', 'playwright', 'test', '--project=webkit'], 'CAPACITYLENS_WEBKIT_ONLY'],
-  ['firefox', ['exec', 'playwright', 'test', '--project=firefox'], 'CAPACITYLENS_FIREFOX_ONLY'],
+  [
+    'webkit',
+    ['exec', 'playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project=webkit'],
+    'CAPACITYLENS_WEBKIT_ONLY',
+  ],
+  [
+    'firefox',
+    ['exec', 'playwright', 'test', '-c', 'e2e/playwright.config.ts', '--project=firefox'],
+    'CAPACITYLENS_FIREFOX_ONLY',
+  ],
 ]) {
   test(`the ${preset} package preset launches without a shell assignment`, (context) => {
     const pnpm = stubPnpm(

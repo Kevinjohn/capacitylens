@@ -3,9 +3,9 @@
 One word per concept, and one concept per word, in code, comments, tests, commit messages, documentation and
 the UI. Decided in #2334.
 
-The [glossary](specs/docs/reference/glossary.md) is authoritative for the words users read. This page adds the
+The [glossary](docs/reference/glossary.md) is authoritative for the words users read. This page adds the
 words developers read and keeps the two aligned. Where they differ on purpose, the table says so. The
-[AdonisJS conventions](specs/docs/reference/adonisjs-conventions.md#vocabulary) page defines the framework
+[AdonisJS conventions](docs/reference/adonisjs-conventions.md#vocabulary) page defines the framework
 terms this page reserves.
 
 ## Rules
@@ -144,7 +144,7 @@ Shared with the `@kevinjohn/adonisjs-*` packages. Nothing in this section is spe
 
 ## Product words
 
-The words CapacityLens defines, aligned with the [glossary](specs/docs/reference/glossary.md).
+The words CapacityLens defines, aligned with the [glossary](docs/reference/glossary.md).
 
 ### Architecture words
 

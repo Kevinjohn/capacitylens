@@ -1,5 +1,7 @@
 # Report coverage deltas on pull requests without failing checks when UI or hook
 # behaviour is verified by end-to-end tests rather than Vitest jsdom mocks.
+# Coverage is reported, never enforced: these numbers come from Vitest alone,
+# so code covered by the Playwright specs reads as uncovered.
 coverage:
   status:
     project:
@@ -13,14 +15,3 @@ coverage:
 
 fixes:
   - 'src/::apps/frontend/src/'
-
-# Coverage is reported, never enforced: AGENTS.md rules out coverage floors, and these numbers
-# come from Vitest alone, so code covered by the Playwright specs reads as uncovered.
-coverage:
-  status:
-    project:
-      default:
-        informational: true
-    patch:
-      default:
-        informational: true

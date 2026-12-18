@@ -7,7 +7,7 @@ import unicorn from 'eslint-plugin-unicorn'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import { readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
-import { portsForPortLane } from './tooling/ports.mjs'
+import { portsForPortLane } from './packages/tooling/ports.mjs'
 
 const laneZeroPorts = Object.values(portsForPortLane(0))
 
@@ -179,7 +179,7 @@ export default defineConfig([
   {
     files: [
       'apps/frontend/vite.config.ts',
-      'playwright.config.ts',
+      'e2e/playwright.config.ts',
       'scripts/dev/dev-fullstack.mjs',
       'specs/docs/.vitepress/config.mts',
       'e2e/authTestKit.ts',
@@ -191,7 +191,7 @@ export default defineConfig([
         inlineTypeImportGuard,
         ...laneZeroPorts.map((port) => ({
           selector: `Literal[value=${port}]`,
-          message: `Do not hardcode lane-0 port ${port}. Derive it from tooling/ports.mjs.`,
+          message: `Do not hardcode lane-0 port ${port}. Derive it from packages/tooling/ports.mjs.`,
         })),
       ],
     },
@@ -315,11 +315,11 @@ export default defineConfig([
   // The e2e harness modules start and stop servers, so an unhandled promise there leaves a run
   // hanging or failing without its cause.
   {
-    files: ['tooling/**/*.ts'],
+    files: ['packages/tooling/**/*.ts'],
     languageOptions: {
       parserOptions: {
         projectService: false,
-        project: ['./tsconfig.e2e.json'],
+        project: ['./e2e/tsconfig.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import { Server } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
-import { portInUse } from '../../tooling/devProcesses.mjs'
+import { portInUse } from '../../packages/tooling/devProcesses.mjs'
 import { resetServer } from '../../e2e/serverTestState.ts'
 import { startWorkerServer } from '../../e2e/workerServer.ts'
 

@@ -1,4 +1,4 @@
-// Claiming a port lane and a share of the machine's CPUs. tooling/ports.mjs maps a port lane to ports
+// Claiming a port lane and a share of the machine's CPUs. packages/tooling/ports.mjs maps a port lane to ports
 // and is pure; everything that touches the filesystem or another process lives here, and
 // scripts/dev/with-lane.mjs is the only caller in normal use.
 //
@@ -31,8 +31,8 @@ import {
   resolvePortLane,
   soloShare,
   testShare,
-} from '../../tooling/ports.mjs'
-import { portInUse } from '../../tooling/devProcesses.mjs'
+} from '../../packages/tooling/ports.mjs'
+import { portInUse } from '../../packages/tooling/devProcesses.mjs'
 
 const MUTEX_STALE_MS = 30_000
 const MUTEX_WAIT_ARRAY = new Int32Array(new SharedArrayBuffer(4))

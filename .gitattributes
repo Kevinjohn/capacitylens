@@ -7,4 +7,4 @@ specs/ export-ignore
 e2e/ export-ignore
 .github/ export-ignore
 scripts/ export-ignore
-tooling/ export-ignore
+packages/tooling/ export-ignore
