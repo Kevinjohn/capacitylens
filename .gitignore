@@ -51,7 +51,6 @@ coverage/
 # Build artifacts (incremental TS, local SQLite DB + WAL/SHM)
 *.tsbuildinfo
 *.db
-!server/src/fixtures/databases/*.db
 *.db-wal
 *.db-shm
 # Isolated browser databases also own templates and reset-test locks.
@@ -80,6 +79,3 @@ _code-review-2026-07-17-below-cap.md
 # VitePress (the docs/ build output is published by the Pages workflow, not committed)
 /docs/
 specs/docs/.vitepress/cache
-
-# Transient single-flight locks for the fixed-port suites (see packages/tooling/ports.mjs)
-server/*.lock
