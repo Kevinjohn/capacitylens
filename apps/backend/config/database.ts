@@ -37,7 +37,7 @@ const dbConfig = defineConfig({
 
       migrations: {
         naturalSort: true,
-        // Production never rolls back (departure 21).
+        // Production never rolls back (specs/decisions.md, Releases and distribution).
         disableRollbacksInProduction: true,
         paths: ['database/migrations'],
       },
