@@ -72,7 +72,6 @@
     "gate:all": "node scripts/dev/with-lane.mjs node scripts/ci/run-gate.mjs all",
     "gate:tooling": "node scripts/dev/with-lane.mjs node scripts/ci/run-gate.mjs tooling",
     "gate:static": "node scripts/dev/with-lane.mjs node scripts/ci/run-gate.mjs static",
-    "check:node26": "node scripts/ci/check-node26.mjs",
     "policy:gate-runner:test": "node --test scripts/ci/run-gate.test.mjs scripts/ci/pre-push.test.mjs scripts/ci/select-validation.test.mjs",
     "policy:check-changed:test": "node --test scripts/ci/check-changed.test.mjs",
     "policy:turbo-graph:test": "node --test scripts/ci/turbo-graph.test.mjs",

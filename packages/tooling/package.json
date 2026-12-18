@@ -15,10 +15,6 @@
     "./ports": {
       "types": "./ports.d.mts",
       "default": "./ports.mjs"
-    },
-    "./smokeSchedule": {
-      "types": "./smokeSchedule.d.mts",
-      "default": "./smokeSchedule.mjs"
     }
   }
 }

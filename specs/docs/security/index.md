@@ -29,11 +29,11 @@ vulnerability. The operator's configuration, network and backup policy also matt
 - **No tracking.** No product analytics, advertising or crash-reporting service.
   [Privacy](/security/privacy) lists what is stored and where.
 
-## Find the detailed evidence
+## Reviews and compliance
 
-[Reviews and compliance](/security/reviews) indexes the dated evidence: what was reviewed, what
-passed, what is partial and what is out of scope. It includes the OWASP ASVS 5.0.0 ledger, the
-security review, the threat model, the control inventories and the mutation-testing reviews.
+[Reviews and compliance](/security/reviews) tracks the status of security assessments for the beta
+series. Pre-beta alpha reviews have been retired, and a fresh OWASP ASVS review will be published
+for the next release.
 
 ## Report a vulnerability
 
