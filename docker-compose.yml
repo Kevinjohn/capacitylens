@@ -5,7 +5,7 @@ services:
   # builds the same single image from a source checkout instead. AdonisJS serves both the SPA and
   # the API on port 8787 and runs `app:upgrade` automatically before accepting requests.
   capacitylens:
-    image: ghcr.io/kevinjohn/capacitylens:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.104.0-beta}
+    image: ghcr.io/kevinjohn/capacitylens:${CAPACITYLENS_VERSION:?set CAPACITYLENS_VERSION to the release to run, for example 0.104.1-beta}
     build:
       context: .
       args:

@@ -1,6 +1,6 @@
 {
   "name": "@capacitylens/frontend",
-  "version": "0.104.0-beta",
+  "version": "0.104.1-beta",
   "private": true,
   "type": "module",
   "dependencies": {
