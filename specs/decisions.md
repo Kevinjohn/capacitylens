@@ -178,6 +178,10 @@ needs it.
 11. `useAuthStatus` in `apps/frontend/src/auth/AuthProvider.tsx` uses `useQuery` directly rather
     than `api.<route>.queryOptions(...)` so auth checks can publish through `publishAuthCheck`,
     trigger `revalidatePlanning`, and join or replace in-flight reads via `query.fetch`.
+12. `app/middleware/session_middleware.ts` wraps the framework session middleware so public pages,
+    their redirects and missing assets (the `spa_fallback` route) never get a session cookie,
+    because `@adonisjs/session` has no per-route opt-out and the Masquerade context middleware
+    needs the session before any named middleware runs.
 
 ## Releases and distribution
 
