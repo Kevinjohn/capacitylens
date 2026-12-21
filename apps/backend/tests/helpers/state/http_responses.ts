@@ -1,6 +1,7 @@
 /** The headers every response, success or early error, carries. */
 export const securityHeaders = [
   'content-security-policy',
+  'cross-origin-embedder-policy',
   'cross-origin-opener-policy',
   'cross-origin-resource-policy',
   'referrer-policy',

@@ -40,7 +40,7 @@ server.use([
  */
 router.use([
   () => import('#middleware/body_parser_middleware'),
-  () => import('@adonisjs/session/session_middleware'),
+  () => import('#middleware/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   // The Masquerade package's route rules: on a member route it admits the view-as mode, requires
