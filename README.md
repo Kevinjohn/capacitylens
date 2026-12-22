@@ -154,7 +154,8 @@ shared TypeScript domain package for scheduling rules.
 - **User stories**: [specs/user-stories/README.md](specs/user-stories/README.md) — mechanical acceptance
   criteria and Mermaid diagrams.
 - **Contributors**: [CONTRIBUTING.md](.github/CONTRIBUTING.md) ·
-  [specs/decisions.md](specs/decisions.md) · [Terminology](specs/terminology.md)
+  [Roadmap](ROADMAP.md) · [specs/decisions.md](specs/decisions.md) ·
+  [Terminology](specs/terminology.md)
 - **Security**: [SECURITY.md](.github/SECURITY.md) ·
   [Reviews and compliance](specs/docs/security/reviews.md)
 
