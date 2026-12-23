@@ -7,7 +7,6 @@ import type { MasqueradePermissions } from '@kevinjohn/adonisjs-masquerade/types
 import { managedGuard } from '#services/auth/managed_guard'
 import { sessionUsers } from '#config/auth'
 import { AuthorizationService } from '#services/auth/authorization_service'
-import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import type User from '#models/user'
 
 /** The package checks Account Kit credentials and current memberships on every admission. */
@@ -46,17 +45,8 @@ export class MasqueradeAuthorityService {
       ? [requested]
       : await this.#authorization.listActiveCompanyIds(actorId, undefined)
     for (const companyId of companies) {
-      const actorRole = await this.#authorization.getActiveCompanyRole(
-        actorId,
-        companyId,
-        undefined
-      )
-      const targetRole = await this.#authorization.getActiveCompanyRole(
-        targetId,
-        companyId,
-        undefined
-      )
-      if (actorRole && targetRole && canMasqueradeAs(actorRole, targetRole)) return true
+      const pair = { actorId, targetId }
+      if (await this.#authorization.getMasqueradeTargetRole(pair, companyId, undefined)) return true
     }
     return false
   }
