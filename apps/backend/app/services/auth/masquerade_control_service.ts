@@ -7,7 +7,6 @@ import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import masquerade from '@kevinjohn/adonisjs-masquerade/services/main'
 import type { MasqueradeService } from '@kevinjohn/adonisjs-masquerade'
-import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import type { Role } from '@capacitylens/shared/account/types'
 import Company from '#models/company'
 import User from '#models/user'
@@ -54,50 +53,27 @@ export class MasqueradeControlService {
     if (!target) throw new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED()
     let companyId: string | null = null
     let effectiveRole: Role | null = null
-    if (requestedCompanyId) {
-      const actorRole = await this.#authorization.getActiveCompanyRole(
-        actor.id,
-        requestedCompanyId,
-        undefined
-      )
-      const targetRole = await this.#authorization.getActiveCompanyRole(
-        view.targetId,
-        requestedCompanyId,
-        undefined
-      )
-      if (actorRole && targetRole && canMasqueradeAs(actorRole, targetRole)) {
-        companyId = requestedCompanyId
-        effectiveRole = targetRole
-      }
-    }
     // Another tab of the same sign-in may sit on a company the target does not share. Report the
     // mode where it holds so that tab can adopt the current context and offer End; company reads
     // are still authorized per request by resolveEffectiveReadUser.
-    if (!companyId) {
-      const memberships = await this.#authorization.listActiveCompanyIds(actor.id, undefined)
-      for (const candidate of memberships) {
-        const actorRole = await this.#authorization.getActiveCompanyRole(
-          actor.id,
-          candidate,
-          undefined
-        )
-        const targetRole = await this.#authorization.getActiveCompanyRole(
-          view.targetId,
-          candidate,
-          undefined
-        )
-        if (actorRole && targetRole && canMasqueradeAs(actorRole, targetRole)) {
-          companyId = candidate
-          effectiveRole = targetRole
-          break
-        }
+    const memberships = await this.#authorization.listActiveCompanyIds(actor.id, undefined)
+    for (const candidate of requestedCompanyId
+      ? [requestedCompanyId, ...memberships]
+      : memberships) {
+      effectiveRole = await this.#authorization.getMasqueradeTargetRole(
+        { actorId: actor.id, targetId: view.targetId },
+        candidate,
+        undefined
+      )
+      if (effectiveRole) {
+        companyId = candidate
+        break
       }
-      if (!companyId) throw new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED()
     }
+    if (!companyId || !effectiveRole) throw new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED()
     // An empty display name falls through to the email, so these are string-or-empty, not nullable.
     const displayName = target.displayName ?? ''
     const email = target.email
-    if (!effectiveRole) throw new masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED()
     const company = await Company.query({ client }).where('id', companyId).select('name').first()
     return {
       active: true as const,

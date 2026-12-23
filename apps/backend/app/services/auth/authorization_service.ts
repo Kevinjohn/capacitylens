@@ -2,7 +2,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-control'
 import type { Membership } from '@kevinjohn/adonisjs-access-control/types'
 import { isRole, type Role } from '@capacitylens/shared/account/types'
-import type { PermissionKey } from '@capacitylens/shared/domain/access'
+import { canMasqueradeAs, type PermissionKey } from '@capacitylens/shared/domain/access'
 import access from '#config/access_control'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
@@ -30,6 +30,20 @@ export class AuthorizationService {
   async getActiveCompanyRole(userId: string, companyId: string, trx: Reader): Promise<Role | null> {
     const membership = await this.getActiveMembership(userId, companyId, trx)
     return membership ? this.requireStoredRole(membership) : null
+  }
+
+  /**
+   * The target's role when the actor may view as them in this company, otherwise null: both hold an
+   * active membership there, the actor may masquerade and the target does not rank above the actor.
+   */
+  async getMasqueradeTargetRole(
+    { actorId, targetId }: { actorId: string; targetId: string },
+    companyId: string,
+    trx: Reader
+  ): Promise<Role | null> {
+    const actorRole = await this.getActiveCompanyRole(actorId, companyId, trx)
+    const targetRole = await this.getActiveCompanyRole(targetId, companyId, trx)
+    return actorRole && targetRole && canMasqueradeAs(actorRole, targetRole) ? targetRole : null
   }
 
   /** Authorizes one company permission from live membership inside the actor's verified transaction. */

@@ -6,7 +6,6 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import masquerade from '@kevinjohn/adonisjs-masquerade/services/main'
 import type { MasqueradeService, ModeView } from '@kevinjohn/adonisjs-masquerade'
-import { canMasqueradeAs } from '@capacitylens/shared/domain/access'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
@@ -45,15 +44,12 @@ export class MasqueradeModeService {
     if (context.isMasquerading) {
       // Without a company there is no rank to check, so a masquerade never reads company-free.
       if (!companyId) throw refuse()
-      const actorRole = await this.#authorization.getActiveCompanyRole(actor.userId, companyId, trx)
-      const targetRole = await this.#authorization.getActiveCompanyRole(
-        context.effectiveId,
+      const targetRole = await this.#authorization.getMasqueradeTargetRole(
+        { actorId: actor.userId, targetId: context.effectiveId },
         companyId,
         trx
       )
-      if (!actorRole || !targetRole || !canMasqueradeAs(actorRole, targetRole)) {
-        throw refuse()
-      }
+      if (!targetRole) throw refuse()
     }
     return {
       actorId: actor.userId,
