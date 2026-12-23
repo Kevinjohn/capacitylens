@@ -236,6 +236,45 @@ test('same-revision background refresh preserves Undo and Redo for keyboard resi
     .toMatchObject({ startDate: '2026-06-15', endDate: '2026-06-16' })
 })
 
+test('two moves of one booking are taken back by two Undos and reapplied by two Redos', async ({
+  page,
+  request,
+}) => {
+  await openScheduler(page)
+  const requests = recordRequests(page)
+  const bar = await createAllocation(page)
+  const allocationId = await bar.getAttribute('data-alloc-id')
+  expect(allocationId).toBeTruthy()
+  const startsOn = (startDate: string) => async () => {
+    await expect
+      .poll(async () => (await allocationFrom(request, allocationId!))?.startDate)
+      .toBe(startDate)
+  }
+  await startsOn('2026-06-15')()
+  const width = await dayWidth(page)
+  const undo = page.getByTestId('undo-button')
+  const redo = page.getByTestId('redo-button')
+
+  for (const startDate of ['2026-06-16', '2026-06-17']) {
+    await expectEditableBar(bar)
+    await expectOneTypedWrite(
+      page,
+      requests,
+      () => dragByOneDay(page, bar, width),
+      startsOn(startDate)
+    )
+  }
+  for (const [button, startDate] of [
+    [undo, '2026-06-16'],
+    [undo, '2026-06-15'],
+    [redo, '2026-06-16'],
+    [redo, '2026-06-17'],
+  ] as const) {
+    await expect(button).toBeEnabled()
+    await expectOneTypedWrite(page, requests, () => button.click(), startsOn(startDate))
+  }
+})
+
 test('remote allocation update and deletion sync live via SSE without a toast and invalidate local history', async ({
   page,
   request,

@@ -64,21 +64,16 @@ describe('scheduleHistory helpers', () => {
     expect(updateBuilt?.entry).toEqual({
       undo: [
         {
-          intent: {
-            operation: 'allocation.update',
-            id: 'alloc-1',
-            changes: { startDate: '2026-06-01', endDate: '2026-06-05' },
-          },
-          expectedUpdatedAt: updatedAlloc.updatedAt,
+          operation: 'allocation.update',
+          id: 'alloc-1',
+          changes: { startDate: '2026-06-01', endDate: '2026-06-05' },
         },
       ],
       redo: [
         {
-          intent: {
-            operation: 'allocation.update',
-            id: 'alloc-1',
-            changes: { startDate: '2026-06-08', endDate: '2026-06-12' },
-          },
+          operation: 'allocation.update',
+          id: 'alloc-1',
+          changes: { startDate: '2026-06-08', endDate: '2026-06-12' },
         },
       ],
     })
@@ -97,7 +92,7 @@ describe('scheduleHistory helpers', () => {
       deleteReceipt
     )
     // Legacy non-UUID IDs receive a fresh UUID shared across undo (create) and redo (delete).
-    const firstUndo = deleteBuilt?.entry.undo[0]?.intent
+    const firstUndo = deleteBuilt?.entry.undo[0]
     expect(firstUndo?.operation).toBe('timeOff.create')
     const restoredId = firstUndo?.operation === 'timeOff.create' ? firstUndo.timeOff.id : ''
     expect(restoredId).toMatch(/^[0-9a-f-]{36}$/i)
@@ -106,9 +101,7 @@ describe('scheduleHistory helpers', () => {
       expect('note' in firstUndo.timeOff).toBe(false)
     }
     expect(deleteBuilt?.idRemaps).toEqual([['to-1', restoredId]])
-    expect(deleteBuilt?.entry.redo).toEqual([
-      { intent: { operation: 'timeOff.delete', id: restoredId } },
-    ])
+    expect(deleteBuilt?.entry.redo).toEqual([{ operation: 'timeOff.delete', id: restoredId }])
 
     const settingsIntent: PlanningIntent = {
       operation: 'settings.update',
@@ -147,8 +140,8 @@ describe('scheduleHistory helpers', () => {
       repeatReceipt
     )
     expect(repeatBuilt?.entry).toEqual({
-      undo: [{ intent: { operation: 'allocation.deleteGroup', ids: ['alloc-r1', 'alloc-r2'] } }],
-      redo: [{ intent: repeatIntent }],
+      undo: [{ operation: 'allocation.deleteGroup', ids: ['alloc-r1', 'alloc-r2'] }],
+      redo: [repeatIntent],
     })
   })
 
@@ -166,7 +159,7 @@ describe('scheduleHistory helpers', () => {
         changes: { upserts: [], removed: [{ entity: 'allocations', id: occurrence.id }] },
       }
     )
-    const undo = built?.entry.undo[0]?.intent
+    const undo = built?.entry.undo[0]
     expect(undo?.operation).toBe('allocation.create')
     if (undo?.operation === 'allocation.create') expect(undo.allocation.seriesId).toBe('series-1')
   })
@@ -175,8 +168,8 @@ describe('scheduleHistory helpers', () => {
     const history = createScheduleHistory()
     for (let index = 1; index <= MAX_SCHEDULE_HISTORY + 3; index += 1) {
       history.record({
-        undo: [{ intent: { operation: 'allocation.delete', id: `alloc-${index}` } }],
-        redo: [{ intent: { operation: 'allocation.delete', id: `alloc-${index}` } }],
+        undo: [{ operation: 'allocation.delete', id: `alloc-${index}` }],
+        redo: [{ operation: 'allocation.delete', id: `alloc-${index}` }],
       })
     }
 
@@ -192,33 +185,29 @@ describe('scheduleHistory helpers', () => {
     history.record({
       undo: [
         {
-          intent: {
-            operation: 'allocation.update',
-            id: 'legacy-1',
-            changes: { startDate: '2026-06-01' },
-          },
+          operation: 'allocation.update',
+          id: 'legacy-1',
+          changes: { startDate: '2026-06-01' },
         },
       ],
       redo: [
         {
-          intent: {
-            operation: 'allocation.update',
-            id: 'legacy-1',
-            changes: { startDate: '2026-06-02' },
-          },
+          operation: 'allocation.update',
+          id: 'legacy-1',
+          changes: { startDate: '2026-06-02' },
         },
       ],
     })
     history.record(
       {
-        undo: [{ intent: { operation: 'allocation.delete', id: 'uuid-replacement' } }],
-        redo: [{ intent: { operation: 'allocation.delete', id: 'uuid-replacement' } }],
+        undo: [{ operation: 'allocation.delete', id: 'uuid-replacement' }],
+        redo: [{ operation: 'allocation.delete', id: 'uuid-replacement' }],
       },
       [['legacy-1', 'uuid-replacement']]
     )
     history.commitStep('undo')
     const earlier = history.peek('undo')
-    expect(earlier?.undo[0]?.intent).toMatchObject({
+    expect(earlier?.undo[0]).toMatchObject({
       operation: 'allocation.update',
       id: 'uuid-replacement',
     })

@@ -86,7 +86,7 @@ describe('AllocationDialog', () => {
     const onClose = vi.fn()
     const user = userEvent.setup()
 
-    const { rerender } = renderAsOwner(
+    const { unmount } = renderAsOwner(
       <AllocationDialog kind="edit" allocationId={allocation.id} onClose={onClose} />
     )
 
@@ -95,7 +95,9 @@ describe('AllocationDialog', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(useStore.getState().data.allocations[0]?.note).toBe('Kickoff sprint')
 
-    rerender(<AllocationDialog kind="edit" allocationId={allocation.id} onClose={onClose} />)
+    // The schedule unmounts the dialog on close, so a reopened one reads the saved row's timestamp.
+    unmount()
+    renderAsOwner(<AllocationDialog kind="edit" allocationId={allocation.id} onClose={onClose} />)
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     const confirm = await screen.findByRole('alertdialog')
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }))

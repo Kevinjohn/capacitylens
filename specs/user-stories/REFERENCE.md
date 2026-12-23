@@ -276,8 +276,12 @@ The [toolbar buttons](toolbar/US-TBR-06-undo-redo-buttons.md) and
 schedule undo stack (`MAX_SCHEDULE_HISTORY = 10`) in
 [`scheduleHistory.ts`](../../apps/frontend/src/data/planning/scheduleHistory.ts). It covers reversible
 allocation and time-off changes and sends ordinary typed `POST /planning/mutations` intents to step
-back or forward. Reloading the page, switching companies, signing out, or observing a remote
-revision advance clears the session stack. Non-schedule catalogue, resource, discipline, phase and
+back or forward. Updates and single deletes name the row's current timestamp, so several steps can
+follow one another on one row, and the server refuses a step when a teammate has changed that row
+since the page read it. Reloading the
+page, switching companies, signing out, or observing a remote revision advance clears the session
+stack. So does a change outside the schedule that alters or hides bookings or time off, or archives a
+person, project or activity. Non-schedule catalogue, resource, discipline, phase and
 closure deletes are permanent and are not placed on the undo stack.
 
 ### Management lists

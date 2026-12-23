@@ -10,16 +10,10 @@ export interface ScheduleHistoryState {
   canRedo: boolean
 }
 
-/** One intent step inside an undo or redo action, with optional per-row optimistic concurrency. */
-export interface ScheduleHistoryStep {
-  readonly intent: PlanningIntent
-  readonly expectedUpdatedAt?: string
-}
-
 /** One reversible schedule step expressed purely as standard planning intents. */
 export interface ScheduleHistoryEntry {
-  readonly undo: readonly ScheduleHistoryStep[]
-  readonly redo: readonly ScheduleHistoryStep[]
+  readonly undo: readonly PlanningIntent[]
+  readonly redo: readonly PlanningIntent[]
 }
 
 /** Built history entry plus any legacy non-UUID ID remappings minted for safe restore. */
@@ -36,10 +30,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  */
 function resolveRestoreId(id: string): string {
   return UUID_RE.test(id) ? id : crypto.randomUUID()
-}
-
-function stepOf(intent: PlanningIntent, expectedUpdatedAt?: string): ScheduleHistoryStep {
-  return expectedUpdatedAt === undefined ? { intent } : { intent, expectedUpdatedAt }
 }
 
 function toAllocationCreate(row: Allocation, id = row.id): PlanningIntent {
@@ -181,80 +171,61 @@ function remapEntryIds(
   entry: ScheduleHistoryEntry,
   remaps: ReadonlyArray<readonly [oldId: string, newId: string]>
 ): ScheduleHistoryEntry {
-  const apply = (steps: readonly ScheduleHistoryStep[]): readonly ScheduleHistoryStep[] =>
-    steps.map((step) => {
-      let nextIntent = step.intent
-      for (const [oldId, newId] of remaps) {
-        nextIntent = remapIntentId(nextIntent, oldId, newId)
-      }
-      return nextIntent === step.intent ? step : { ...step, intent: nextIntent }
-    })
+  const apply = (steps: readonly PlanningIntent[]): readonly PlanningIntent[] =>
+    steps.map((step) =>
+      remaps.reduce((intent, [oldId, newId]) => remapIntentId(intent, oldId, newId), step)
+    )
   return {
     undo: apply(entry.undo),
     redo: apply(entry.redo),
   }
 }
 
-function stepTargetId(intent: PlanningIntent): string | null {
-  switch (intent.operation) {
-    case 'allocation.update':
-    case 'allocation.reassign':
-    case 'allocation.delete':
-    case 'timeOff.update':
-    case 'timeOff.delete':
-      return intent.id
-    case 'allocation.create':
-    case 'allocation.createGroup':
-    case 'allocation.deleteGroup':
-    case 'allocation.duplicate':
-    case 'catalogue.archive':
-    case 'catalogue.create':
-    case 'catalogue.delete':
-    case 'catalogue.restore':
-    case 'catalogue.update':
-    case 'closure.create':
-    case 'closure.delete':
-    case 'closure.update':
-    case 'resource.archive':
-    case 'resource.create':
-    case 'resource.restore':
-    case 'resource.update':
-    case 'settings.update':
-    case 'timeOff.create':
-    case 'timeOff.deleteGroup':
-    case 'timeOff.repeat':
-      return null
+/**
+ * The `updatedAt` this page holds for the one row a step changes, read when the step is sent: an
+ * earlier step gives the row a new timestamp, so a recorded one would be refused as stale. Creates
+ * and group deletes name none.
+ */
+export function readHeldUpdatedAt(intent: PlanningIntent, data: AppData): string | undefined {
+  if (intent.operation === 'allocation.update' || intent.operation === 'allocation.delete') {
+    return data.allocations.find((row) => row.id === intent.id)?.updatedAt
   }
+  if (intent.operation === 'timeOff.update' || intent.operation === 'timeOff.delete') {
+    return data.timeOff.find((row) => row.id === intent.id)?.updatedAt
+  }
+  return undefined
+}
+
+const isScheduleTable = (entity: keyof AppData): entity is 'allocations' | 'timeOff' =>
+  entity === 'allocations' || entity === 'timeOff'
+
+/**
+ * Whether the page still holds every schedule row as this write left it. A read that lands with the
+ * receipt can already carry a colleague's later change, which an Undo of this write must not adopt.
+ */
+export function holdsWrittenRows(data: AppData, receipt: PlanningMutationSuccess): boolean {
+  return receipt.changes.upserts.every(
+    ({ entity, row }) =>
+      !isScheduleTable(entity) ||
+      data[entity].some((held) => held.id === row.id && held.updatedAt === row.updatedAt)
+  )
 }
 
 /**
- * Refreshes `expectedUpdatedAt` on the opposite side of a history entry after an undo/redo step
- * commits so the next reverse step carries the latest server row timestamp.
+ * Whether a change outside the schedule altered or hid rows that recorded steps may name, such as
+ * archiving a person or detaching bookings from a project.
  */
-export function refreshHistoryEntryAfterStep(
-  entry: ScheduleHistoryEntry,
-  direction: 'undo' | 'redo',
-  receipts: readonly PlanningMutationSuccess[]
-): ScheduleHistoryEntry {
-  const updatedAtById = new Map<string, string>()
-  for (const receipt of receipts) {
-    for (const upsert of receipt.changes.upserts) {
-      if (upsert.entity === 'allocations' || upsert.entity === 'timeOff') {
-        updatedAtById.set(upsert.row.id, upsert.row.updatedAt)
-      }
-    }
-  }
-  if (updatedAtById.size === 0) return entry
-  const refreshSteps = (steps: readonly ScheduleHistoryStep[]): readonly ScheduleHistoryStep[] =>
-    steps.map((step) => {
-      const targetId = stepTargetId(step.intent)
-      if (!targetId) return step
-      const updatedAt = updatedAtById.get(targetId)
-      return updatedAt ? { ...step, expectedUpdatedAt: updatedAt } : step
-    })
-  return direction === 'undo'
-    ? { undo: entry.undo, redo: refreshSteps(entry.redo) }
-    : { undo: refreshSteps(entry.undo), redo: entry.redo }
+export function disturbsScheduleHistory({ changes }: PlanningMutationSuccess): boolean {
+  return (
+    changes.upserts.some(({ entity }) => isScheduleTable(entity)) ||
+    changes.removed.some(
+      ({ entity }) =>
+        isScheduleTable(entity) ||
+        entity === 'resources' ||
+        entity === 'activities' ||
+        entity === 'projects'
+    )
+  )
 }
 
 /**
@@ -276,8 +247,8 @@ export function buildScheduleHistoryEntry(
       if (!created) return null
       return {
         entry: {
-          undo: [stepOf({ operation: 'allocation.delete', id: created.id }, created.updatedAt)],
-          redo: [stepOf(toAllocationCreate(created))],
+          undo: [{ operation: 'allocation.delete', id: created.id }],
+          redo: [toAllocationCreate(created)],
         },
       }
     }
@@ -288,8 +259,8 @@ export function buildScheduleHistoryEntry(
       if (!created) return null
       return {
         entry: {
-          undo: [stepOf({ operation: 'allocation.delete', id: created.id }, created.updatedAt)],
-          redo: [stepOf(toAllocationCreate(created))],
+          undo: [{ operation: 'allocation.delete', id: created.id }],
+          redo: [toAllocationCreate(created)],
         },
       }
     }
@@ -298,34 +269,26 @@ export function buildScheduleHistoryEntry(
       if (created.length === 0) return null
       return {
         entry: {
-          undo: [
-            stepOf({ operation: 'allocation.deleteGroup', ids: created.map((row) => row.id) }),
-          ],
-          redo: [stepOf(intent)],
+          undo: [{ operation: 'allocation.deleteGroup', ids: created.map((row) => row.id) }],
+          redo: [intent],
         },
       }
     }
     case 'allocation.update': {
       const previous = beforeData.allocations.find((row) => row.id === intent.id)
-      const updated =
-        afterData.allocations.find((row) => row.id === intent.id) ??
-        listUpsertedAllocations(receipt).find((row) => row.id === intent.id)
       if (!previous) return null
       const revertChanges = pickPreviousAllocationFields(previous, intent.changes)
       if (Object.keys(revertChanges).length === 0) return null
       return {
         entry: {
           undo: [
-            stepOf(
-              {
-                operation: 'allocation.update',
-                id: intent.id,
-                changes: revertChanges,
-              },
-              updated?.updatedAt
-            ),
+            {
+              operation: 'allocation.update',
+              id: intent.id,
+              changes: revertChanges,
+            },
           ],
-          redo: [stepOf(intent)],
+          redo: [intent],
         },
       }
     }
@@ -336,22 +299,19 @@ export function buildScheduleHistoryEntry(
       return {
         entry: {
           undo: [
-            stepOf(
-              {
-                operation: 'allocation.update',
-                id: intent.id,
-                changes: {
-                  resourceId: previous.resourceId,
-                  startDate: previous.startDate,
-                  endDate: previous.endDate,
-                  hoursPerDay: previous.hoursPerDay,
-                },
+            {
+              operation: 'allocation.update',
+              id: intent.id,
+              changes: {
+                resourceId: previous.resourceId,
+                startDate: previous.startDate,
+                endDate: previous.endDate,
+                hoursPerDay: previous.hoursPerDay,
               },
-              updated.updatedAt
-            ),
+            },
           ],
           redo: [
-            stepOf({
+            {
               operation: 'allocation.update',
               id: intent.id,
               changes: {
@@ -360,7 +320,7 @@ export function buildScheduleHistoryEntry(
                 endDate: updated.endDate,
                 hoursPerDay: updated.hoursPerDay,
               },
-            }),
+            },
           ],
         },
       }
@@ -381,15 +341,15 @@ export function buildScheduleHistoryEntry(
         .map(({ row, id }) => [row.id, id] as const)
       return {
         entry: {
-          undo: restored.map(({ row, id }) => stepOf(toAllocationCreate(row, id))),
+          undo: restored.map(({ row, id }) => toAllocationCreate(row, id)),
           redo:
             restored.length === 1
-              ? [stepOf({ operation: 'allocation.delete', id: onlyRestored.id })]
+              ? [{ operation: 'allocation.delete', id: onlyRestored.id }]
               : [
-                  stepOf({
+                  {
                     operation: 'allocation.deleteGroup',
                     ids: restored.map(({ id }) => id),
-                  }),
+                  },
                 ],
         },
         ...(idRemaps.length > 0 ? { idRemaps } : {}),
@@ -406,10 +366,8 @@ export function buildScheduleHistoryEntry(
         .map(({ row, id }) => [row.id, id] as const)
       return {
         entry: {
-          undo: restored.map(({ row, id }) => stepOf(toAllocationCreate(row, id))),
-          redo: [
-            stepOf({ operation: 'allocation.deleteGroup', ids: restored.map(({ id }) => id) }),
-          ],
+          undo: restored.map(({ row, id }) => toAllocationCreate(row, id)),
+          redo: [{ operation: 'allocation.deleteGroup', ids: restored.map(({ id }) => id) }],
         },
         ...(idRemaps.length > 0 ? { idRemaps } : {}),
       }
@@ -421,8 +379,8 @@ export function buildScheduleHistoryEntry(
       if (!created) return null
       return {
         entry: {
-          undo: [stepOf({ operation: 'timeOff.delete', id: created.id }, created.updatedAt)],
-          redo: [stepOf(toTimeOffCreate(created))],
+          undo: [{ operation: 'timeOff.delete', id: created.id }],
+          redo: [toTimeOffCreate(created)],
         },
       }
     }
@@ -431,32 +389,26 @@ export function buildScheduleHistoryEntry(
       if (created.length === 0) return null
       return {
         entry: {
-          undo: [stepOf({ operation: 'timeOff.deleteGroup', ids: created.map((row) => row.id) })],
-          redo: [stepOf(intent)],
+          undo: [{ operation: 'timeOff.deleteGroup', ids: created.map((row) => row.id) }],
+          redo: [intent],
         },
       }
     }
     case 'timeOff.update': {
       const previous = beforeData.timeOff.find((row) => row.id === intent.id)
-      const updated =
-        afterData.timeOff.find((row) => row.id === intent.id) ??
-        listUpsertedTimeOff(receipt).find((row) => row.id === intent.id)
       if (!previous) return null
       const revertChanges = pickPreviousTimeOffFields(previous, intent.changes)
       if (Object.keys(revertChanges).length === 0) return null
       return {
         entry: {
           undo: [
-            stepOf(
-              {
-                operation: 'timeOff.update',
-                id: intent.id,
-                changes: revertChanges,
-              },
-              updated?.updatedAt
-            ),
+            {
+              operation: 'timeOff.update',
+              id: intent.id,
+              changes: revertChanges,
+            },
           ],
-          redo: [stepOf(intent)],
+          redo: [intent],
         },
       }
     }
@@ -466,8 +418,8 @@ export function buildScheduleHistoryEntry(
       const restoredId = resolveRestoreId(removed.id)
       return {
         entry: {
-          undo: [stepOf(toTimeOffCreate(removed, restoredId))],
-          redo: [stepOf({ operation: 'timeOff.delete', id: restoredId })],
+          undo: [toTimeOffCreate(removed, restoredId)],
+          redo: [{ operation: 'timeOff.delete', id: restoredId }],
         },
         ...(removed.id !== restoredId ? { idRemaps: [[removed.id, restoredId] as const] } : {}),
       }
@@ -483,8 +435,8 @@ export function buildScheduleHistoryEntry(
         .map(({ row, id }) => [row.id, id] as const)
       return {
         entry: {
-          undo: restored.map(({ row, id }) => stepOf(toTimeOffCreate(row, id))),
-          redo: [stepOf({ operation: 'timeOff.deleteGroup', ids: restored.map(({ id }) => id) })],
+          undo: restored.map(({ row, id }) => toTimeOffCreate(row, id)),
+          redo: [{ operation: 'timeOff.deleteGroup', ids: restored.map(({ id }) => id) }],
         },
         ...(idRemaps.length > 0 ? { idRemaps } : {}),
       }

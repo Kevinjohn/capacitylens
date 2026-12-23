@@ -61,7 +61,7 @@ If the booking has changed or disappeared since you opened the form, reopen it a
 latest schedule before applying your changes. A change to another booking does not by itself
 block the save.
 
-Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. The browser keeps up to 10 recent schedule and time-off changes for the current session; switching companies or reloading the page clears the undo stack. Press **Ctrl+Shift+Z** (**⌘⇧Z** on macOS) or select **Redo** to re-apply an undone change. A message confirms each Undo or Redo.
+Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. The browser keeps up to 10 recent schedule and time-off changes for the current session; switching companies or reloading the page clears the undo stack, as does a teammate’s change or archiving a person, project or activity. Press **Ctrl+Shift+Z** (**⌘⇧Z** on macOS) or select **Redo** to re-apply an undone change. A message confirms each Undo or Redo.
 
 ### If a project is archived
 
