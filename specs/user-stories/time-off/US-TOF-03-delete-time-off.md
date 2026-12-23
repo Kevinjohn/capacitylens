@@ -14,8 +14,8 @@ As an Editor, I want to confirm before deleting time off so that an accidental r
 
 ## Acceptance criteria
 
-- **Delete {name} time off from {start} to {end}** opens **Delete time off?** (“Remove this time-off entry?”) with **Delete** and **Cancel**; Cancel preserves the entry.
-- An accepted Delete removes the entry from the list and Schedule. Eligible Undo can restore that entry.
+- **Delete {name} time off from {start} to {end}** opens **Delete time off?** (“Remove this time-off entry?”) with **Delete** and **Cancel**; Cancel preserves the entry. Someone who can’t see time-off notes reads “Remove this time-off entry? If it has a note you can't see, Undo won't bring that note back.” The wording is the same whether or not a note is stored.
+- An accepted Delete removes the entry from the list and Schedule. Eligible Undo can restore that entry, without a note the person could not see.
 - While the request is pending, the dialog blocks another Delete, Cancel and Escape. A refused or uncertain Delete leaves the dialog open. Use **Delete** to retry when appropriate, or **Cancel** or Escape to dismiss.
 
 ## User flow
@@ -51,7 +51,7 @@ flowchart TD
   Error -->|Cancel or Escape| Close
 ```
 
-An eligible Undo restores that individual row. The dialog blocks dismissal while the delete is pending. A settled failure restores Cancel and Escape.
+An eligible Undo restores that individual row, except for a note the person could not see. The dialog blocks dismissal while the delete is pending. A settled failure restores Cancel and Escape.
 
 [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write authority and response recovery.
 
@@ -59,9 +59,9 @@ An eligible Undo restores that individual row. The dialog blocks dismissal while
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L197)
+- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L199)
 - [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx#L225)
 - [ConfirmRemoveDialog.tsx](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L496)
-- [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L66)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L506)
+- [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L77)
 - [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L178)

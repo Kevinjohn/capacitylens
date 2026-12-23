@@ -59,6 +59,27 @@ export class AllocationIntentService {
     return {}
   }
 
+  /**
+   * Puts deleted bookings back under their own ids. They are not new placements, so they may start
+   * where they stood, such as on a non-working day; every other booking rule applies.
+   */
+  async restore(
+    intent: IntentOf<'allocation.restoreGroup'>,
+    options: PlanningIntentOptions
+  ): Promise<PlanningIntentOutcome> {
+    for (const allocation of intent.allocations) {
+      await this.#entityWrites.writeEntity({
+        ...options,
+        table: 'allocations',
+        id: allocation.id,
+        fields: allocation,
+        mode: 'create',
+        startUnchecked: true,
+      })
+    }
+    return {}
+  }
+
   /** Writes a repeat as one series. */
   async createGroup(
     intent: IntentOf<'allocation.createGroup'>,
@@ -76,6 +97,7 @@ export class AllocationIntentService {
     return { committed: { ...intent, occurrenceIds } }
   }
 
+  /** Edits a stored allocation. It is not a new placement, so its start is not checked again. */
   async update(
     intent: IntentOf<'allocation.update'>,
     options: PlanningIntentOptions
@@ -86,11 +108,12 @@ export class AllocationIntentService {
       id: intent.id,
       fields: intent.changes,
       mode: 'update',
+      startUnchecked: true,
     })
     return {}
   }
 
-  /** Moves an allocation to another resource, reconciling its hours with the target's week. */
+  /** Places an allocation on another resource, reconciling its hours with the target's week. */
   async reassign(
     intent: IntentOf<'allocation.reassign'>,
     options: PlanningIntentOptions
@@ -169,7 +192,12 @@ export class AllocationIntentService {
         : intent.scope === 'future'
           ? resolveSeriesFrom(changes.data, intent.id)
           : [intent.id]
-    await this.#writer.deleteRows(changes, 'allocations', ids, expectedUpdatedAt)
+    await this.#writer.deleteRows(
+      changes,
+      'allocations',
+      ids,
+      intent.expectedUpdatedAts ?? expectedUpdatedAt
+    )
     return {}
   }
 }

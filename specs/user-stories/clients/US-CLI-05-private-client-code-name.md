@@ -62,7 +62,7 @@ flowchart TD
 - [ClientForm](../../../apps/frontend/src/components/clients/ClientForm.tsx#L95)
 - [usePrivateNameFields](../../../apps/frontend/src/components/common/usePrivateNameFields.ts#L18)
 - [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L249)
+- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L251)
 - [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
 - [Restricted fields](../../../apps/backend/app/services/planning/restricted_fields.ts#L21)
 - [Role projection](../../../apps/backend/app/services/planning/state_projection.ts#L41)

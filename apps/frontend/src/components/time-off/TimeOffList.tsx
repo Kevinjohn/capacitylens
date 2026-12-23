@@ -1,3 +1,4 @@
+import { useAccessGrant } from '@/auth/permissionContext'
 import { useStore } from '@/store/useStore'
 import { startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 import { hasPlaceholdersEnabled, resolveWeekStart } from '@/store/selectors'
@@ -154,6 +155,7 @@ export function TimeOffList() {
     resolveWeekStart(state.data, state.activeCompanyId)
   )
   const deleteEntity = useStore((state) => state.deleteTimeOff)
+  const canSeeNotes = useAccessGrant().canSeeTimeOffNote
   const { dialog, create, edit, confirm, close } = useEntityListState<TimeOff>()
 
   const today = useCompanyToday()
@@ -196,7 +198,11 @@ export function TimeOffList() {
           item={dialog.item}
           removal="delete"
           title={m.list_time_off_delete_title()}
-          message={m.list_time_off_delete_message()}
+          message={
+            canSeeNotes
+              ? m.list_time_off_delete_message()
+              : m.list_time_off_delete_message_hidden_note()
+          }
           remove={(timeOff) => deleteEntity(timeOff.id)}
           onClose={close}
         />

@@ -62,20 +62,16 @@ describe('scheduleHistory helpers', () => {
       receipt
     )
     expect(updateBuilt?.entry).toEqual({
-      undo: [
-        {
-          operation: 'allocation.update',
-          id: 'alloc-1',
-          changes: { startDate: '2026-06-01', endDate: '2026-06-05' },
-        },
-      ],
-      redo: [
-        {
-          operation: 'allocation.update',
-          id: 'alloc-1',
-          changes: { startDate: '2026-06-08', endDate: '2026-06-12' },
-        },
-      ],
+      undo: {
+        operation: 'allocation.update',
+        id: 'alloc-1',
+        changes: { startDate: '2026-06-01', endDate: '2026-06-05' },
+      },
+      redo: {
+        operation: 'allocation.update',
+        id: 'alloc-1',
+        changes: { startDate: '2026-06-08', endDate: '2026-06-12' },
+      },
     })
 
     const deleteReceipt: PlanningMutationSuccess = {
@@ -91,17 +87,18 @@ describe('scheduleHistory helpers', () => {
       { ...makeCanonicalData(), allocations: [alloc], timeOff: [] },
       deleteReceipt
     )
-    // Legacy non-UUID IDs receive a fresh UUID shared across undo (create) and redo (delete).
-    const firstUndo = deleteBuilt?.entry.undo[0]
-    expect(firstUndo?.operation).toBe('timeOff.create')
-    const restoredId = firstUndo?.operation === 'timeOff.create' ? firstUndo.timeOff.id : ''
-    expect(restoredId).toMatch(/^[0-9a-f-]{36}$/i)
+    // Legacy non-UUID IDs receive a fresh UUID shared across undo (restore) and redo (delete).
+    const undo = deleteBuilt?.entry.undo
+    if (undo?.operation !== 'timeOff.restoreGroup') throw new Error('Expected a time-off restore.')
+    const [restored] = undo.timeOff
+    expect(restored?.id).toMatch(/^[0-9a-f-]{36}$/i)
     // Empty time-off notes must be omitted (not sent as null) so Editors can undo time-off deletes.
-    if (firstUndo?.operation === 'timeOff.create') {
-      expect('note' in firstUndo.timeOff).toBe(false)
-    }
-    expect(deleteBuilt?.idRemaps).toEqual([['to-1', restoredId]])
-    expect(deleteBuilt?.entry.redo).toEqual([{ operation: 'timeOff.delete', id: restoredId }])
+    expect(restored && 'note' in restored).toBe(false)
+    expect(deleteBuilt?.idRemaps).toEqual([['to-1', restored?.id]])
+    expect(deleteBuilt?.entry.redo).toEqual({
+      operation: 'timeOff.deleteGroup',
+      ids: [restored?.id],
+    })
 
     const settingsIntent: PlanningIntent = {
       operation: 'settings.update',
@@ -139,9 +136,13 @@ describe('scheduleHistory helpers', () => {
       beforeData,
       repeatReceipt
     )
-    expect(repeatBuilt?.entry).toEqual({
-      undo: [{ operation: 'allocation.deleteGroup', ids: ['alloc-r1', 'alloc-r2'] }],
-      redo: [repeatIntent],
+    // Redo puts back the same rows. Sending the repeat again would give the later ones new ids.
+    expect(repeatBuilt?.entry).toMatchObject({
+      undo: { operation: 'allocation.deleteGroup', ids: ['alloc-r1', 'alloc-r2'] },
+      redo: {
+        operation: 'allocation.restoreGroup',
+        allocations: [{ id: 'alloc-r1' }, { id: 'alloc-r2' }],
+      },
     })
   })
 
@@ -159,23 +160,27 @@ describe('scheduleHistory helpers', () => {
         changes: { upserts: [], removed: [{ entity: 'allocations', id: occurrence.id }] },
       }
     )
-    const undo = built?.entry.undo[0]
-    expect(undo?.operation).toBe('allocation.create')
-    if (undo?.operation === 'allocation.create') expect(undo.allocation.seriesId).toBe('series-1')
+    expect(built?.entry.undo).toMatchObject({
+      operation: 'allocation.restoreGroup',
+      allocations: [{ id: occurrence.id, seriesId: 'series-1' }],
+    })
   })
 
   it('caps the undo stack at MAX_SCHEDULE_HISTORY, remaps legacy IDs, and clears redo on a new edit', () => {
     const history = createScheduleHistory()
+    const deleting = (id: string) => ({ operation: 'allocation.deleteGroup' as const, ids: [id] })
+    const moving = (id: string, startDate: string) => ({
+      operation: 'allocation.update' as const,
+      id,
+      changes: { startDate },
+    })
     for (let index = 1; index <= MAX_SCHEDULE_HISTORY + 3; index += 1) {
-      history.record({
-        undo: [{ operation: 'allocation.delete', id: `alloc-${index}` }],
-        redo: [{ operation: 'allocation.delete', id: `alloc-${index}` }],
-      })
+      history.record({ undo: deleting(`alloc-${index}`), redo: deleting(`alloc-${index}`) })
     }
 
     let undone = 0
-    while (history.peek('undo')) {
-      history.commitStep('undo')
+    for (let entry = history.peek('undo'); entry; entry = history.peek('undo')) {
+      history.commitStep('undo', entry)
       undone += 1
     }
     expect(undone).toBe(MAX_SCHEDULE_HISTORY)
@@ -183,34 +188,16 @@ describe('scheduleHistory helpers', () => {
 
     // A fresh edit wipes the redo stack and remaps any earlier entries referencing a legacy ID.
     history.record({
-      undo: [
-        {
-          operation: 'allocation.update',
-          id: 'legacy-1',
-          changes: { startDate: '2026-06-01' },
-        },
-      ],
-      redo: [
-        {
-          operation: 'allocation.update',
-          id: 'legacy-1',
-          changes: { startDate: '2026-06-02' },
-        },
-      ],
+      undo: moving('legacy-1', '2026-06-01'),
+      redo: moving('legacy-1', '2026-06-02'),
     })
-    history.record(
-      {
-        undo: [{ operation: 'allocation.delete', id: 'uuid-replacement' }],
-        redo: [{ operation: 'allocation.delete', id: 'uuid-replacement' }],
-      },
-      [['legacy-1', 'uuid-replacement']]
-    )
-    history.commitStep('undo')
-    const earlier = history.peek('undo')
-    expect(earlier?.undo[0]).toMatchObject({
-      operation: 'allocation.update',
-      id: 'uuid-replacement',
-    })
+    const latest = { undo: deleting('uuid-replacement'), redo: deleting('uuid-replacement') }
+    history.record(latest, [['legacy-1', 'uuid-replacement']])
+    history.commitStep('undo', latest)
+    expect(history.peek('undo')?.undo).toEqual(moving('uuid-replacement', '2026-06-01'))
+
+    // A step that settles after history moved on takes nothing with it.
+    expect(history.commitStep('undo', latest)).toEqual({ canUndo: true, canRedo: true })
 
     expect(history.clear()).toEqual({ canUndo: false, canRedo: false })
   })

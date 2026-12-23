@@ -72,7 +72,7 @@ flowchart TD
 - [ClosureForm.tsx](../../../apps/frontend/src/components/time-off/ClosureForm.tsx#L74)
 - [ClosureForm.tsx](../../../apps/frontend/src/components/time-off/ClosureForm.tsx#L103)
 - [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L507)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L517)
 - [closure_intent_service.ts](../../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L21)
 - [timeOffView.ts](../../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
 - [availability.ts](../../../packages/shared/src/lib/capacity/availability.ts#L83)

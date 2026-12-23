@@ -5,10 +5,12 @@ import {
   dateRange,
   entityField,
   entityId,
+  expectedUpdatedAts,
   hasOperation,
   repeatRange,
   requireChanges,
   uniqueArrayIds,
+  uniqueRowIds,
   uuid,
 } from '#validators/planning/fields'
 
@@ -49,12 +51,25 @@ export const timeOffIntent = vine.union([
     })
   ),
   vine.union.if(
+    (value) => hasOperation(value, 'timeOff.restoreGroup'),
+    // Undo and Redo put back what a delete removed: one entry, or every entry of a repeat.
+    vine.object({
+      operation: vine.literal('timeOff.restoreGroup'),
+      timeOff: vine
+        .array(timeOffCreate)
+        .minLength(1)
+        .maxLength(TIME_OFF_REPEAT_RULES.maxOccurrences)
+        .use(uniqueRowIds()),
+    })
+  ),
+  vine.union.if(
     (value) => hasOperation(value, 'timeOff.deleteGroup'),
     vine
       .object({
         operation: vine.literal('timeOff.deleteGroup'),
         // A group is at most one repeat series, which is what undoing a repeat deletes.
         ids: vine.array(entityId()).minLength(1).maxLength(TIME_OFF_REPEAT_RULES.maxOccurrences),
+        expectedUpdatedAts: expectedUpdatedAts(),
       })
       .use(uniqueArrayIds('ids'))
   ),

@@ -275,6 +275,45 @@ test('two moves of one booking are taken back by two Undos and reapplied by two 
   }
 })
 
+test('Undo returns a booking to its first person after a closure covers its start', async ({
+  page,
+  request,
+}) => {
+  await openScheduler(page)
+  const requests = recordRequests(page)
+  const allocationId = await (await createAllocation(page)).getAttribute('data-alloc-id')
+  expect(allocationId).toBeTruthy()
+  const bar = page.locator(`[data-testid="allocation-bar"][data-alloc-id="${allocationId}"]`)
+  const placedOn = (resourceId: string) => async () => {
+    await expect
+      .poll(async () => {
+        const stored = await allocationFrom(request, allocationId!)
+        return stored && [stored.resourceId, stored.startDate]
+      })
+      .toEqual([resourceId, '2026-06-15'])
+  }
+  await expectOneTypedWrite(
+    page,
+    requests,
+    () => dragToLane(page, bar, page.locator('[data-resource-id="r-alex"]')),
+    placedOn('r-alex')
+  )
+
+  await page.getByRole('link', { name: 'Time off' }).click()
+  await page.getByRole('button', { name: 'Add closure' }).click()
+  const closure = page.getByRole('dialog', { name: 'Add closure' })
+  await closure.getByLabel('Name').fill('Founders day')
+  await closure.getByLabel('Start').fill('2026-06-15')
+  await closure.getByLabel('End').fill('2026-06-15')
+  await closure.getByRole('button', { name: 'Save' }).click()
+  await expect(closure).toBeHidden()
+
+  await page.getByRole('link', { name: 'Schedule' }).click()
+  const undo = page.getByTestId('undo-button')
+  await expect(undo).toBeEnabled()
+  await expectOneTypedWrite(page, requests, () => undo.click(), placedOn('r-nike'))
+})
+
 test('remote allocation update and deletion sync live via SSE without a toast and invalidate local history', async ({
   page,
   request,

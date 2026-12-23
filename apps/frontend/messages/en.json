@@ -741,6 +741,7 @@
   "list_time_off_empty": "No time off booked.",
   "list_time_off_delete_title": "Delete time off?",
   "list_time_off_delete_message": "Remove this time-off entry?",
+  "list_time_off_delete_message_hidden_note": "Remove this time-off entry? If it has a note you can't see, Undo won't bring that note back.",
   "list_time_off_edit_aria": "Edit {name} time off from {start} to {end}",
   "list_time_off_delete_aria": "Delete {name} time off from {start} to {end}",
   "list_time_off_days_one": "{count} day",

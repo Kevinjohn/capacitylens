@@ -33,8 +33,8 @@ The suites cover the frontend, backend and shared workspace packages.
 - Planning-cache tests use controlled responses to check the write queue, revision ordering,
   unconfirmed writes and recovery after a failed read. A reply for a company the person has
   left must not replace the current company's data.
-- Browser history tests cover recent booking and time-off changes. Undo and Redo send ordinary
-  planning requests. Reloading clears the history. Imports, anonymisation and changes to
+- Browser history tests cover recent booking and time-off changes. Each Undo or Redo sends one
+  planning request. Reloading clears the history. Imports, anonymisation and changes to
   company settings have no entry in it.
 - SQLite tests check planning writes against stored rows. A booking or time-off deletion removes
   the row. Archiving a resource or catalogue item keeps it available for Restore. These checks

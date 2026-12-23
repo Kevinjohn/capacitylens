@@ -237,27 +237,30 @@ export const hasEntity = (value: unknown, entity: string): boolean =>
   !Array.isArray(value) &&
   (value as { entity?: unknown }).entity === entity
 
+/** A stored row's `updatedAt`. Only the canonical `toISOString()` form passes, because the server
+ * compares it as a string. */
+const rowTimestamp = () =>
+  vine.string().use(
+    vine.createRule((value, _options, field) => {
+      if (isIsoTimestamp(value)) return
+      field.report(
+        'The {{ field }} field must be a UTC timestamp with milliseconds.',
+        'timestamp',
+        field
+      )
+    })()
+  )
+
+/** The `updatedAt` the page holds for each row a group delete removes, by row id; the server refuses
+ * the whole delete when any of its rows has moved on or is not named. */
+export const expectedUpdatedAts = () => vine.record(rowTimestamp()).optional()
+
 export const meta = () => ({
   mutationId: uuid(),
   /** Optional revision observed by the caller; concurrency is enforced per row via `expectedUpdatedAt`. */
   baseRevision: revision().optional(),
-  /**
-   * The edited row's `updatedAt` when its form opened; an update refuses a row that has moved on.
-   * Only the canonical `toISOString()` form passes, because the server compares it as a string.
-   */
-  expectedUpdatedAt: vine
-    .string()
-    .use(
-      vine.createRule((value, _options, field) => {
-        if (isIsoTimestamp(value)) return
-        field.report(
-          'The {{ field }} field must be a UTC timestamp with milliseconds.',
-          'timestamp',
-          field
-        )
-      })()
-    )
-    .optional(),
+  /** The edited row's `updatedAt` when its form opened; an update refuses a row that has moved on. */
+  expectedUpdatedAt: rowTimestamp().optional(),
 })
 
 export const requireChanges = (allowedFields: readonly string[]) =>
@@ -311,3 +314,11 @@ export const uniqueArrayIds = (property: 'ids') =>
       field.report('Entity IDs must be unique.', 'distinctIds', field)
     }
   })()
+
+/** The rows a group restore creates: at most one repeat series, each under its own id. */
+export const uniqueRowIds = vine.createRule((value, _options, field) => {
+  if (!Array.isArray(value)) return
+  if (new Set(value.map((row: { id?: unknown } | null) => row?.id)).size !== value.length) {
+    field.report('Entity IDs must be unique.', 'distinctIds', field)
+  }
+})

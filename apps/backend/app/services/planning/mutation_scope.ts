@@ -38,6 +38,11 @@ export function resolveMutationScope(intent: PlanningIntent): MutationScope | nu
         allocationIds: [intent.allocation.id, ...(intent.occurrenceIds ?? [])],
         resourceIds: [intent.allocation.resourceId],
       })
+    case 'allocation.restoreGroup':
+      return scope({
+        allocationIds: intent.allocations.map((row) => row.id),
+        resourceIds: [...new Set(intent.allocations.map((row) => row.resourceId))],
+      })
     case 'allocation.update':
       return scope({
         allocationIds: [intent.id],
@@ -55,6 +60,8 @@ export function resolveMutationScope(intent: PlanningIntent): MutationScope | nu
       return scope({ timeOffIds: [intent.timeOff.id] })
     case 'timeOff.repeat':
       return scope({ timeOffIds: [intent.timeOff.id, ...(intent.occurrenceIds ?? [])] })
+    case 'timeOff.restoreGroup':
+      return scope({ timeOffIds: intent.timeOff.map((row) => row.id) })
     case 'timeOff.update':
     case 'timeOff.delete':
       return scope({ timeOffIds: [intent.id] })

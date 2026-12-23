@@ -69,7 +69,7 @@ The client mints the first ID and the server mints the later occurrence IDs from
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L173)
+- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L175)
 - [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 - [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L119)
 - [useTimeOffRepeat.ts](../../../apps/frontend/src/components/time-off/useTimeOffRepeat.ts#L26)
@@ -77,7 +77,7 @@ The client mints the first ID and the server mints the later occurrence IDs from
 - [Repeat persistence](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L74)
 - [acceptRepeat](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L99)
 - [prepareTimeOffSave](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L150)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L456)
-- [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L51)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L466)
+- [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L62)
 - [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)
 - [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L208)

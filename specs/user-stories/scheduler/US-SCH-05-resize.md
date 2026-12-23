@@ -73,6 +73,6 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
 - [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L24)
 - [gestureMath.ts](../../../apps/frontend/src/lib/gestureMath.ts#L81)
-- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L79)
+- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L101)
 - [pendingVisualOverlay.ts](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
 - [scheduler.db.spec.ts](../../../e2e/scheduler.db.spec.ts#L272)

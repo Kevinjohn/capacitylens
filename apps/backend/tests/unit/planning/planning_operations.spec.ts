@@ -178,6 +178,37 @@ test.group('planning operation contracts', () => {
       await assert.rejects(() => validateMutation(body(limit + 1)))
     }
 
+    const dates = { startDate: '2026-10-26', endDate: '2026-10-26' }
+    const booking = () => ({
+      ...{ id: randomUUID(), resourceId: uuid, activityId: uuid, ...dates },
+      ...{ hoursPerDay: 8, status: 'confirmed' },
+    })
+    const entry = () => ({ id: randomUUID(), resourceId: uuid, type: 'holiday', ...dates })
+    for (const [operation, key, limit, build] of [
+      ['allocation.restoreGroup', 'allocations', ALLOCATION_REPEAT_RULES.maxOccurrences, booking],
+      ['timeOff.restoreGroup', 'timeOff', TIME_OFF_REPEAT_RULES.maxOccurrences, entry],
+    ] as const) {
+      const send = (rows: object[]) =>
+        validateMutation({ mutationId: otherUuid, intent: { operation, [key]: rows } })
+      const validated = await send(Array.from({ length: limit }, () => build()))
+      assert.equal(validated.intent.operation, operation)
+      await assert.rejects(() => send(Array.from({ length: limit + 1 }, () => build())))
+      await assert.rejects(() => send([]))
+      const repeated = build()
+      await assert.rejects(() => send([repeated, repeated]))
+      await assert.rejects(() => send([{ ...build(), id: 'al-1' }]))
+    }
+    await assert.rejects(() =>
+      validateMutation({
+        mutationId: otherUuid,
+        intent: {
+          operation: 'allocation.deleteGroup',
+          ids: [uuid],
+          expectedUpdatedAts: { [uuid]: '2026-10-26' },
+        },
+      })
+    )
+
     for (const intent of [
       { operation: 'timeOff.repeat', timeOff: null },
       { operation: 'timeOff.deleteGroup', ids: [null] },

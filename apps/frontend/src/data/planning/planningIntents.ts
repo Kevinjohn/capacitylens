@@ -17,6 +17,7 @@ import type {
   Closure,
   Company,
   Discipline,
+  ID,
   Phase,
   Project,
   Resource,
@@ -30,6 +31,27 @@ export interface PlanningIntentRequest {
   intent: PlanningIntent
   /** The edited row's `updatedAt` when its form opened; the server refuses a row that has moved on. */
   expectedUpdatedAt?: string
+}
+
+/** Each row's `updatedAt` by id, as a group delete names the rows it removes. */
+export const listUpdatedAts = (
+  rows: ReadonlyArray<{ id: string; updatedAt: string }>
+): Record<string, string> => Object.fromEntries(rows.map((row) => [row.id, row.updatedAt]))
+
+/** The rows `allocation.delete` removes: the named one, and with `future` scope every later
+ * occurrence of its series, as the server resolves them. */
+export function listDeletedAllocations(
+  allocations: readonly Allocation[],
+  id: ID,
+  future: boolean
+): Allocation[] {
+  const target = allocations.find((allocation) => allocation.id === id)
+  if (!target) return []
+  if (!future || target.seriesId === null) return [target]
+  return allocations.filter(
+    (row) =>
+      row.id === id || (row.seriesId === target.seriesId && row.startDate >= target.startDate)
+  )
 }
 
 interface IntentScope {

@@ -201,8 +201,9 @@ export function assertEntityDomain(
 }
 
 /**
- * A new allocation, or one moved to another resource without the working-day override, must start
- * on a working day of that resource's effective week. Later repeat occurrences skip this check.
+ * A new allocation, or one dragged to another resource without the working-day override, must start
+ * on a working day of that resource's effective week. This guards the act of placing a booking, not
+ * the stored row: edits, restores and later repeat occurrences skip it.
  */
 export function assertAllocationStartsOnWorkingDay(
   row: Record<string, unknown>,
@@ -222,9 +223,9 @@ export function assertAllocationStartsOnWorkingDay(
 }
 
 /**
- * A new allocation, or one moved to another resource, must not start on that resource's time off or
- * a company closure. Ignore working days never bypasses this; edits that keep the resource and later
- * repeat occurrences skip it, as they skip the working-day check.
+ * A new allocation, or one dragged to another resource, must not start on that resource's time off or
+ * a company closure. Ignore working days never bypasses this; the writes that skip the working-day
+ * check skip it too.
  */
 export function assertAllocationStartIsAvailable(
   row: Record<string, unknown>,

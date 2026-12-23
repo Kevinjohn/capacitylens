@@ -30,7 +30,11 @@ interface WriteEntityOptions<K extends ScopedEntityKey> {
   fields: Partial<AppData[K][number]>
   accessGrant: PlanningAccessGrant
   mode: 'create' | 'update'
-  permissiveRepeatStart?: boolean
+  /**
+   * Set by a write that does not place a booking: an edit, a restore, or a later occurrence of a
+   * repeat. Its start may then be a non-working day, time off or a closure.
+   */
+  startUnchecked?: boolean
   /** An update refuses the write when the stored row's `updatedAt` differs from this value. */
   expectedUpdatedAt?: string
 }
@@ -38,7 +42,7 @@ interface WriteEntityOptions<K extends ScopedEntityKey> {
 /** A repeat's first occurrence, and the dates of every occurrence it repeats to. */
 interface WriteRepeatOptions<K extends RepeatedTable> extends Omit<
   WriteEntityOptions<K>,
-  'id' | 'fields' | 'mode' | 'permissiveRepeatStart'
+  'id' | 'fields' | 'mode' | 'startUnchecked'
 > {
   /** The first occurrence as sent; every later one copies its fields. */
   first: Partial<AppData[K][number]> & { id: string }
@@ -100,9 +104,8 @@ export class EntityWriteService {
   /**
    * Validates and writes one row in the caller's transaction, then updates its unprojected company
    * state. Later compound entries validate against those changes. The caller owns rollback and
-   * atomic revision, audit and commitment recording. Only later occurrences of a repeated create
-   * may use `permissiveRepeatStart`; creates, duplicates and the first occurrence retain the
-   * working-day check.
+   * atomic revision, audit and commitment recording. An allocation's start is checked unless the
+   * caller sets `startUnchecked`.
    */
   async writeEntity<K extends ScopedEntityKey>({
     changes,
@@ -111,7 +114,7 @@ export class EntityWriteService {
     fields,
     accessGrant,
     mode,
-    permissiveRepeatStart,
+    startUnchecked,
     expectedUpdatedAt,
   }: WriteEntityOptions<K>) {
     const { trx, data, companyId } = changes
@@ -155,7 +158,7 @@ export class EntityWriteService {
     const clean = await this.prepareEntityWrite(table, candidate, existing, data, accessGrant, {
       companyWorkingDays,
     })
-    if (table === 'allocations' && !permissiveRepeatStart) {
+    if (table === 'allocations' && !startUnchecked) {
       assertAllocationStartsOnWorkingDay(
         asRecord(clean),
         existing && asRecord(existing),
@@ -196,7 +199,7 @@ export class EntityWriteService {
         id,
         fields: { ...first, id, startDate, endDate },
         mode: 'create',
-        permissiveRepeatStart: true,
+        startUnchecked: true,
       })
     }
     return ids

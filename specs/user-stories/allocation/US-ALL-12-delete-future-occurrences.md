@@ -17,7 +17,7 @@ As an Editor, I want to delete a repeating booking from a chosen occurrence onwa
 ## Acceptance criteria
 
 - **Delete repeated allocation?** offers **Delete this and future occurrences**, **Delete this occurrence** and **Cancel**. **Cancel** keeps the saved series and returns to the edit form. [Delete this occurrence](US-ALL-04-delete.md) removes one booking.
-- **Delete this and future occurrences** removes all active bookings in the same series whose start is on or after the selected booking’s start date, including occurrences that now use a different assignee. Earlier bookings and other series remain. The server checks the selected occurrence’s version and resolves the remaining dates from the current series. The confirmation closes while saving. A usable **Undo** recreates the deleted bookings as one history entry, with a separate create request for each booking. If a later recreation fails, earlier recreations can already be saved.
+- **Delete this and future occurrences** removes all active bookings in the same series whose start is on or after the selected booking’s start date, including occurrences that now use a different assignee. Earlier bookings and other series remain. The request names the version of every booking it should remove; the server resolves the series and refuses the whole deletion if any of them changed or one is not named. The confirmation closes while saving. A usable **Undo** puts all the deleted bookings back in one request, or none of them.
 - A known refusal leaves the affected bookings in the plan and the edit form reports the failure if still open. If the result is uncertain, check the current Schedule before retrying. The edit form closes when the selected booking disappears from the planning data.
 
 ## User flow
@@ -42,17 +42,17 @@ flowchart TD
   CHOOSE --> LOCAL["deleteSelectedAllocation closes confirmation and calls deleteAllocationSeriesFrom"]
   LOCAL -->|Missing row or read-only| STOP["No request"]
   LOCAL -->|Current row no longer belongs to a series| LOCALERROR["Report local error in edit form"]
-  LOCAL -->|Current editable series| SEND["Send allocation.delete with scope future, selected ID and openedUpdatedAt"]
+  LOCAL -->|Current editable series| SEND["Send allocation.delete with scope future, selected ID and expectedUpdatedAts for the tail"]
   SEND --> PENDING["applyPendingVisualOverlay marks locally matching bars"]
-  SEND --> SERVER["Planning transaction checks live access and anchor expectedUpdatedAt"]
+  SEND --> SERVER["Planning transaction checks live access and every row's timestamp"]
   SERVER --> RESOLVE["AllocationIntentService.delete uses resolveSeriesFrom on server data and hard-deletes the series tail"]
   RESOLVE -->|Committed receipt| RECONCILE["acceptReceipt reconciles removals. useAllocationDialogInputs closes if the selected row disappeared"]
   SERVER -->|Refused| ERROR["Report form error; a stale row refetches"]
   RESOLVE -->|Refused| ERROR
   SEND -->|Lost or invalid reply| UNKNOWN["Read canonical state without replay"]
-  RECONCILE -->|Undo selected in session| UNDO["stepScheduleHistory replays an allocation.create per deleted booking with its series ID"]
+  RECONCILE -->|Undo selected in session| UNDO["stepScheduleHistory sends one allocation.restoreGroup with every deleted booking and its series ID"]
 ```
 
 [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces receipt reconciliation, including a failed follow-up read. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) owns client-side schedule recovery and failure outcomes.
 
-**Code references:** [Delete confirmation](../../../apps/frontend/src/components/scheduler/RepeatedAllocationDeleteDialog.tsx#L16) · [Delete handler](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L262) · [Allocation store](../../../apps/frontend/src/store/planningActions.ts#L428) · [Pending deletion](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts#L109) · [Server series selection](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L21) · [Server deletion](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L162) · [Delete precondition](../../../apps/backend/app/services/planning/planning_writer_service.ts#L124) · [Schedule history](../../../apps/frontend/src/data/planning/scheduleHistory.ts)
+**Code references:** [Delete confirmation](../../../apps/frontend/src/components/scheduler/RepeatedAllocationDeleteDialog.tsx#L16) · [Delete handler](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L262) · [Allocation store](../../../apps/frontend/src/store/planningActions.ts#L430) · [Pending deletion](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts#L96) · [Server series selection](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L21) · [Server deletion](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L185) · [Delete precondition](../../../apps/backend/app/services/planning/planning_writer_service.ts#L125) · [Schedule history](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

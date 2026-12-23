@@ -69,7 +69,7 @@ of every implementation guarantee.
   does not create an over-capacity marker. Reduced hours on a retained working day can still do so.
   Reconcile that distinction with the standing rule.
 
-- **Planning conflicts can disappear.** The [planning cache](../../apps/frontend/src/data/planning/planningCache.ts#L508)
+- **Planning conflicts can disappear.** The [planning cache](../../apps/frontend/src/data/planning/planningCache.ts#L522)
   records a 409 refusal and starts a fresh read. The [notice rules](../../apps/frontend/src/data/planning/planningNotices.ts#L4)
   suppress a separate toast for 409. Successful reconciliation can therefore clear a known
   refusal without leaving visible feedback. [Browser data](../decisions.md#browser-data) calls
@@ -85,7 +85,7 @@ of every implementation guarantee.
   destination company ID, sign-ins and memberships. See [Import JSON](data/US-DAT-02-import-json.md).
 - **Clearing an allocation Note keeps the previous value.** The
   [form submit](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L96) omits an empty
-  Note and the [update builder](../../apps/frontend/src/data/planning/planningIntents.ts#L83)
+  Note and the [update builder](../../apps/frontend/src/data/planning/planningIntents.ts#L105)
   skips omitted properties. Replacing the text works. Decide whether clearing this optional
   field should remove the note. See [Edit an allocation](allocation/US-ALL-02-edit.md).
 
@@ -98,7 +98,7 @@ of every implementation guarantee.
   can send a reason for the retained company-transition path. The
   [controller](../../apps/backend/app/controllers/masquerade_controller.ts#L86) passes only the
   checked context to the package stop call. Decide if the product needs a separate audit reason.
-- **Planning deletion retention.** [The current writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L124)
+- **Planning deletion retention.** [The current writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L125)
   deletes bookings, time off, company closures, phases and disciplines in the transaction.
   [#2928](https://github.com/Kevinjohn/capacitylens/issues/2928) proposes retaining those rows
   with Lucid Soft Delete. Retention and cleanup remain open. No new recovery action is available.
@@ -133,7 +133,7 @@ of every implementation guarantee.
 ## Resolved catalogue gaps
 
 - **Opening timestamp on allocation edits.** [Save](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L175)
-  passes the opening timestamp when available. [updateAllocation](../../apps/frontend/src/store/planningActions.ts#L383)
+  passes the opening timestamp when available. [updateAllocation](../../apps/frontend/src/store/planningActions.ts#L385)
   uses it or the existing row timestamp. The [planning sender](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L150)
   forwards it to the cache. An earlier queued write can advance the timestamp for a later edit
   to the same row. See [Edit an allocation](allocation/US-ALL-02-edit.md).

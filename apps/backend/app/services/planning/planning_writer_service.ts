@@ -119,19 +119,22 @@ export class PlanningWriterService {
 
   /**
    * Hard-deletes the named rows in the caller's transaction after detaching any surviving children
-   * that reference deleted phases or disciplines.
+   * that reference deleted phases or disciplines. `expected` is the one row's `updatedAt`, or one for
+   * every row by id; a row that has moved on, or that the ids leave out, refuses the whole delete.
    */
   async deleteRows(
     changes: PlanningChangeSet,
     table: DeletableTable,
     ids: string[],
-    expectedUpdatedAt?: string
+    expected?: string | Readonly<Record<string, string>>
   ) {
     const { trx, data, companyId } = changes
     const rows = requireExistingRows(data, table, ids)
-    if (expectedUpdatedAt !== undefined && rows[0]?.updatedAt !== expectedUpdatedAt) {
-      throw new RecordChangedException()
-    }
+    const hasMovedOn =
+      typeof expected === 'string'
+        ? rows[0]?.updatedAt !== expected
+        : expected !== undefined && rows.some((row) => row.updatedAt !== expected[row.id])
+    if (hasMovedOn) throw new RecordChangedException()
     if (table === 'phases' || table === 'disciplines') {
       const childEntity = table === 'phases' ? 'activities' : 'resources'
       const column = table === 'phases' ? 'phase_id' : 'discipline_id'

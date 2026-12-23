@@ -103,12 +103,14 @@ function findTarget(
     case 'allocation.createGroup':
     case 'allocation.deleteGroup':
     case 'allocation.duplicate':
+    case 'allocation.restoreGroup':
     case 'catalogue.create':
     case 'closure.create':
     case 'resource.create':
     case 'timeOff.create':
     case 'timeOff.deleteGroup':
     case 'timeOff.repeat':
+    case 'timeOff.restoreGroup':
       return null
   }
 }
@@ -257,12 +259,20 @@ export class StubPlanningTransport implements PlanningTransport {
     return structuredClone(receipt)
   }
 
-  /** Like the server, refuses a write whose row has moved on since the timestamp it names. */
+  /** Like the server, refuses a write when a row it names has moved on since its timestamp. */
   #refuseStaleRow(companyId: string, { intent, expectedUpdatedAt }: PlanningExecution): void {
     const target = expectedUpdatedAt === undefined ? null : findTarget(intent, companyId)
-    if (!target) return
-    const row = this.#rows(target.entity).find((stored) => stored.id === target.id)
-    if (row && row.updatedAt !== expectedUpdatedAt) {
+    const named =
+      'expectedUpdatedAts' in intent && intent.expectedUpdatedAts
+        ? Object.entries(intent.expectedUpdatedAts)
+        : []
+    const entity = intent.operation.startsWith('timeOff.') ? 'timeOff' : 'allocations'
+    const isStale = (table: AppDataKey, id: string, updatedAt: unknown) =>
+      this.#rows(table).some((row) => row.id === id && row.updatedAt !== updatedAt)
+    if (
+      (target && isStale(target.entity, target.id, expectedUpdatedAt)) ||
+      named.some(([id, updatedAt]) => isStale(entity, id, updatedAt))
+    ) {
       throw new PlanningCacheError(
         'The record changed since it was opened.',
         'E_STALE_REVISION',
@@ -356,6 +366,18 @@ export class StubPlanningTransport implements PlanningTransport {
       case 'allocation.create':
         create('allocations', String(intent.allocation.id), intent.allocation)
         break
+      case 'allocation.restoreGroup':
+        for (const row of intent.allocations) create('allocations', String(row.id), row)
+        break
+      case 'allocation.deleteGroup':
+        for (const id of intent.ids) remove('allocations', id)
+        break
+      case 'timeOff.restoreGroup':
+        for (const row of intent.timeOff) create('timeOff', String(row.id), row)
+        break
+      case 'timeOff.deleteGroup':
+        for (const id of intent.ids) remove('timeOff', id)
+        break
       case 'allocation.update':
         update('allocations', intent.id, intent.changes)
         break
@@ -442,9 +464,7 @@ export class StubPlanningTransport implements PlanningTransport {
         update('companies', companyId, intent.changes)
         break
       case 'allocation.createGroup':
-      case 'allocation.deleteGroup':
       case 'allocation.duplicate':
-      case 'timeOff.deleteGroup':
       case 'timeOff.repeat':
         throw new Error(`stub: queue a response for ${intent.operation}`)
     }
