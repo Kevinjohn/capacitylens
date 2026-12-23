@@ -85,8 +85,8 @@ cleanly when the time comes.
 
 ## Try it in two minutes
 
-With Node 24, Git and [pnpm](https://pnpm.io/installation) installed, run the full app locally
-with disposable demo data that resets on restart.
+With Node 24 (24.11.1 or later), Git and [pnpm](https://pnpm.io/installation) installed, run the full
+app locally with disposable demo data that resets on restart.
 
 ```bash
 git clone https://github.com/Kevinjohn/capacitylens.git

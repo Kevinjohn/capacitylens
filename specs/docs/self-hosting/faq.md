@@ -15,7 +15,7 @@ publish both images can also use [Docker Compose](/self-hosting/install-with-doc
 
 ### Which Node version should I use?
 
-Use Node 24, any release from 24.0.0. The service needs this runtime on the host.
+Use Node 24, from 24.11.1. The service needs this runtime on the host.
 
 ### Is the local demo an installation route?
 

@@ -9,8 +9,8 @@ Run a fictional agency's schedule on your own machine. The command starts the fu
 app with disposable SQLite storage. Schedule changes survive refresh and reset when you restart
 the command. Display preferences may stay in your browser. To keep real data, [install CapacityLens](/self-hosting/install) instead.
 
-Install Git, [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io/installation) before
-continuing. Check your Node version with `node --version`. Later major versions start, but remain an
+Install Git, [Node.js](https://nodejs.org) 24 (24.11.1 or later) and [pnpm](https://pnpm.io/installation) before
+continuing. Check your Node version with `node --version`. Later major versions remain an
 experimental, best-effort option, as described in
 [CONTRIBUTING](https://github.com/Kevinjohn/capacitylens/blob/main/.github/CONTRIBUTING.md).
 [Node 25 and later do not bundle Corepack](https://nodejs.org/download/release/v25.8.0/docs/api/corepack.html),

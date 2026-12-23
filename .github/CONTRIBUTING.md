@@ -255,10 +255,13 @@ source before publishing.
 
 ## Runtime and dependency upgrades
 
-The supported and recommended server runtime is Node 24, from 24.0.0. The package engine declaration
-and backend startup guard also accept later major versions, but that path remains experimental and
-best-effort: [`.nvmrc`](../.nvmrc) selects Node 24 for development and standard CI setup. Keep the
-documented production host boundary in the
+The supported and recommended server runtime is Node 24, from 24.11.1. The oldest release that works
+depends on the task: an already built server starts on 24.0.0, `pnpm run build` needs 24.1.0, and
+`pnpm run dev:demo` needs 24.11.1, because earlier module loaders fail. The guides give 24.11.1 for
+all three. The package engine declaration and backend startup guard accept 24.0.0 and later,
+including later major versions, which remain experimental and best-effort:
+[`.nvmrc`](../.nvmrc) selects Node 24 for development and standard CI setup. Keep the documented
+production host boundary in the
 [self-hosting installation guide](../specs/docs/self-hosting/install.md): Linux. The runtime floor is
 declared in [package.json](../package.json) and enforced before the backend starts in
 [node_version.ts](../apps/backend/bin/node_version.ts).
