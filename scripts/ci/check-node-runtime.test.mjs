@@ -18,6 +18,27 @@ test('runtime boundaries reject unsupported versions before application startup'
   }
 })
 
+test('a source install refuses a Node release that cannot start the demo', () => {
+  // pnpm checks the engine range against this setting, so no old Node is needed.
+  const result = spawnSync(
+    'pnpm',
+    [
+      'install',
+      '--frozen-lockfile',
+      '--lockfile-only',
+      '--offline',
+      '--config.node-version=24.11.0',
+    ],
+    {
+      cwd: fileURLToPath(new URL('../../', import.meta.url)),
+      encoding: 'utf8',
+      timeout: 60_000,
+    }
+  )
+  assert.equal(result.status, 1, result.stdout + result.stderr)
+  assert.match(result.stdout + result.stderr, /Expected version: >=24\.11\.1/)
+})
+
 // A preload reports an unsupported Node to the entry point under test, so the refusal runs on a supported runtime.
 const reportUnsupportedNode = `data:text/javascript,${encodeURIComponent(
   "Object.defineProperty(process, 'versions', { value: { ...process.versions, node: '23.9.0' } });"
