@@ -5,6 +5,7 @@ import {
   bootstrapOrg,
   createTestMember,
   createTestPerson,
+  sendPlanningIntent,
   signUpUser,
 } from './authTestKit'
 import {
@@ -327,4 +328,58 @@ test.describe('Time off role permissions', () => {
       ).toBe(true)
     })
   }
+
+  test("an Editor is told before a delete that Undo cannot bring back a note they can't see", async ({
+    page,
+    request,
+  }) => {
+    const suffix = `${Date.now()}-delete`
+    const owner = await signUpUser(`time-off-owner-${suffix}@capacitylens.dev`)
+    const editor = await signUpUser(`time-off-editor-${suffix}@capacitylens.dev`)
+    const companyId = await bootstrapOrg(request, owner.cookie, `Wayne Time Off ${suffix}`)
+    const resourceId = crypto.randomUUID()
+    await createTestPerson(request, owner.cookie, companyId, {
+      id: resourceId,
+      name: 'Barbara Gordon',
+      jobTitle: 'Designer',
+    })
+    await sendPlanningIntent(request, owner.cookie, companyId, {
+      operation: 'timeOff.create',
+      timeOff: {
+        id: crypto.randomUUID(),
+        resourceId,
+        startDate: '2026-11-02',
+        endDate: '2026-11-03',
+        type: 'holiday',
+        note: 'Surgery',
+      },
+    })
+    createTestMember(companyId, editor.email, 'editor')
+
+    await freezeBrowserDate(page)
+    await page.goto('/')
+    await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+    await page.getByLabel('Email').fill(editor.email)
+    await page.getByLabel('Password').fill(AUTH_PASSWORD)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await waitForAppLanding(page, page.getByRole('heading', { name: 'Schedule' }))
+    await page.getByRole('link', { name: 'Time off' }).click()
+    const row = page
+      .getByTestId('timeoff-group')
+      .filter({ hasText: 'Barbara Gordon' })
+      .getByTestId('timeoff-row')
+    await row.getByRole('button', { name: 'Delete' }).click()
+
+    const dialog = page.getByRole('alertdialog', { name: 'Delete time off?' })
+    await expect(dialog).toContainText(
+      "If it has a note you can't see, Undo won't bring that note back."
+    )
+    await expect(page.getByText('Surgery')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Delete' }).click()
+    await expect(row).toHaveCount(0)
+
+    // The entry itself comes back.
+    await page.keyboard.press('Meta+z')
+    await expect(row).toBeVisible()
+  })
 })

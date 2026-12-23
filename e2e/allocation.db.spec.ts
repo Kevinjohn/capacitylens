@@ -241,7 +241,7 @@ test.describe('Allocation editor', () => {
       await expect(secondWeekly).toHaveCount(0)
 
       const tailRestoreCommitted = page.waitForResponse((response) =>
-        isPlanningMutation(response.request(), 'allocation.create')
+        isPlanningMutation(response.request(), 'allocation.restoreGroup')
       )
       await page.keyboard.press('ControlOrMeta+z')
       const tailRestoreResponse = await tailRestoreCommitted

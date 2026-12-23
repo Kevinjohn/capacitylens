@@ -6,10 +6,12 @@ import {
   dateRange,
   entityField,
   entityId,
+  expectedUpdatedAts,
   hasOperation,
   repeatRange,
   requireChanges,
   uniqueArrayIds,
+  uniqueRowIds,
   uuid,
 } from '#validators/planning/fields'
 
@@ -100,6 +102,7 @@ export const allocationIntent = vine
         id: entityId(),
         // `future` deletes this occurrence and every later one in its repeat series.
         scope: vine.literal('future').optional(),
+        expectedUpdatedAts: expectedUpdatedAts(),
       })
     ),
     vine.union.if(
@@ -112,8 +115,21 @@ export const allocationIntent = vine
             .array(entityId())
             .minLength(1)
             .maxLength(ALLOCATION_REPEAT_RULES.maxOccurrences),
+          expectedUpdatedAts: expectedUpdatedAts(),
         })
         .use(uniqueArrayIds('ids'))
+    ),
+    vine.union.if(
+      (value) => hasOperation(value, 'allocation.restoreGroup'),
+      // Undo and Redo put back what a delete removed: one booking, or occurrences of one series.
+      vine.object({
+        operation: vine.literal('allocation.restoreGroup'),
+        allocations: vine
+          .array(allocationCreate)
+          .minLength(1)
+          .maxLength(ALLOCATION_REPEAT_RULES.maxOccurrences)
+          .use(uniqueRowIds()),
+      })
     ),
     vine.union.if(
       (value) => hasOperation(value, 'allocation.createGroup'),

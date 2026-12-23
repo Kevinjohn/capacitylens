@@ -1,4 +1,5 @@
 import type { PlanningIntent } from '@/api/planningContracts'
+import { listDeletedAllocations } from '@/data/planning/planningIntents'
 import type { PlanningPhase } from '@/data/planning/planningCacheTypes'
 import type { Allocation, ID } from '@capacitylens/shared/types/entities'
 
@@ -20,19 +21,6 @@ function markPendingWhere(
 ): ScheduledAllocation[] {
   return allocations.map((allocation) =>
     isAffected(allocation) ? markPending(allocation) : allocation
-  )
-}
-
-/** The rows `allocation.delete` removes: the named one, and with `future` scope every later
- * occurrence of its series, as the server resolves them. */
-function listDeletedIds(allocations: readonly Allocation[], id: ID, future: boolean): Set<ID> {
-  const target = allocations.find((allocation) => allocation.id === id)
-  if (!target) return new Set()
-  if (!future || target.seriesId === null) return new Set([id])
-  return new Set(
-    allocations
-      .filter((row) => row.seriesId === target.seriesId && row.startDate >= target.startDate)
-      .map((row) => row.id)
   )
 }
 
@@ -74,10 +62,9 @@ function buildReassigned(
 
 function buildCreated(
   allocations: Allocation[],
-  intent: IntentFor<'allocation.create'>,
+  created: IntentFor<'allocation.create'>['allocation'],
   companyId: ID
 ): ScheduledAllocation[] {
-  const created = intent.allocation
   if (allocations.some((row) => row.id === created.id)) {
     return markPendingWhere(allocations, (row) => row.id === created.id)
   }
@@ -110,7 +97,9 @@ function buildDeleted(
   allocations: Allocation[],
   intent: IntentFor<'allocation.delete'>
 ): ScheduledAllocation[] {
-  const deleted = listDeletedIds(allocations, intent.id, intent.scope === 'future')
+  const deleted = new Set(
+    listDeletedAllocations(allocations, intent.id, intent.scope === 'future').map((row) => row.id)
+  )
   return deleted.size === 0
     ? allocations
     : markPendingWhere(allocations, (row) => deleted.has(row.id))
@@ -124,7 +113,15 @@ function applyIntentOverlay(
   // Every other operation leaves the allocation bars as confirmed.
   if (intent.operation === 'allocation.update') return buildUpdated(allocations, intent)
   if (intent.operation === 'allocation.reassign') return buildReassigned(allocations, intent)
-  if (intent.operation === 'allocation.create') return buildCreated(allocations, intent, companyId)
+  if (intent.operation === 'allocation.create') {
+    return buildCreated(allocations, intent.allocation, companyId)
+  }
+  if (intent.operation === 'allocation.restoreGroup') {
+    return intent.allocations.reduce<ScheduledAllocation[]>(
+      (drawn, restored) => buildCreated(drawn, restored, companyId),
+      allocations
+    )
+  }
   if (intent.operation === 'allocation.delete') return buildDeleted(allocations, intent)
   return allocations
 }
@@ -136,7 +133,7 @@ function applyIntentOverlay(
  * capacity, utilisation and conflicts stay computed from the confirmed rows.
  *
  * Returns `allocations` itself, unchanged, unless the phase is `writing` an allocation create,
- * update, reassignment or delete. Every bar a pending write changes carries `isPending: true`.
+ * restore, update, reassignment or delete. Every bar a pending write changes carries `isPending: true`.
  */
 export function applyPendingVisualOverlay(
   allocations: Allocation[],

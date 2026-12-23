@@ -61,7 +61,7 @@ If the booking has changed or disappeared since you opened the form, reopen it a
 latest schedule before applying your changes. A change to another booking does not by itself
 block the save.
 
-Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. The browser keeps up to 10 recent schedule and time-off changes for the current session; switching companies or reloading the page clears the undo stack, as does a teammate’s change or archiving a person, project or activity. Press **Ctrl+Shift+Z** (**⌘⇧Z** on macOS) or select **Redo** to re-apply an undone change. A message confirms each Undo or Redo.
+Select **Undo** in the toolbar, or press **Ctrl+Z** (**⌘Z** on macOS), if you change or remove the wrong booking. The browser keeps up to 10 recent schedule and time-off changes for the current session; switching companies or reloading the page clears the undo stack, as does a teammate’s change or archiving a person, project or activity. Press **Ctrl+Shift+Z** (**⌘⇧Z** on macOS) or select **Redo** to re-apply an undone change. Each step happens completely or not at all: if a teammate has changed any booking it touches, nothing changes. A message confirms each Undo or Redo.
 
 ### If a project is archived
 
@@ -147,7 +147,7 @@ Leave **Ignore working days** cleared to book only the days in both the
 [company-wide working days](/using/settings#company-wide-working-days) and the person's own
 pattern. Select it to use every calendar day in the span, including non-working weekdays.
 
-A new booking, including a duplicate, must start on a working day. Reassignments also check the new assignee’s working week unless **Ignore working days** is on. New work and reassignments for tracked resources must start clear of personal time off and company closures. Same-row edits and later occurrences in a repeat series skip those start checks.
+A new booking, including a duplicate, must start on a working day. Reassignments also check the new assignee’s working week unless **Ignore working days** is on. New work and reassignments for tracked resources must start clear of personal time off and company closures. Same-row edits and later occurrences in a repeat series skip those start checks, and so does **Undo**: it returns a booking to where it was.
 
 When placing or moving work, each scheduled day must fall within the person's [availability dates](/using/resources#set-availability-dates), including when **Ignore working days** is on. Existing work stays visible if those bounds later change, and you can still edit details that leave the placement unchanged.
 

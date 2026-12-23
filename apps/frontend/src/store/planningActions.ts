@@ -36,6 +36,8 @@ import {
   buildSettingsUpdate,
   buildTimeOffCreate,
   buildTimeOffUpdate,
+  listDeletedAllocations,
+  listUpdatedAts,
 } from '@/data/planning/planningIntents'
 import type { PlanningIntentRequest } from '@/data/planning/planningIntents'
 import type {
@@ -430,9 +432,17 @@ export function createPlanningActions(
       const target = owned('allocations', id)
       if (!target) return
       if (!target.seriesId) throw new Error('This allocation is not part of a repeat series.')
+      const deleted = listDeletedAllocations(get().data.allocations, id, true)
       await send({
-        intent: { operation: 'allocation.delete', id, scope: 'future' },
-        expectedUpdatedAt: expectedUpdatedAt ?? target.updatedAt,
+        intent: {
+          operation: 'allocation.delete',
+          id,
+          scope: 'future',
+          expectedUpdatedAts: {
+            ...listUpdatedAts(deleted),
+            [id]: expectedUpdatedAt ?? target.updatedAt,
+          },
+        },
       })
     },
 

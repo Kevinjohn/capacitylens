@@ -33,6 +33,17 @@ export class TimeOffIntentService {
     return {}
   }
 
+  /** Puts deleted entries back under their own ids. */
+  async restore(
+    intent: IntentOf<'timeOff.restoreGroup'>,
+    options: PlanningIntentOptions
+  ): Promise<PlanningIntentOutcome> {
+    for (const timeOff of intent.timeOff) {
+      await this.create({ operation: 'timeOff.create', timeOff }, options)
+    }
+    return {}
+  }
+
   async update(
     intent: IntentOf<'timeOff.update'>,
     options: PlanningIntentOptions
@@ -67,8 +78,11 @@ export class TimeOffIntentService {
     intent: IntentOf<'timeOff.delete' | 'timeOff.deleteGroup'>,
     { changes, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
-    const ids = intent.operation === 'timeOff.delete' ? [intent.id] : intent.ids
-    await this.#writer.deleteRows(changes, 'timeOff', ids, expectedUpdatedAt)
+    const [ids, expected] =
+      intent.operation === 'timeOff.delete'
+        ? [[intent.id], expectedUpdatedAt]
+        : [intent.ids, intent.expectedUpdatedAts ?? expectedUpdatedAt]
+    await this.#writer.deleteRows(changes, 'timeOff', ids, expected)
     return {}
   }
 }

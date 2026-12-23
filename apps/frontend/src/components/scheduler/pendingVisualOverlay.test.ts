@@ -75,6 +75,27 @@ describe('applyPendingVisualOverlay', () => {
     }
   })
 
+  it('draws every restored bar where it stood while Undo is saving', () => {
+    const restored = ['2026-07-04', '2026-08-04'].map((startDate, index) => ({
+      id: `00000000-0000-4000-8000-00000000000${index}`,
+      resourceId: diana.resourceId,
+      activityId: diana.activityId,
+      startDate,
+      endDate: startDate,
+      hoursPerDay: 8,
+      status: 'confirmed' as const,
+    }))
+    const drawn = applyPendingVisualOverlay(
+      confirmed,
+      writing({ operation: 'allocation.restoreGroup', allocations: restored }),
+      COMPANY
+    )
+    expect(drawn.slice(0, confirmed.length)).toEqual(confirmed)
+    expect(drawn.slice(confirmed.length)).toMatchObject(
+      restored.map((row) => ({ ...row, isPending: true }))
+    )
+  })
+
   it('moves an updated bar to the dates, resource and hours it sends and marks it pending', () => {
     const drawn = applyPendingVisualOverlay(
       confirmed,

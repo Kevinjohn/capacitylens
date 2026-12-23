@@ -76,7 +76,7 @@ days. Overlapping time off is allowed; nothing is merged or skipped.
 Saving creates every entry together. After that, every entry is independent: it has its own row,
 **Edit** and **Delete** on the Time off page, and changing one leaves the others alone. Repeat
 controls appear only when adding.
-Deleting an entry removes just that entry. **Undo** (**Ctrl+Z** / **⌘Z**) restores recent personal time-off changes within the current browser session (up to 10 recent schedule actions); **Redo** removes it again.
+Deleting an entry removes just that entry. **Undo** (**Ctrl+Z** / **⌘Z**) restores recent personal time-off changes within the current browser session (up to 10 recent schedule actions); **Redo** removes it again. If you can’t see time-off notes, Undo can’t bring back a note the entry had; the delete prompt says so.
 
 ![Seven weekly three-day entries listed separately for Diana Prince, each with its own Edit and Delete buttons](../screenshots/flows/timeoff_independent_entries.jpg)
 

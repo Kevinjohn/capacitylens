@@ -71,7 +71,7 @@ test.group('allocation start availability', (group) => {
     assert.isString(validationSentence(refused))
   })
 
-  test('a reassignment cannot land a start on time off, even with the working-day override, while a same-person edit stays permissive', async ({
+  test('a drag to someone else cannot land a start on their time off, even with the working-day override, while a same-person edit stays permissive', async ({
     client,
     assert,
     cleanup,
@@ -122,13 +122,6 @@ test.group('allocation start availability', (group) => {
     })
     sameResource.assertStatus(200)
 
-    const reassigned = await mutate(client, cookie, 4, {
-      operation: 'allocation.update',
-      id: allocation.id,
-      changes: { resourceId: other.id },
-    })
-    reassigned.assertStatus(422)
-    assert.isString(validationSentence(reassigned))
     const dragged = await mutate(client, cookie, 4, {
       operation: 'allocation.reassign',
       id: allocation.id,

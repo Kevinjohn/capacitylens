@@ -273,8 +273,34 @@ describe('repeat-series allocation mutations', () => {
       operation: 'allocation.delete',
       id: selected.id,
       scope: 'future',
+      expectedUpdatedAts: { [selected.id]: selected.updatedAt, [later.id]: later.updatedAt },
     })
     expect(state().data.allocations.map(({ id }) => id)).toEqual([earlier.id, unrelated.id])
+  })
+
+  it('names the new timestamp of an occurrence whose edit was still saving', async () => {
+    const { draft } = await allocationSetup()
+    queueAllocationGroupResponse(threeWeeklyDates, 'server-series')
+    const [first, , later] = requireCreated(
+      await state().addRepeatedAllocation(draft(), weekly('2026-06-15'))
+    )
+    if (!first || !later) throw new Error('Expected three repeated allocations')
+
+    const savedAt = '2026-06-03T12:00:00.000Z'
+    queuePlanningPatch(() => ({
+      upserts: [{ entity: 'allocations', row: { ...later, note: 'Kick-off', updatedAt: savedAt } }],
+      removed: [],
+    }))
+    queueAllocationDeleteGroupResponse(state().data.allocations.map(({ id }) => id))
+    await Promise.all([
+      state().updateAllocation(later.id, { note: 'Kick-off' }),
+      state().deleteAllocationSeriesFrom(first.id),
+    ])
+
+    expect(getStubPlanningTransport().calls.at(-1)).toMatchObject({
+      operation: 'allocation.delete',
+      expectedUpdatedAts: { [first.id]: first.updatedAt, [later.id]: savedAt },
+    })
   })
 
   it('keeps series membership system-owned while editing linked and one-off allocations', async () => {

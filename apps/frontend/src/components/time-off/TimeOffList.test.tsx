@@ -4,14 +4,19 @@ import userEvent from '@testing-library/user-event'
 import { TimeOffList } from './TimeOffList'
 import { useStore } from '@/store/useStore'
 import { WORKDAYS, resetStoreWithCompany, setPlaceholdersEnabled } from '@/test/fixtures'
-import { OwnerPermissions } from '@/test/ownerPermissions'
+import { PermissionContext } from '@/auth/permissionContext'
+import { permissionValue } from '@/test/permissionGrants'
+import type { Role } from '@capacitylens/shared/account/types'
 import { MemoryRouter } from 'react-router'
+import { requireCreated } from '@/test/requireCreated'
 
-const render = (ui: Parameters<typeof renderTestingLibrary>[0]) =>
+const render = (ui: Parameters<typeof renderTestingLibrary>[0], role: Role = 'owner') =>
   renderTestingLibrary(ui, {
     wrapper: ({ children }) => (
       <MemoryRouter>
-        <OwnerPermissions>{children}</OwnerPermissions>
+        <PermissionContext.Provider value={permissionValue(role)}>
+          {children}
+        </PermissionContext.Provider>
       </MemoryRouter>
     ),
   })
@@ -77,3 +82,34 @@ it('creates and displays a time-off entry under its resource', async () => {
   expect(screen.getByRole('heading', { name: 'Alice' })).toBeInTheDocument()
   expect(screen.getByTestId('timeoff-row')).toBeInTheDocument()
 })
+
+it.each([
+  { role: 'owner', hasNote: true, warns: false },
+  { role: 'editor', hasNote: true, warns: true },
+  // The same words without a note: the dialog must not reveal that one exists.
+  { role: 'editor', hasNote: false, warns: true },
+] as const)(
+  'before a delete, tells the $role what Undo cannot bring back (note stored: $hasNote)',
+  async ({ role, hasNote, warns }) => {
+    const user = userEvent.setup()
+    const alice = requireCreated(await useStore.getState().addResource(resourceDraft))
+    await useStore.getState().addTimeOff({
+      resourceId: alice.id,
+      startDate: '2026-07-01',
+      endDate: '2026-07-05',
+      type: 'holiday',
+      ...(hasNote ? { note: 'Surgery' } : {}),
+    })
+    render(<TimeOffList />, role)
+
+    await user.click(
+      within(screen.getByTestId('timeoff-row')).getByRole('button', { name: /^Delete/ })
+    )
+
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(
+      warns
+        ? "Remove this time-off entry? If it has a note you can't see, Undo won't bring that note back."
+        : 'Remove this time-off entry?'
+    )
+  }
+)

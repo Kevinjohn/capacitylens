@@ -210,6 +210,20 @@ export function createPlanningCache(options: PlanningCacheOptions) {
       if (!priorUpdatedAt || !nextUpdatedAt || priorUpdatedAt === nextUpdatedAt) continue
       for (const entry of writeQueue) {
         const exec = entry.owner.pending.execution
+        const named =
+          'expectedUpdatedAts' in exec.intent ? exec.intent.expectedUpdatedAts : undefined
+        if (named?.[upsert.row.id] === priorUpdatedAt) {
+          entry.owner.pending = {
+            ...entry.owner.pending,
+            execution: cloneImmutable({
+              ...exec,
+              intent: {
+                ...exec.intent,
+                expectedUpdatedAts: { ...named, [upsert.row.id]: nextUpdatedAt },
+              },
+            }),
+          }
+        }
         if (
           exec.expectedUpdatedAt === priorUpdatedAt &&
           extractIntentTargetId(exec.intent) === upsert.row.id

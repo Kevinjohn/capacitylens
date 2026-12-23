@@ -11,7 +11,7 @@ import {
   loginAsMember,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutationInput, replyBody } from '#tests/helpers/planning/mutations'
+import { mutate, mutationInput, replyBody } from '#tests/helpers/planning/mutations'
 import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('reassignment working-day override', (group) => {
@@ -39,7 +39,15 @@ test.group('reassignment working-day override', (group) => {
           mutationInput(revision, { operation: 'allocation.update', id: allocation.id, changes })
         )
         .send()
-    const refused = await patch(0, { resourceId: 'r-alex' })
+    const dragTo = (revision: number, resourceId: string) =>
+      mutate(client, cookie, revision, {
+        operation: 'allocation.reassign',
+        id: allocation.id,
+        resourceId,
+        startDate: '2026-06-05',
+        endDate: '2026-06-05',
+      })
+    const refused = await dragTo(0, 'r-alex')
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
     let state = await readState(companyId, true)
@@ -47,7 +55,7 @@ test.group('reassignment working-day override', (group) => {
 
     const override = await patch(0, { ignoreWorkingDays: true })
     override.assertStatus(200)
-    const reassigned = await patch(1, { resourceId: 'r-alex' })
+    const reassigned = await dragTo(1, 'r-alex')
     reassigned.assertStatus(200)
     assert.equal(replyBody(reassigned).revision, 2)
     state = await readState(companyId, true)

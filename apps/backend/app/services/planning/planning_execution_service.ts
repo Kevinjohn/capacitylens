@@ -87,6 +87,7 @@ export class PlanningExecutionService {
     this.#handlers = {
       'allocation.create': (intent, options) => allocations.create(intent, options),
       'allocation.createGroup': (intent, options) => allocations.createGroup(intent, options),
+      'allocation.restoreGroup': (intent, options) => allocations.restore(intent, options),
       'allocation.update': (intent, options) => allocations.update(intent, options),
       'allocation.reassign': (intent, options) => allocations.reassign(intent, options),
       'allocation.duplicate': (intent, options) => allocations.duplicate(intent, options),
@@ -102,6 +103,7 @@ export class PlanningExecutionService {
       'resource.archive': (intent, options) => resources.transition(intent, options),
       'resource.restore': (intent, options) => resources.transition(intent, options),
       'timeOff.create': (intent, options) => timeOff.create(intent, options),
+      'timeOff.restoreGroup': (intent, options) => timeOff.restore(intent, options),
       'timeOff.update': (intent, options) => timeOff.update(intent, options),
       'timeOff.repeat': (intent, options) => timeOff.repeat(intent, options),
       'timeOff.delete': (intent, options) => timeOff.delete(intent, options),

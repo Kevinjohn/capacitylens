@@ -29,6 +29,13 @@ test.group('typed bulk writer company isolation', (group) => {
       }),
     },
     {
+      name: 'allocation restore-group',
+      intent: (data: AppData) => ({
+        operation: 'allocation.restoreGroup',
+        allocations: [newAllocation(data)],
+      }),
+    },
+    {
       name: 'allocation delete-group',
       intent: (data: AppData) => ({
         operation: 'allocation.deleteGroup',

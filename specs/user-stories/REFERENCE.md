@@ -235,7 +235,7 @@ first company assigns Owner after the admission and installation checks.
    The browser calculates capacity from confirmed data and the company date.
 2. [Planning actions](../../apps/frontend/src/store/planningActions.ts) can stop before sending a
    no-op or blocked action. [The session sender](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L150)
-   refuses suspended writes. [The cache](../../apps/frontend/src/data/planning/planningCache.ts#L684)
+   refuses suspended writes. [The cache](../../apps/frontend/src/data/planning/planningCache.ts#L698)
    checks context and readiness, gives each intent a mutation UUID and queues additional eligible
    writes in order. It updates the observed revision before dispatch and chains the returned row
    timestamp into matching queued edits. The [pending overlay](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
@@ -249,12 +249,12 @@ first company assigns Owner after the admission and installation checks.
    records the mutation ID, projects the changes and writes the audit entry in the transaction.
    The receipt includes the mutation ID, revision and projected changes, plus any archive impact or
    save advisory. A failed transaction leaves no partial change.
-4. [acceptReceipt](../../apps/frontend/src/data/planning/planningCache.ts#L481) checks ownership and
+4. [acceptReceipt](../../apps/frontend/src/data/planning/planningCache.ts#L495) checks ownership and
    the acknowledgement. A contiguous receipt without a company update applies directly while the
    company date is current. Otherwise the cache refreshes, applying the changes first only on a
    matching revision. A failed follow-up read does not reverse the commit. The user must reconcile
    before making further changes. Eligible receipts can update the browser’s schedule history.
-5. [Failure handling](../../apps/frontend/src/data/planning/planningCache.ts#L584) drops scope on 401.
+5. [Failure handling](../../apps/frontend/src/data/planning/planningCache.ts#L598) drops scope on 401.
    An ordinary 403 keeps the rows and reports the refusal. Stale edits reject queued writes and
    refresh. An ordinary 409 follows this path except for a changed View as member context. A reused
    mutation ID, invalid acknowledgement, timeout, lost response or server failure can leave the
@@ -264,7 +264,7 @@ first company assigns Owner after the admission and installation checks.
 [Revision events](../../apps/frontend/src/data/planning/planningEvents.ts) carry revision numbers,
 not records. When the current company is behind, a ready cache makes a fresh, quiet read. A busy
 cache waits for readiness. There is no stream during View as member or without EventSource.
-[Session revalidation](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L262) can still
+[Session revalidation](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L233) can still
 trigger a quiet revision check, throttled to one every 30 seconds. Panning uses the local rows.
 See [browser ownership](../docs/reference/architecture.md#browser-ownership) and
 [planning notices](../../apps/frontend/src/data/planning/planningNotices.ts).
@@ -276,9 +276,12 @@ The [toolbar buttons](toolbar/US-TBR-06-undo-redo-buttons.md) and
 schedule undo stack (`MAX_SCHEDULE_HISTORY = 10`) in
 [`scheduleHistory.ts`](../../apps/frontend/src/data/planning/scheduleHistory.ts). It covers reversible
 allocation and time-off changes and sends ordinary typed `POST /planning/mutations` intents to step
-back or forward. Updates and single deletes name the row's current timestamp, so several steps can
-follow one another on one row, and the server refuses a step when a teammate has changed that row
-since the page read it. Reloading the
+back or forward. Each step is one intent, which the server commits or refuses as a whole. Putting
+deleted rows back uses `allocation.restoreGroup` or `timeOff.restoreGroup`, which keep each row's ID
+and skip the start-day check for new bookings. Updates and deletes name the current timestamp of
+every row they change, so several steps can follow one another on one row, and the server refuses a
+step when a teammate has changed any of its rows since the page read them. A step holds only what the
+page could see: a time-off note hidden from an Editor is not restored. Reloading the
 page, switching companies, signing out, or observing a remote revision advance clears the session
 stack. So does a change outside the schedule that alters or hides bookings or time off, or archives a
 person, project or activity. Non-schedule catalogue, resource, discipline, phase and
