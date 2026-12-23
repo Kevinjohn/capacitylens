@@ -82,7 +82,10 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:8081/ >/dev/null
       - name: Show failure diagnostics
         if: failure()
-        run: docker compose --profile caddy logs --no-color
+        run: |
+          # Names whatever holds the Caddy ports when the HTTPS profile cannot bind them.
+          sudo ss -ltnup '( sport = :80 or sport = :443 )' || true
+          docker compose --profile caddy logs --no-color
       - name: Remove disposable containers and volumes
         if: always()
         run: docker compose --profile caddy down --volumes --remove-orphans
@@ -201,7 +204,10 @@ jobs:
           node scripts/release/docker/smoke-docker-compose.mjs
       - name: Show failure diagnostics
         if: failure()
-        run: docker compose --profile caddy logs --no-color
+        run: |
+          # Names whatever holds the Caddy ports when the HTTPS profile cannot bind them.
+          sudo ss -ltnup '( sport = :80 or sport = :443 )' || true
+          docker compose --profile caddy logs --no-color
       - name: Remove disposable containers and volumes
         if: always()
         run: docker compose --profile caddy down --volumes --remove-orphans
