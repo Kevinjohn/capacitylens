@@ -178,17 +178,45 @@ describe('schedule history and changes made elsewhere', () => {
     expect(state().scheduleHistory).toEqual(NO_HISTORY)
   })
 
-  it('clears when the booked person is archived, and survives an unrelated rename', async () => {
-    const { id, resource, activity } = await createBooking()
+  it('survives a rename that leaves the bookings alone', async () => {
+    const { id, activity } = await createBooking()
     await moveTo(id, '2026-06-02')
+
     await state().updateActivity(activity.id, { name: 'Research' })
+
     expect(state().scheduleHistory).toEqual({ canUndo: true, canRedo: false })
-
-    queuePlanningPatch(() => ({ upserts: [], removed: [{ entity: 'resources', id: resource.id }] }))
-    await state().sendPlanningIntent({
-      intent: { operation: 'resource.archive', id: resource.id },
-    })
-
-    expect(state().scheduleHistory).toEqual(NO_HISTORY)
   })
+
+  // The archived row holds no booking here: the last one may have been moved off it, and Undo would
+  // move it back.
+  it.each(['resources', 'activities', 'projects'] as const)(
+    'clears when one of the %s is archived',
+    async (entity) => {
+      const { id } = await createBooking()
+      const client = requireCreated(await state().addClient({ name: 'Acme', color: '#3b82f6' }))
+      const createSpare = {
+        resources: async () =>
+          requireCreated(await state().addResource(makeResourceDraft({ name: 'Spare' }))),
+        activities: async () =>
+          requireCreated(await state().addActivity({ name: 'Spare', kind: 'internal' })),
+        projects: async () =>
+          requireCreated(
+            await state().addProject({ name: 'Spare', clientId: client.id, color: '#3b82f6' })
+          ),
+      }
+      const archived = await createSpare[entity]()
+      await moveTo(id, '2026-06-02')
+      expect(state().scheduleHistory.canUndo).toBe(true)
+
+      queuePlanningPatch(() => ({ upserts: [], removed: [{ entity, id: archived.id }] }))
+      await state().sendPlanningIntent({
+        intent:
+          entity === 'resources'
+            ? { operation: 'resource.archive', id: archived.id }
+            : { operation: 'catalogue.archive', entity: { entity, id: archived.id } },
+      })
+
+      expect(state().scheduleHistory).toEqual(NO_HISTORY)
+    }
+  )
 })
