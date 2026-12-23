@@ -8,7 +8,7 @@ description: Run a built CapacityLens clone on a managed Linux host with a persi
 See [Install CapacityLens](/self-hosting/install) for host requirements and deployment routes.
 
 Use a managed host that lets you run a persistent Node process as a dedicated site user. Labels
-vary by provider; the requirements are the same: Node 24.19.0 or later within the 24.x line, one process,
+vary by provider; the requirements are the same: Node 24 (24.11.1 or later), one process,
 a writable data directory outside the clone, and an HTTPS reverse proxy.
 
 ## Prepare the host
