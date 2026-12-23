@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { makeResourceDraft, resetStoreWithCompany } from '@/test/fixtures'
+import { requireCreated } from '@/test/requireCreated'
+import { makeReceipt } from '@/test/planning/makeReceipt'
+import { queuePlanningPatch } from '@/test/planning/queuePlanningPatch'
+import { getStubPlanningTransport } from '@/test/planningTransportHandle'
+import type { Allocation, AppData } from '@capacitylens/shared/types/entities'
+import { useStore } from './useStore'
+
+const state = () => useStore.getState()
+const NO_HISTORY = { canUndo: false, canRedo: false }
+/** Later than any timestamp the stub gives a row while a test runs. */
+const LATER = '2030-01-01T00:00:00.000Z'
+
+beforeEach(async () => resetStoreWithCompany())
+
+async function createBooking() {
+  const resource = await requireCreated(state().addResource(makeResourceDraft()))
+  const activity = await requireCreated(state().addActivity({ name: 'Design', kind: 'internal' }))
+  const allocation = requireCreated(
+    await state().addAllocation({
+      resourceId: resource.id,
+      activityId: activity.id,
+      startDate: '2026-06-01',
+      endDate: '2026-06-05',
+      hoursPerDay: 8,
+      status: 'confirmed',
+    })
+  )
+  return { id: allocation.id, resource, activity }
+}
+
+const readStart = (id: string) => state().data.allocations.find((row) => row.id === id)?.startDate
+const moveTo = (id: string, startDate: string) => state().updateAllocation(id, { startDate })
+
+/** The company's rows after a colleague changed one booking. */
+const changedByColleague = (id: string, changes: Partial<Allocation>): AppData => ({
+  ...state().data,
+  allocations: state().data.allocations.map((row) =>
+    row.id === id ? { ...row, ...changes, updatedAt: LATER } : row
+  ),
+})
+
+describe('several schedule history steps on one row', () => {
+  it('undoes and redoes a create and two moves of one booking, twice over', async () => {
+    const { id } = await createBooking()
+    await moveTo(id, '2026-06-02')
+    await moveTo(id, '2026-06-03')
+
+    for (let round = 0; round < 2; round += 1) {
+      const starts: Array<string | undefined> = []
+      for (const step of ['undo', 'undo', 'undo', 'redo', 'redo', 'redo']) {
+        await (step === 'undo' ? state().undoSchedule() : state().redoSchedule())
+        starts.push(readStart(id))
+      }
+      expect(starts).toEqual([
+        '2026-06-02',
+        '2026-06-01',
+        undefined,
+        '2026-06-01',
+        '2026-06-02',
+        '2026-06-03',
+      ])
+    }
+  })
+
+  it('undoes and redoes a create and two edits of one time-off entry', async () => {
+    const resource = await requireCreated(state().addResource(makeResourceDraft()))
+    const { id } = requireCreated(
+      await state().addTimeOff({
+        resourceId: resource.id,
+        startDate: '2026-06-01',
+        endDate: '2026-06-05',
+        type: 'holiday',
+      })
+    )
+    await state().updateTimeOff(id, { endDate: '2026-06-04' })
+    await state().updateTimeOff(id, { type: 'sick' })
+
+    const rows: unknown[] = []
+    for (const step of ['undo', 'undo', 'undo', 'redo', 'redo', 'redo']) {
+      await (step === 'undo' ? state().undoSchedule() : state().redoSchedule())
+      const row = state().data.timeOff.find((entry) => entry.id === id)
+      rows.push(row && [row.endDate, row.type])
+    }
+    expect(rows).toEqual([
+      ['2026-06-04', 'holiday'],
+      ['2026-06-05', 'holiday'],
+      undefined,
+      ['2026-06-05', 'holiday'],
+      ['2026-06-04', 'holiday'],
+      ['2026-06-04', 'sick'],
+    ])
+  })
+
+  it('ignores a second Undo pressed while the first is saving, then takes the next one', async () => {
+    const { id } = await createBooking()
+    await moveTo(id, '2026-06-02')
+    await moveTo(id, '2026-06-03')
+    const sent = getStubPlanningTransport().calls.length
+
+    await expect(Promise.all([state().undoSchedule(), state().undoSchedule()])).resolves.toEqual([
+      true,
+      false,
+    ])
+    expect(getStubPlanningTransport().calls).toHaveLength(sent + 1)
+    expect(readStart(id)).toBe('2026-06-02')
+
+    await expect(state().undoSchedule()).resolves.toBe(true)
+    expect(readStart(id)).toBe('2026-06-01')
+  })
+})
+
+describe('schedule history and changes made elsewhere', () => {
+  it('refuses to undo over a colleague’s change this page has not read', async () => {
+    const { id } = await createBooking()
+    await moveTo(id, '2026-06-02')
+    getStubPlanningTransport().updateSource(changedByColleague(id, { startDate: '2026-06-04' }))
+
+    await expect(state().undoSchedule()).rejects.toMatchObject({ code: 'E_STALE_REVISION' })
+    expect(readStart(id)).toBe('2026-06-04')
+    expect(state().scheduleHistory).toEqual(NO_HISTORY)
+  })
+
+  it('clears once this page reads a colleague’s change that detached the booking', async () => {
+    const { id } = await createBooking()
+    await moveTo(id, '2026-06-02')
+    getStubPlanningTransport().updateSource(changedByColleague(id, { projectId: null }))
+
+    await state().refreshPlanning()
+
+    expect(state().scheduleHistory).toEqual(NO_HISTORY)
+    await expect(state().undoSchedule()).resolves.toBe(false)
+  })
+
+  it('keeps no Undo for a move whose confirming read already carries a colleague’s change', async () => {
+    const { id } = await createBooking()
+    const transport = getStubPlanningTransport()
+    const release = transport.holdNextRead()
+    // A receipt that skips a revision makes the page read again before the move settles.
+    transport.respondNext(
+      (execution) => makeReceipt(execution.mutationId, (execution.baseRevision ?? 0) + 2),
+      undefined,
+      () => ({
+        upserts: state()
+          .data.allocations.filter((row) => row.id === id)
+          .map((row) => ({
+            entity: 'allocations' as const,
+            row: { ...row, startDate: '2026-06-02', updatedAt: '2029-01-01T00:00:00.000Z' },
+          })),
+        removed: [],
+      })
+    )
+    const reads = transport.reads.length
+    const moved = moveTo(id, '2026-06-02')
+    await expect.poll(() => transport.reads.length).toBe(reads + 1)
+    transport.updateSource(changedByColleague(id, { startDate: '2026-06-04' }))
+    release()
+    await moved
+
+    expect(readStart(id)).toBe('2026-06-04')
+    expect(state().scheduleHistory).toEqual(NO_HISTORY)
+  })
+
+  it('clears when a change to the activity rewrites its bookings', async () => {
+    const { id, activity } = await createBooking()
+    await moveTo(id, '2026-06-02')
+    queuePlanningPatch(() => ({
+      upserts: state().data.allocations.map((row) => ({
+        entity: 'allocations' as const,
+        row: { ...row, projectId: null, updatedAt: LATER },
+      })),
+      removed: [],
+    }))
+
+    await state().updateActivity(activity.id, { name: 'Research' })
+
+    expect(state().scheduleHistory).toEqual(NO_HISTORY)
+  })
+
+  it('clears when the booked person is archived, and survives an unrelated rename', async () => {
+    const { id, resource, activity } = await createBooking()
+    await moveTo(id, '2026-06-02')
+    await state().updateActivity(activity.id, { name: 'Research' })
+    expect(state().scheduleHistory).toEqual({ canUndo: true, canRedo: false })
+
+    queuePlanningPatch(() => ({ upserts: [], removed: [{ entity: 'resources', id: resource.id }] }))
+    await state().sendPlanningIntent({
+      intent: { operation: 'resource.archive', id: resource.id },
+    })
+
+    expect(state().scheduleHistory).toEqual(NO_HISTORY)
+  })
+})

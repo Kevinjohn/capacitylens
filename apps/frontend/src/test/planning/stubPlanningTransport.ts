@@ -25,6 +25,7 @@ import type {
   ISODate,
   Resource,
 } from '@capacitylens/shared/types/entities'
+import { PlanningCacheError } from '@/data/planning/planningErrors'
 import { reconcileReassignedHours } from '@capacitylens/shared/domain/placement'
 import {
   normalizeCompanyWorkingDays,
@@ -69,6 +70,47 @@ function diffRows(before: AppData, after: AppData): PlanningMutationSuccess['cha
     }
   }
   return changes
+}
+
+/** The one row an update, delete or lifecycle change names, whose timestamp the server compares. */
+function findTarget(
+  intent: PlanningIntent,
+  companyId: string
+): { entity: AppDataKey; id: string } | null {
+  switch (intent.operation) {
+    case 'allocation.update':
+    case 'allocation.reassign':
+    case 'allocation.delete':
+      return { entity: 'allocations', id: intent.id }
+    case 'timeOff.update':
+    case 'timeOff.delete':
+      return { entity: 'timeOff', id: intent.id }
+    case 'closure.update':
+    case 'closure.delete':
+      return { entity: 'closures', id: intent.id }
+    case 'resource.update':
+    case 'resource.archive':
+    case 'resource.restore':
+      return { entity: 'resources', id: intent.id }
+    case 'catalogue.update':
+    case 'catalogue.archive':
+    case 'catalogue.restore':
+    case 'catalogue.delete':
+      return { entity: intent.entity.entity, id: intent.entity.id }
+    case 'settings.update':
+      return { entity: 'companies', id: companyId }
+    case 'allocation.create':
+    case 'allocation.createGroup':
+    case 'allocation.deleteGroup':
+    case 'allocation.duplicate':
+    case 'catalogue.create':
+    case 'closure.create':
+    case 'resource.create':
+    case 'timeOff.create':
+    case 'timeOff.deleteGroup':
+    case 'timeOff.repeat':
+      return null
+  }
 }
 
 /** A controlled response source for frontend tests; scheduling and validation belong to the server. */
@@ -193,6 +235,7 @@ export class StubPlanningTransport implements PlanningTransport {
     this.calls.push(structuredClone(execution.intent))
     const queued = this.#queued.shift()
     if (queued?.kind === 'error') throw queued.error
+    this.#refuseStaleRow(context.companyId, execution)
     const previousRevision = this.#revision(context.companyId)
     const before = this.#companyRows(context.companyId)
     let receipt: PlanningMutationSuccess
@@ -212,6 +255,20 @@ export class StubPlanningTransport implements PlanningTransport {
       changes,
     }
     return structuredClone(receipt)
+  }
+
+  /** Like the server, refuses a write whose row has moved on since the timestamp it names. */
+  #refuseStaleRow(companyId: string, { intent, expectedUpdatedAt }: PlanningExecution): void {
+    const target = expectedUpdatedAt === undefined ? null : findTarget(intent, companyId)
+    if (!target) return
+    const row = this.#rows(target.entity).find((stored) => stored.id === target.id)
+    if (row && row.updatedAt !== expectedUpdatedAt) {
+      throw new PlanningCacheError(
+        'The record changed since it was opened.',
+        'E_STALE_REVISION',
+        409
+      )
+    }
   }
 
   #advanceRevisions(): void {

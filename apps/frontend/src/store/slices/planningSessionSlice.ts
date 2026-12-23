@@ -12,8 +12,10 @@ import { isPlanningReadyForChange } from '@/data/planning/planningReadiness'
 import {
   buildScheduleHistoryEntry,
   createScheduleHistory,
+  disturbsScheduleHistory,
   EMPTY_SCHEDULE_HISTORY,
-  refreshHistoryEntryAfterStep,
+  holdsWrittenRows,
+  readHeldUpdatedAt,
 } from '@/data/planning/scheduleHistory'
 import type { StoreState } from '@/store/types'
 
@@ -167,13 +169,13 @@ export function createPlanningSessionSlice(
       )
       if (!receipt) throw new PlanningSaveCancelledError()
       if (epochBefore === tokenEpoch) {
-        const built = buildScheduleHistoryEntry(
-          intentRequest.intent,
-          beforeData,
-          get().data,
-          receipt
-        )
-        if (built) set({ scheduleHistory: history.record(built.entry, built.idRemaps) })
+        const { data } = get()
+        const built = buildScheduleHistoryEntry(intentRequest.intent, beforeData, data, receipt)
+        if (built && holdsWrittenRows(data, receipt)) {
+          set({ scheduleHistory: history.record(built.entry, built.idRemaps) })
+        } else if (built || disturbsScheduleHistory(receipt)) {
+          set({ scheduleHistory: history.clear() })
+        }
       }
       return receipt
     }
@@ -193,38 +195,36 @@ export function createPlanningSessionSlice(
       const steps = direction === 'undo' ? entry.undo : entry.redo
       const epochBefore = tokenEpoch
       let updatedEntry = entry
-      const receipts: PlanningMutationSuccess[] = []
+      let committed = 0
       try {
         for (const step of steps) {
           let beforeData = get().data
           const receipt = await cache.execute(
             cache.begin(),
-            step.intent,
-            step.expectedUpdatedAt,
+            step,
+            readHeldUpdatedAt(step, beforeData),
             () => {
               beforeData = get().data
             }
           )
           if (!receipt || epochBefore !== tokenEpoch) return false
-          receipts.push(receipt)
+          committed += 1
           if (
             direction === 'redo' &&
-            (step.intent.operation === 'allocation.createGroup' ||
-              step.intent.operation === 'timeOff.repeat')
+            (step.operation === 'allocation.createGroup' || step.operation === 'timeOff.repeat')
           ) {
             updatedEntry =
-              buildScheduleHistoryEntry(step.intent, beforeData, get().data, receipt)?.entry ??
+              buildScheduleHistoryEntry(step, beforeData, get().data, receipt)?.entry ??
               updatedEntry
           }
         }
         if (epochBefore !== tokenEpoch) return false
-        updatedEntry = refreshHistoryEntryAfterStep(updatedEntry, direction, receipts)
         set({ scheduleHistory: history.commitStep(direction, updatedEntry) })
         return true
       } catch (error) {
         // If a multi-step undo/redo fails partway through (or conflicts), clear the stack so a
         // retry never wedges on partially recreated rows.
-        if (epochBefore === tokenEpoch && (receipts.length > 0 || steps.length > 1)) {
+        if (epochBefore === tokenEpoch && (committed > 0 || steps.length > 1)) {
           set({ scheduleHistory: history.clear() })
         }
         throw error
