@@ -72,13 +72,13 @@ An Editor patch omits the protected note. Owners and Admins can change or clear 
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L119)
+- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L120)
 - [TimeOffForm.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L69)
 - [TimeOffForm.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L101)
 - [timeOffFormSubmission.ts](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L151)
 - [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L483)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L237)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L72)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L493)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L259)
+- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L76)
 - [restricted_fields.ts](../../../apps/backend/app/services/planning/restricted_fields.ts#L30)
 - [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L117)

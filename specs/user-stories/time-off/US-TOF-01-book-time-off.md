@@ -78,7 +78,7 @@ flowchart TD
 
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
 
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L173)
+- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L175)
 - [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L95)
 - [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L119)
 - [TimeOffForm.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L154)

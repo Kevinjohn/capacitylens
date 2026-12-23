@@ -60,7 +60,7 @@ flowchart TD
 - [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L122)
 - [fetchBootstrapAuthStatus](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L59)
 - [planningRefresh.ts](../../../apps/frontend/src/store/planningRefresh.ts#L8)
-- [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L262)
+- [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L233)
 - [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L116)
 - [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts)
 - [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L189)
