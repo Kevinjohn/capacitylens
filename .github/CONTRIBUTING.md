@@ -255,11 +255,11 @@ source before publishing.
 
 ## Runtime and dependency upgrades
 
-The supported and recommended server runtime is Node 24.19.0 or later within 24.x. The package
-engine declaration and backend startup guard also accept Node 26.9.0 or later within 26.x, but that
-path remains experimental and best-effort: [`.nvmrc`](../.nvmrc) selects Node 24 for development and
-standard CI setup. Keep the documented production host boundary in the
-[self-hosting installation guide](../specs/docs/self-hosting/install.md): Linux. The runtime floors are
+The supported and recommended server runtime is Node 24, from 24.0.0. The package engine declaration
+and backend startup guard also accept later major versions, but that path remains experimental and
+best-effort: [`.nvmrc`](../.nvmrc) selects Node 24 for development and standard CI setup. Keep the
+documented production host boundary in the
+[self-hosting installation guide](../specs/docs/self-hosting/install.md): Linux. The runtime floor is
 declared in [package.json](../package.json) and enforced before the backend starts in
 [node_version.ts](../apps/backend/bin/node_version.ts).
 

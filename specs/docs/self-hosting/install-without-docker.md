@@ -12,8 +12,8 @@ next:
 # Install without Docker
 
 Use a verified Linux release archive or build the tagged source. Both use a process manager
-behind an HTTPS proxy on the same machine. These steps use systemd and Node 24.19.0 or later
-within the 24.x line.
+behind an HTTPS proxy on the same machine. These steps use systemd and Node 24,
+any release from 24.0.0.
 
 For a source build, install Git and the pnpm version named in the `packageManager` field of
 `package.json` (`corepack enable` provides it). Install `python3`, `make` and `g++` as well (on Debian or Ubuntu, `sudo apt-get install python3 make g++`): the SQLite driver,
