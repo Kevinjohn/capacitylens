@@ -32,29 +32,3 @@ flowchart TD
   GROUP -->|Expanded, enabled and with tracked rows| AVG["Show average"]
   GROUP -->|Expanded external, disabled preference or no tracked rows| NONE["No group percentage"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Capacity["buildPlanningCapacity → buildCapacitySection derives daily capacity"] --> Row
-  Model["useSchedulerGridModel derives visible range from scroll or zoom"] --> Row["applyVisibleUtilisation computes per-resource ratio from the capacity figures"]
-  Row --> Total["buildAverageUtilisationLabel across tracked rows in projected groups"]
-  Row --> Group["SchedulerGridGroupHeader averages each group’s tracked rows"]
-  Total -->|Total enabled| All["SchedulerGridHeader renders mean or 0% without tracked rows"]
-  Total -->|Total disabled| Hidden["No total"]
-  Group -->|collapsed| Count["Show hidden row count"]
-  Group -->|expanded, Show Discipline Utilisation on and tracked rows| Mean["Render group mean"]
-  Group -->|expanded external, preference off or no tracked rows| Omit["No group percentage"]
-```
-
-**Code references:**
-
-- [planningCapacity.ts](../../../apps/frontend/src/store/planningCapacity.ts#L24)
-- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L196)
-- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L218)
-- [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L98)
-- [schedulerGridDialog.ts](../../../apps/frontend/src/components/scheduler/schedulerGridDialog.ts#L6)
-- [SchedulerGridGroupHeader.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L26)
-- [SchedulerGridHeader.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridHeader.tsx#L48)
-- [scheduler.db.spec.ts](../../../e2e/scheduler.db.spec.ts#L509)

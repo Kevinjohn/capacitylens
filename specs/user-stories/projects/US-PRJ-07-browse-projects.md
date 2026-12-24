@@ -34,21 +34,3 @@ flowchart TD
   ROWS -->|No| EMPTY["See No projects yet."]
   EMPTY -->|Writer chooses Add your first project| CREATE["Open Add project"]
 ```
-
-## Code flow
-
-The active list uses the role-projected [planning read](../REFERENCE.md#planning-reads-and-writes). [Restore an archived project](US-PRJ-06-restore-project.md) owns the separate archive path.
-
-```mermaid
-flowchart TD
-  ROUTE["Company route renders ProjectList"] --> DATA["useActiveScopedData supplies active projects and clients"]
-  DATA --> SORT["createClientProjectDisplayNameComparator orders by projected client and project names"]
-  SORT -->|Rows exist| PAGE["useClientPagedList filters by project or client name and slices 25 rows; search resets to page 1 and a shortened last page is clamped"]
-  PAGE --> ITEMS["ClientPagedListContent renders search, rows and footer only when needed; ProjectItems resolves client names and colours"]
-  ITEMS -->|Calendar| FILTER["Clear previous filters and apply the project and its client before navigating to Schedule"]
-  PAGE -->|Search has no matches| NOMATCH["Show Nothing matches and Clear search; clearing restores focus to search"]
-  SORT -->|Empty| EMPTY["EmptyState shows guidance and evaluates useCanEdit for its create shortcut"]
-  EMPTY -->|Writer chooses shortcut| CREATE["useEntityListState.create opens ProjectForm"]
-```
-
-**Code references:** [Projects route](../../../apps/frontend/src/router.tsx#L182) · [ProjectItems](../../../apps/frontend/src/components/projects/ProjectList.tsx) · [ProjectList](../../../apps/frontend/src/components/projects/ProjectList.tsx) · [Project ordering](../../../apps/frontend/src/lib/displayOrder.ts) · [ClientPagedListContent](../../../apps/frontend/src/components/common/ClientPagedListContent.tsx) · [useClientPagedList](../../../apps/frontend/src/components/common/useClientPagedList.ts) · [Project colour](../../../apps/frontend/src/lib/barColors.ts#L27) · [EmptyState](../../../apps/frontend/src/components/common/EmptyState.tsx#L15)

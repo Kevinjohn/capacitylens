@@ -137,6 +137,13 @@ describe('store scheduler UI', () => {
     s().toggleGroup('d-design')
     expect(s().ui.collapsedGroups).not.toContain('d-design')
   })
+  it('consumeResourceJump clears only a jump to that resource', () => {
+    s().jumpToResource('r1')
+    s().consumeResourceJump('r2')
+    expect(s().ui.scrollToResource).toBe('r1')
+    s().consumeResourceJump('r1')
+    expect(s().ui.scrollToResource).toBeNull()
+  })
   it('setFilters merges, hasActiveFilters reflects state, clearFilters resets', () => {
     s().clearFilters()
     expect(hasActiveFilters(s().ui.filters)).toBe(false)

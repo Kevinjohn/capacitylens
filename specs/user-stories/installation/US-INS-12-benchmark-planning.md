@@ -33,24 +33,3 @@ flowchart TD
   RUN -->|Fixture prepared and measurement completes| RESULTS["Compare read and write service, transaction and component timings"]
   RUN -->|Migration, seed or measurement fails| RETRY["Read the error and use an unused scratch database for another run"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CLI["BenchmarkPlanning.run checks scale and assertScratchDatabase checks environment and path"] --> CHECK["Query sqlite_master for existing application tables"]
-  CHECK -->|Empty| MIGRATE["Run migration:run and verify no company or identity exists"]
-  MIGRATE --> SEED["Seed the company and sign in the fictional Owner through Account Kit"]
-  SEED --> MAIN["measureAll invokes PlanningService through CurrentActorService.withActor"]
-  MAIN --> PARTS["measureComponents times repository, SQL, model and projection work"]
-  PARTS --> REPORT["Print timing tables, restore instrumentation and end the benchmark sign-in"]
-  CLI -->|Invalid scale, environment or path| ERROR["OperatorCommand.completed reports failure"]
-  CHECK -->|Tables found| ERROR
-  MIGRATE -->|Migration or emptiness check fails| ERROR
-  SEED -->|Seed fails| ERROR
-  MAIN -->|Measurement fails| CLEAN["Restore instrumentation and end the benchmark sign-in"]
-  PARTS -->|Measurement fails| CLEAN
-  CLEAN --> ERROR
-```
-
-**Code references:** [BenchmarkPlanning options and setup](../../../apps/backend/commands/benchmark_planning.ts#L86) · [Scratch database check](../../../apps/backend/commands/benchmark_planning.ts#L161) · [Fictional scale fixtures](../../../apps/backend/commands/_planning_benchmark_rows.ts#L29) · [Service timings](../../../apps/backend/commands/benchmark_planning.ts#L240) · [Component timings](../../../apps/backend/commands/benchmark_planning.ts#L394) · [Operator command failure](../../../apps/backend/commands/_operator_command.ts#L9)

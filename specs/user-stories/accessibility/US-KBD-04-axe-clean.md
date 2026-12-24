@@ -27,19 +27,3 @@ flowchart TD
   SCAN --> REPORT["Inspect any failed assertions"]
   BEHAVIOUR --> REPORT
 ```
-
-## Code flow
-
-These checks establish the suite’s assertion scope.
-
-```mermaid
-flowchart TD
-  spec["e2e/a11y.db.spec.ts opens the actual seeded app surfaces"] --> kind{"Which assertion?"}
-  kind -->|axe| settle["settledAxe disables CSS motion"]
-  settle --> scan["AxeBuilder scans with WCAG 2.0 and 2.1 A and AA tags"]
-  scan --> assert["Assert zero serious or critical violations"]
-  kind -->|reflow| narrow["At 320 CSS px assert toolbar does not overflow horizontally"]
-  kind -->|focused allocation| focus["Focus the obscured bar and assert it clears sticky header and resource column"]
-```
-
-**Code references:** [a11y.db.spec.ts:14](../../../e2e/a11y.db.spec.ts#L14) · [a11y.db.spec.ts:40](../../../e2e/a11y.db.spec.ts#L40) · [a11y.db.spec.ts:89](../../../e2e/a11y.db.spec.ts#L89) · [a11y.db.spec.ts:118](../../../e2e/a11y.db.spec.ts#L118) · [a11y.db.spec.ts:132](../../../e2e/a11y.db.spec.ts#L132) · [a11y.db.spec.ts:139](../../../e2e/a11y.db.spec.ts#L139) · [a11y.db.spec.ts:156](../../../e2e/a11y.db.spec.ts#L156) · [a11y.db.spec.ts:174](../../../e2e/a11y.db.spec.ts#L174)

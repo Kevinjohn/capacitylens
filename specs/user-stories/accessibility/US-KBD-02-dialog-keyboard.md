@@ -35,27 +35,3 @@ flowchart TD
   KEEP_OPEN -->|Refused| RETRY["Read the error, retry or dismiss"]
   KEEP_OPEN -->|Accepted| CLOSE
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  OPEN["Owner opens a Base UI Dialog, AlertDialog or Sheet"] --> OWNER{"Which dialog owns dismissal?"}
-  OWNER -->|Trigger-backed primitive| BASE["Primitive focus scope contains focus and restores an available trigger on close"]
-  OWNER -->|FormDialog opens| INITIAL["initialFocus skips its handoff if focus is already inside the popup; otherwise uses the touch or non-touch default"]
-  INITIAL --> SCOPE["Base UI focus scope contains keyboard focus"]
-  OWNER -->|FormDialog Escape or regular outside pointer| POLICY["Ignore nested overlay or Ctrl outside presses. Otherwise requestClose checks warnOnDirty and live dirtyRef"]
-  POLICY -->|Dirty and warned| KEEP["Publish unsaved-changes notice"]
-  POLICY -->|Clean or warning disabled| CLOSE["Call onClose"]
-  OWNER -->|FormDialog footer Cancel| CLOSE
-  CLOSE --> RETURN["FormDialog prevents default close focus restoration; unmount calls restoreFocus on opener or main"]
-  OWNER -->|ConfirmDialog| ALERT["AlertDialog Cancel requests onCancel; confirmation calls onConfirm and delegates close to owner"]
-  OWNER -->|PersonScheduleSheet| SHEET["Controlled Sheet calls onOpenChange and finalFocus invokes onRestoreFocus"]
-  OWNER -->|Mobile Sheet or command palette| EXTERNAL["Controlled owner sets open state; no shared custom focus restoration"]
-```
-
-The shell shortcut guard recognizes open dialogs and alert dialogs across portals. The discipline delete confirmation blocks dismissal while the operation is pending. A settled refusal keeps the confirmation open and makes Cancel and Escape available again. See [Delete a discipline](../disciplines/US-DIS-03-delete-discipline-ungroups.md#code-flow).
-
-See [desktop sidebar shortcut](../navigation/US-NAV-22-desktop-sidebar-toggle.md#code-flow) for the dialog check.
-
-**Code references:** [AlertDialog content](../../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [ConfirmDialog](../../../apps/frontend/src/components/common/dialogs.tsx#L199) · [Mobile Sheet](../../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette dialog](../../../apps/frontend/src/components/CommandPalette.tsx#L168) · [dialog.tsx:54](../../../apps/frontend/src/components/ui/dialog.tsx#L54) · [FormDialog focus and dismissal](../../../apps/frontend/src/components/common/dialogs.tsx#L35) · [a11y.db.spec.ts](../../../e2e/a11y.db.spec.ts#L269) · [useFormDialogViewModel](../../../apps/frontend/src/components/common/dialogs.tsx#L124) · [Opener restoration](../../../apps/frontend/src/components/common/focus.ts#L5) · [PersonScheduleSheet.tsx:32](../../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L32)

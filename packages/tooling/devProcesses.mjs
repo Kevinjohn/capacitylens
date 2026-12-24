@@ -1,10 +1,10 @@
 import { closeSync, openSync, unlinkSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 
-/** Refuses unsupported Node versions by reporting the supplied message and exiting with status 1. */
+/** Refuses Node versions before 24.11.1 by reporting the supplied message and exiting with status 1. */
 export function requireNode24(message) {
-  const major = Number(process.versions.node.split('.')[0])
-  if (Number.isInteger(major) && major >= 24) return
+  const [major, minor, patch] = process.versions.node.split('.').map(Number)
+  if (major > 24 || (major === 24 && (minor > 11 || (minor === 11 && patch >= 1)))) return
   console.error(message(process.versions.node))
   process.exit(1)
 }

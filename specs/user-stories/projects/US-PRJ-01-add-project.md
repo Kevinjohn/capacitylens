@@ -34,34 +34,3 @@ flowchart TD
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Open["ProjectList opens ProjectForm from Add project or the empty-state action"] --> Action{"Form action"}
-  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
-  Action -->|Save| Prepare["useEditSubmit prepares and validates draft"]
-  Prepare -->|invalid| Field["Show field error; keep draft"]
-  Prepare -->|valid| Send["addProject → buildCatalogueCreate → catalogue.create"]
-  Send -->|blocked| OpenForm["Keep form open"]
-  Send --> Commit["CatalogueIntentService.save checks scoped fields and writes via the planning transaction"]
-  Commit -->|accepted receipt| Done["Close form; render current projection"]
-  Commit -->|refused or unconfirmed| Error["Show error through useEditSubmit"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. A blocked create keeps the form open. An already dispatched write can still settle if the form unmounts. The server checks private-name authority on create.
-
-**Code references:**
-
-- [ProjectList](../../../apps/frontend/src/components/projects/ProjectList.tsx#L151)
-- [ProjectForm](../../../apps/frontend/src/components/projects/ProjectForm.tsx#L46)
-- [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [FormButtons](../../../apps/frontend/src/components/common/FormButtons.tsx#L17)
-- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L247)
-- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L389)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-- [Restricted fields](../../../apps/backend/app/services/planning/restricted_fields.ts#L21)
-- [Private name fields](../../../apps/frontend/src/components/common/usePrivateNameFields.ts#L18)
-- [Neutral Internal display](../../../apps/frontend/src/lib/barColors.ts)

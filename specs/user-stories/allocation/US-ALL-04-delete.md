@@ -31,37 +31,3 @@ flowchart TD
   Pending -->|unconfirmed| Unknown["Check whether the booking is still present before trying again"]
   Gone -->|follow-up read fails| Refresh["Read error remains until a successful refresh"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Edit["AllocationFooter renders Delete for a writable allocation"] -->|ordinary| One["ConfirmDialog"]
-  Edit -->|series| Series["RepeatedAllocationDeleteDialog"]
-  One -->|Cancel| Edit
-  Series -->|Cancel| Edit
-  One -->|Delete| Close["deleteSelectedAllocation closes confirmation"]
-  Series -->|Delete this occurrence| Close
-  Series -->|Delete this and future occurrences| TAIL["Follow the separate series deletion action"]
-  Close --> Check["deleteAllocation resolves current row"]
-  Check -->|missing or viewer| Noop["No request"]
-  Check -->|writable current row| Send["Send allocation.delete for one ID and the opening row timestamp"]
-  Send --> Pending["applyPendingVisualOverlay marks the selected bars pending until confirmed rows change"]
-  Send --> Commit["commit authorizes and checks expectedUpdatedAt; AllocationIntentService hard-deletes the row"]
-  Commit -->|committed receipt| Gone["Reconcile removals; useAllocationDialogInputs closes when row disappears"]
-  Commit -->|refused| Err["Underlying edit dialog reports failure; stale row refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical refetch can already omit the row; no replay"]
-```
-
-[Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) covers in-session client-side recovery. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers confirmed removals, refresh failures and uncertain responses.
-
-**Code references:**
-
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-
-- [AllocationFooter.tsx](../../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L19)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L262)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L407)
-- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L185)
-- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts)
-- [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

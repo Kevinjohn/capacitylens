@@ -23,21 +23,3 @@ flowchart TD
   export --> download["Download capacitylens-data.json"]
   export --> error["Refused or failed export: see an error notice"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  entry["Export JSON in ImportExport calls useExportOperation.exportData"] --> request["Request the active company's server export"]
-  request --> scope["CompanyExportController.show uses withActor and resolvePlanningAccess"]
-  scope -->|Verified effective reader| read["Read scoped rows in the transaction; mayReadInactive checks members:manage capability of the effective stored role"]
-  read --> exportDoc["projectStateForReader projects private fields; serialize version 2 as full for Owner or redacted for other roles"]
-  exportDoc --> response["Return JSON attachment with the download filename"]
-  response --> download["downloadTextFile saves capacitylens-data.json"]
-  scope -->|Refusal| error["Show an export error notice"]
-  request -->|Request failure| error
-  exportDoc -->|Validation error| error
-  download -->|Download failure| error
-```
-
-**Code references:** [useExportOperation.ts](../../../apps/frontend/src/components/import-export/useExportOperation.ts#L16) · [company_export_controller.ts](../../../apps/backend/app/controllers/company_export_controller.ts#L35) · [export.ts](../../../apps/backend/start/routes/export.ts) · [state_repository_service.ts](../../../apps/backend/app/services/state_repository_service.ts#L28) · [company_export.ts](../../../apps/backend/app/services/export/company_export.ts) · [company_export.spec.ts](../../../apps/backend/tests/functional/company_export.spec.ts#L37) · [planning_access_service.ts](../../../apps/backend/app/services/planning/planning_access_service.ts#L34)

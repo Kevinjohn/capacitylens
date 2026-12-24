@@ -120,7 +120,7 @@ of every implementation guarantee.
 - The palette lists active Internal projects that the planning filter can select. The destination
   visibility rule remains in [decisions.md](../decisions.md#data-and-company-separation).
   See [Use the command palette](navigation/US-NAV-08-command-palette.md).
-- The [palette resource jump](../../apps/frontend/src/store/slices/schedulerSlice.ts#L125) can
+- The [palette resource jump](../../apps/frontend/src/store/slices/schedulerSlice.ts#L110) can
   also miss a collapsed fallback band when the resource has a stored discipline and the
   company has turned disciplines off. The [rendered band](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L130)
   need not use that discipline ID.

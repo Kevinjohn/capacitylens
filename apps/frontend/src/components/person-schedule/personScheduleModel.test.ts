@@ -9,6 +9,10 @@ import {
   makeResource,
   makeTimeOff,
 } from '@/test/fixtures'
+import { listDaysISO } from '@capacitylens/shared/lib/dateMath'
+import { buildColumnGeometry } from '@/components/scheduler/columnGeometry'
+import { buildSchedulerModel } from '@/components/scheduler/schedulerModel'
+import { buildEmptyFilters } from '@/store/useStore'
 import { buildPersonSchedule } from './personScheduleModel'
 
 const resource = makeResource({
@@ -167,6 +171,59 @@ describe('buildPersonSchedule allocation projection', () => {
         note: 'Bring prototypes',
         task: 'Prototype review',
       }),
+    ])
+  })
+})
+
+describe('buildPersonSchedule repeat series', () => {
+  const buildRepeat = (...occurrences: { id: string; startDate: string; endDate: string }[]) => ({
+    ...createEmptyAppData(),
+    resources: [resource],
+    clients: [client],
+    projects: [project],
+    activities: [activity],
+    allocations: occurrences.map((dates) => makeAllocation({ ...dates, seriesId: 'series-1' })),
+  })
+  const first = { id: 'first', startDate: '2026-09-08', endDate: '2026-09-09' }
+
+  it('reports every booking with invalid dates and never ends the series on one', () => {
+    const result = build({
+      data: buildRepeat(
+        first,
+        { id: 'bad-start', startDate: 'not-a-date', endDate: '2026-09-20' },
+        { id: 'bad-end', startDate: '2026-09-21', endDate: '2026-99-99' },
+        { id: 'reversed', startDate: '2026-09-30', endDate: '2026-09-22' }
+      ),
+    })
+    expect(result.model.entries).toEqual([
+      expect.objectContaining({ sourceId: 'first', seriesEnd: '2026-09-09' }),
+    ])
+    expect(result.invalidRecords.map((record) => record.sourceId)).toEqual([
+      'bad-start',
+      'bad-end',
+      'reversed',
+    ])
+  })
+
+  it('shows the same series end as the schedule bar', () => {
+    const data = buildRepeat(
+      first,
+      { id: 'last', startDate: '2026-11-03', endDate: '2026-11-04' },
+      { id: 'middle', startDate: '2026-10-06', endDate: '2026-10-07' }
+    )
+    const days = listDaysISO('2026-09-07', '2026-10-04')
+    const bars = buildSchedulerModel({
+      data,
+      geom: buildColumnGeometry(days, 48, { minimiseWeekends: false, weekendWidth: 22 }),
+      days,
+      capacity: null,
+      filters: buildEmptyFilters(),
+      preferences: { disciplinesEnabled: false, placeholdersEnabled: true, externalEnabled: true },
+    }).flatMap((group) => group.rows.flatMap((row) => row.bars))
+
+    expect(bars.map((bar) => bar.seriesEnd)).toEqual(['2026-11-04'])
+    expect(build({ data }).model.entries).toEqual([
+      expect.objectContaining({ sourceId: 'first', seriesEnd: '2026-11-04' }),
     ])
   })
 })

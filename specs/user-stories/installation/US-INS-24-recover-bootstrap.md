@@ -36,26 +36,3 @@ flowchart TD
   cancel -->|None| access
   cancel -->|Invalid input or failure| check
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  cli["BootstrapAdmission.run resolves operator admission"] --> mode{"Cancel flag?"}
-  mode -->|Yes| cancel["cancelBootstrap validates approval configuration and email"]
-  cancel -->|Valid| remove["Delete matching bootstrap_email rows with no user_id"]
-  remove --> report["Report cancelled or none from the delete count"]
-  mode -->|No| issue["bootstrapOperatorInvitation checks approval, email and role"]
-  issue -->|Valid| store["Account Kit operator.invite replaces the unscoped invitation"]
-  store --> tx["onIssuedTransaction replaces the waiting approval with the new invitation ID"]
-  tx -->|Commit| reread["readBootstrapWaiting checks the committed pair"]
-  reread -->|Missing| changed["Report changed approval after issuance"]
-  reread -->|Present| output["writeBootstrapResult reports waiting approval and any available URL"]
-  output -->|Follow-up fault| fault["Report committed invitation and exit unsuccessfully"]
-  cancel -->|Invalid| error["Report command failure"]
-  issue -->|Invalid| error
-  store -->|Refused| error
-  tx -->|Transaction fails| error
-```
-
-**Code references:** [BootstrapAdmission](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/commands/bootstrap.ts) · [Operator actions](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/operator.ts) · [Result reporting](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/operator_command.ts) · [Invitation replacement](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/operator.ts) · [Invitation expiry](../../../apps/backend/config/account_kit.ts) · [Acceptance callbacks](../../../apps/backend/providers/package_callbacks_provider.ts) · [Waiting approval](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/hooks.ts)

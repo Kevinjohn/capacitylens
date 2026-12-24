@@ -33,34 +33,3 @@ flowchart TD
   Unknown -->|retry if needed| Send
   Unknown -->|Cancel or Escape| Closed
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Row["ClosureItems Delete for planning writers"] --> Prompt["ConfirmRemoveDialog renders ConfirmDialog for selected closure"]
-  Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
-  Prompt -->|confirm| Send["Confirm action awaits deleteClosure"]
-  Send -->|row already missing locally or viewer guard| Close
-  Send -->|row still owned and write allowed| Commit["closure.delete checks live write access and expectedUpdatedAt; deleteRows hard-deletes the closure"]
-  Commit -->|accepted receipt| Capacity["Close and recompute capacity for remaining closures, absences and working days"]
-  Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
-  Commit -->|lost or invalid reply| Uncertain["Canonical read can remove closure; request still reports error"]
-  Uncertain --> Error
-  Error -->|confirm again| Send
-  Error -->|Cancel or Escape| Close
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write authority and response recovery.
-
-**Code references:**
-
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-
-- [CompanyClosureSection.tsx](../../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L90)
-- [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx#L225)
-- [ConfirmRemoveDialog.tsx](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L531)
-- [closure_intent_service.ts](../../../apps/backend/app/services/planning/handlers/closure_intent_service.ts#L35)
-- [availability.ts](../../../packages/shared/src/lib/capacity/availability.ts#L92)
-- [CompanyClosureSection.test.tsx](../../../apps/frontend/src/components/time-off/CompanyClosureSection.test.tsx#L140)

@@ -24,17 +24,3 @@ flowchart TD
   row -->|Outcome unclear| reconcile["Read the warning and wait for directory reconciliation before retrying"]
   open -->|Expired row| expired["See expired status; no action is offered"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  row["OutstandingInvites hides actions after local expiry"] -->|Revoke| mutation["useMemberInvites calls invitationRevocation.mutateAsync"]
-  mutation --> controller["InvitationsController.destroy validates company and invitation IDs and requires live invitation-management permission"]
-  controller --> kit["Account Kit revokes the invitation under registered authorization"]
-  kit -->|No content| patch["Invalidate cached invitation pages and refresh the visible query"]
-  kit -->|Refused| error["Show the refusal"]
-  mutation -->|Unknown or transport failure| recover["Warn, read the invitations list again and reconcile directory before another attempt"]
-```
-
-**Code references:** [InvitationRows](../../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L316) · [useMemberInvites.createRevokeInvite](../../../apps/frontend/src/components/team/useMemberInvites.ts#L138) · [InvitationsController.destroy](../../../apps/backend/app/controllers/invitations_controller.ts#L68) · [Account admission rules](../REFERENCE.md#account-admission) · [Invitation coverage](../../../apps/backend/tests/functional/auth/invitations.spec.ts#L423)

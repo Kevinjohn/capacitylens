@@ -11,7 +11,7 @@ As an Editor, I want to archive a client so that its work leaves active views wh
 ## Acceptance criteria
 
 - Selecting **Archive {name}** opens **Archive client?** with **Archive** and **Cancel** controls.
-- The dialog explains that descendants are hidden and restorable, and states no count. After **Archive**, a notice reports the hidden projects, phases and allocations when there are any.
+- The dialog explains that descendants are hidden and restorable, and states no count. After **Archive**, a notice reports the hidden projects, phases and allocations when there are any. The activities of those projects and the placeholders bound to them are hidden too.
 - **Cancel** closes the dialog without archiving. **Archive** archives the record.
 - The archived record appears in its archived section with a **Restore** control.
 
@@ -27,30 +27,3 @@ flowchart TD
   Send -->|refused| Error["See the refusal notice"]
   Send -->|unconfirmed| Unknown["Check whether the row was archived"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Entry["ClientList opens ConfirmRemoveDialog for archive"] --> Confirm{"Confirmation action"}
-  Confirm -->|Cancel| Close["Close without dispatch"]
-  Confirm -->|Archive| Send["useLifecycleOperations.archive queues catalogue.archive"]
-  Send -->|company no longer current| Skip["Skip dispatch"]
-  Send -->|same company| Srv["transitionLifecycle requires an active scoped client and sets archivedAt"]
-  Srv -->|accepted receipt| Done["acceptReceipt applies the active projection; dependent projects, phases, activities, placeholders and bookings leave active views"]
-  Done --> Refresh["useLifecycleOperations calls invalidateInactiveReads; receipt can show newly hidden counts"]
-  Srv -->|write rejects| Error["Planning cache reconciles when applicable. useLifecycleOperations raises an error notice"]
-```
-
-Only the client row gets `archivedAt`. Its active projection hides dependent projects, phases, activities, placeholders and bookings without removing the stored links. The queued callback checks that the active company still matches before dispatch. The confirmation closes immediately. Restore is available from the archive. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the acknowledged, refused and unconfirmed write outcomes. [Archived records](../REFERENCE.md#archived-records) traces the role-specific archive reads.
-
-**Code references:**
-
-- [ClientList](../../../apps/frontend/src/components/clients/ClientList.tsx#L128)
-- [ConfirmRemoveDialog](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L44)
-- [Catalogue lifecycle writer](../../../apps/backend/app/services/planning/planning_writer_service.ts#L79)
-- [Archive projection](../../../packages/shared/src/domain/lifecycle/projection.ts#L36)
-- [Impact notice](../../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
-- [useLifecycleOperations](../../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
-- [Archived records](../REFERENCE.md#archived-records)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

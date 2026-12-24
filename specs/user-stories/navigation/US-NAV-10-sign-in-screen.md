@@ -48,36 +48,3 @@ flowchart TD
   RELOAD -->|Initial setup required| SETUP["Set up your company"]
   RELOAD -->|Company access allowed| APP["Continue to company entry"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  GATE{"SignInGate calls resolvePublicAuthEntry on pathname"} -->|Exact reset path| RESET["Mount reset route outside the signed-in auth context"]
-  GATE -->|Exact invitation or confirmation path| PUBLIC["Mount public route with the signed-out auth context"]
-  GATE -->|Ordinary, nested or old token-path address| VIEW{"SignInGate passes needsSetup to SignInScreen"} -->|Setup link needed| NOTICE["SignInNotices shows setup-link guidance"]
-  VIEW -->|Sign in available| FORM["SignInView renders SignInForm"]
-  FORM -->|allowOpenSignUp| TOGGLE["ModeToggle offers SignUpForm"]
-  FORM --> VALID{"PasswordForm and usePasswordSignIn check input"}
-  VALID -->|Invalid| ERROR["Show associated sign-in error"]
-  VALID -->|Allowed| API["authApi.signIn.email posts credentials"]
-  API -->|Transport failure| ERROR
-  API --> SERVER["SessionController.store validates input and calls SessionService.signIn"]
-  SERVER -->|Invalid or refused| ERROR
-  SERVER --> KIT["SessionService.signIn delegates to PasswordSignInService.signInWithPassword, which calls Account Kit authentication.login with signIn.session.forRequest()"]
-  KIT -->|Credential refusal or rate limit| ERROR
-  KIT -->|Sign-in registered| ACTOR["Limited withActor verifies actor, optionally observes member sign-in and builds user response"]
-  ACTOR -->|Follow-up failed after creating session| ERROR
-  ACTOR -->|Accepted| RELOAD["SignInGate onSignedIn reloads document"]
-  RELOAD --> BOOT{"AuthProvider boot query calls fetchBootstrapAuthStatus for GET /api/v1/bootstrap"}
-  BOOT -->|Signed out| GATE
-  BOOT -->|Read could not be resolved| RETRY["AuthError offers Try again"]
-  RETRY --> BOOT
-  BOOT -->|Limited gate| LIMITED["Render AccessScreen"]
-  BOOT -->|Setup required| SETUP["Render CompanySetup"]
-  BOOT -->|Passed| APP["Mount RouterProvider and continue to company entry"]
-```
-
-See [Check the current session](../account/US-ACCOUNT-08-session-verification.md#code-flow) for the session and projection read, [Account admission](../REFERENCE.md#account-admission) for the access gates and [Wait for the requested page](US-NAV-03-loading-gate.md#code-flow) for company entry.
-
-**Code references:** [Exact public entry matchers](../../../apps/frontend/src/auth/authEntryRoute.ts#L21) · [SignInGate](../../../apps/frontend/src/auth/AuthProvider.tsx#L247) · [session_controller.ts:24](../../../apps/backend/app/controllers/session_controller.ts#L24) · [session validator](../../../apps/backend/app/validators/session.ts#L11) · [auth routes](../../../apps/backend/start/routes/auth.ts#L15) · [AuthProvider.tsx:107](../../../apps/frontend/src/auth/AuthProvider.tsx#L107) · [fetchBootstrapAuthStatus](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L59) · [Bootstrap route](../../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapController](../../../apps/backend/app/controllers/bootstrap_controller.ts#L16) · [SignInForm.tsx](../../../apps/frontend/src/auth/SignInForm.tsx#L46) · [usePasswordSignIn.ts](../../../apps/frontend/src/auth/usePasswordSignIn.ts#L9) · [session_service.ts](../../../apps/backend/app/services/auth/session_service.ts#L98) · [password_sign_in_service.ts](../../../apps/backend/app/services/auth/password_sign_in_service.ts#L46) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L262) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L362) · [password_sessions.spec.ts](../../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L143)

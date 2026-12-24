@@ -26,21 +26,3 @@ flowchart TD
   human2 -->|Match system selected| OS["Appearance tracks later OS scheme changes"]
   human2 -->|Storage unavailable| TEMP["Current session still uses the chosen appearance"]
 ```
-
-## Code flow
-
-The CSS uses the resolved scheme.
-
-```mermaid
-flowchart TD
-  read["readRuntimeInitialState loads readStoredTheme with light fallback"] --> boot["main applies theme at boot and installs watchSystemTheme"]
-  control["SettingsAppearanceSection passes the selected theme to setTheme"] --> save["writeStoredTheme attempts localStorage and preserves the in-memory choice"]
-  save --> paint["applyThemeToDom uses resolveTheme and sets html data-theme"]
-  save --> state["Runtime store retains the selected preference"]
-  boot --> paint
-  boot -->|OS scheme changes| watch{"watchSystemTheme sees system selected?"}
-  watch -->|yes| paint
-  watch -->|no| keep["Keep the explicit scheme"]
-```
-
-**Code references:** [SettingsAppearanceSection.tsx:55](../../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L55) · [readRuntimeInitialState](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L67) · [setTheme](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L103) · [main.tsx:20](../../../apps/frontend/src/main.tsx#L20) · [theme.ts:25](../../../apps/frontend/src/lib/theme.ts#L25) · [theme.ts:49](../../../apps/frontend/src/lib/theme.ts#L49)

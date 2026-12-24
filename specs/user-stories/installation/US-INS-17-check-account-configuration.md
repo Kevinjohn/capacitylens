@@ -36,19 +36,3 @@ flowchart TD
   ACCOUNT -->|Checks pass| DONE["Use the report as configuration evidence"]
   ACCESS -->|Checks pass| DONE
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CLI["Package commands are registered at app boot"] --> KIT["AccountKitDoctor.run reads installed config and calls runDoctor"]
-  CLI --> ACL["AccessControlDoctor.run resolves Access Control, Lucid and package versions"]
-  KIT -->|Findings| KITFAIL["Print failed checks and exit 1"]
-  KIT -->|Clean| KITPASS["Print the results and limits of the checks"]
-  ACL --> SCAN["runDoctor checks one database snapshot with the optional scope filter"]
-  SCAN -->|Clean or findings| REPORT["Print rows or JSON; exit 0 or 1 respectively"]
-  ACL -->|Cannot run| ERROR["Print error and exit 2"]
-  SCAN -->|Cannot run| ERROR
-```
-
-**Code references:** [Account Kit doctor v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/doctor.ts) · [Access Control doctor command v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/commands/doctor.ts) · [Access Control checks v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/src/doctor.ts) · [Application command registration](../../../apps/backend/adonisrc.ts#L34-L37)

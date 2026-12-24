@@ -17,6 +17,7 @@ import {
   buildResourceBand,
   createResourceComparator,
 } from '@/lib/resourceGrouping'
+import { buildSeriesEnds } from '@/lib/buildSeriesEnds'
 import { groupByResourceId } from './schedulerModelIndexing'
 import { includeRenderableDateRange } from '@/lib/renderableDateRanges'
 import { createAllocationFilters } from './schedulerModelFilters'
@@ -174,27 +175,19 @@ function createSchedulerRowBuilder({
 }: CreateSchedulerRowBuilderInput) {
   const { data, geom, days, visibleWindow, capacity, filters, preferences } = options
   const allocationFilters = createAllocationFilters(filters, preferences, data)
-  const seriesEndByKey = new Map<string, ISODate>()
-  const allocationsByResource = groupByResourceId(data.allocations, {
-    visit: (allocation) => {
-      if (!allocation.seriesId || !isValidISODate(allocation.endDate)) return
-      const key = `${allocation.companyId}\u0000${allocation.seriesId}`
-      const current = seriesEndByKey.get(key)
-      if (current === undefined || allocation.endDate > current) {
-        seriesEndByKey.set(key, allocation.endDate)
-      }
-    },
-  })
   const closures = data.closures.filter(includeRenderableDateRange)
   return {
     buildRow: createRowBuilder({
       model: { geom, days },
       companyWorkingDays,
       laneLayout: SCHEDULER_LANE_LAYOUT,
-      allocationsByResource,
+      allocationsByResource: groupByResourceId(data.allocations),
       timeOffByResource: groupByResourceId(data.timeOff.filter(includeRenderableDateRange)),
       closures,
-      seriesEndByKey,
+      // Only the end date has to be valid here: a booking the grid cannot draw can still end a series.
+      seriesEndByKey: buildSeriesEnds(
+        data.allocations.filter(({ endDate }) => isValidISODate(endDate))
+      ),
       allocationFilters,
       capacitySource: createCapacitySource({ days, visibleWindow, capacity, closures }),
     }),

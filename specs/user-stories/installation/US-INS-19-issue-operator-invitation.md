@@ -23,7 +23,7 @@ As a hosting operator, I want to issue an invitation from the backend so that an
 
 - Without `--print`, the command requests email delivery. Without a configured mail host the product callback has no Team request in which to return a link. The invitation can be saved without reaching the recipient. Reissue with `--print` and deliver the replacement privately.
 - Issuing the invitation creates no account or membership. It replaces a pending invitation for the same address and scope, and the newly issued link expires in seven days.
-- A recipient follows [the browser acceptance flow](../team/US-TEAM-04-accept-invitation.md). An unscoped invitation adds no company membership. A valid scoped invitation can add its specified role when accepted; invalid, missing or unready company scope, an invalid membership role or an existing membership refuses that grant.
+- A recipient follows [the browser acceptance flow](../team/US-TEAM-04-accept-invitation.md). An unscoped invitation adds no company membership. A valid scoped invitation can add its specified role when accepted; invalid, missing or unready company scope, an invalid membership role or an existing membership refuses that grant. A refused grant undoes the whole acceptance, so no account is created and the link stays unused.
 - The operator is recorded without an inviter identity, so acceptance supplies no inviter approval. The person still needs to satisfy the installation's admission checks, including approval. Use [the bootstrap command](US-INS-01-install-one-agency.md) for the first Owner or [operator approval](US-INS-09-approve-admission.md) for an eligible existing account.
 - If the invitation commits and follow-up delivery or notification fails, read the reported result and treat any retry as a replacement. Printing a link makes the operator responsible for giving it to the intended recipient.
 
@@ -44,26 +44,3 @@ flowchart TD
   ACCOUNT --> CHECK["Complete verification or approval as required"]
   SCOPED --> CHECK
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CLI["InviteAccount.run calls AccountKit.operator.invite"] --> ISSUE["issueOperatorInvitation validates delivery, email, role length and scope"]
-  ISSUE -->|Already registered or invalid| ERROR["Report command failure"]
-  ISSUE --> STORE["storeInvitation replaces pending row for email and scope with inviterId null"]
-  STORE -->|Print flag| FOLLOW["Print the acceptance link"]
-  STORE -->|Default delivery| NOTIFY{"Mail configured?"}
-  NOTIFY -->|Yes| MAIL["Attempt email and report any committed follow-up failure"]
-  NOTIFY -->|No| MISS["invitationProvision finds no request capture slot and logs the missed delivery"]
-  STORE -->|Recipient presents valid proof| CALLBACK["PackageCallbacksProvider records evidence without inviter approval"]
-  CALLBACK --> SCOPE{"Scoped invitation?"}
-  SCOPE -->|No| ACCOUNT["No membership inserted"]
-  SCOPE -->|Yes| MEMBER["Access Control checks canonical stored scope, readiness and non-Owner role in acceptance transaction"]
-  MEMBER -->|Refusal| ROLLBACK["Acceptance cannot commit"]
-  MEMBER -->|Valid| INSERT["Insert membership and run product membership effects"]
-  ACCOUNT --> ADMIT["Product admission gate still evaluates requirements"]
-  INSERT --> ADMIT
-```
-
-**Code references:** [InvitationLinkCapture.record](../../../apps/backend/app/services/admission/invitation_link_capture.ts) · [InviteAccount.run](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/invite.ts) · [issueOperatorInvitation](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/operator.ts) · [Invitation delivery](../../../apps/backend/config/account_kit.ts#L56-L68) · [Invitation lifetime](../../../apps/backend/config/account_kit.ts#L98) · [Product admission policy](../../../apps/backend/config/admission.ts#L28-L30) · [Access Control acceptance callbacks](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/src/account_kit_callbacks.ts) · [Membership acceptance](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/src/memberships.ts)

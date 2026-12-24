@@ -30,19 +30,3 @@ flowchart TD
   human2 --> human3
   human3 --> human4
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  model["SchedulerGridSurface supplies grid role, two columns and logical row count"] --> columns["SchedulerGridHeader names column headers at row one"]
-  model --> rows["SchedulerGridRows mounts projected, expanded rows with indices"]
-  rows --> group["SchedulerGridGroupHeader exposes indexed group heading and collapsed or utilisation summary"]
-  rows --> header["SchedulerGridRowHeader renders rowheader in column one"]
-  header --> summary["buildRowScreenReaderSummary distinguishes two-week overSoon from timeline counts"]
-  summary --> conditional["Include personal utilisation when enabled and tracked; omit allocation count in Time off mode"]
-  conditional --> text["Render nonempty summary parts in sr-only text"]
-  rows --> cell["ResourceLane provides gridcell in column two"]
-```
-
-**Code references:** [SchedulerGridHeader](../../../apps/frontend/src/components/scheduler/SchedulerGridHeader.tsx#L18) · [SchedulerGridGroupHeader](../../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L47) · [SchedulerGridRows](../../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L36) · [SchedulerGridSurface](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L259) · [SchedulerGridRowHeader](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L143) · [buildRowScreenReaderSummary.ts:17](../../../apps/frontend/src/components/scheduler/buildRowScreenReaderSummary.ts#L17) · [ResourceLane.tsx:218](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L218)

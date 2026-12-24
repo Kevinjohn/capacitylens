@@ -34,16 +34,3 @@ flowchart TD
   VERIFY -->|Findings| ERR["Review the reported routes and exit status 1"]
   VERIFY -->|Pass| PASS["Review the verified registration report"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CLI["RoutesCommand.run checks that allow-outside-effective requires verify"] -->|Invalid combination| ERROR["Print error and exit 1"]
-  CLI -->|Valid| ROUTER["Resolve registered guard wiring and commit router definitions"]
-  ROUTER --> ANALYZE["analyzeRouteCoverage classifies effective guards and markers"]
-  ANALYZE -->|Verification findings or Account Kit route verification fails| FAIL["Print report and findings; exit 1"]
-  ANALYZE -->|No findings| REPORT["Print route report"]
-```
-
-**Code references:** [RoutesCommand.run v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/routes.ts) · [Package registration](../../../apps/backend/adonisrc.ts#L38) · [CapacityLens verification exclusions](../../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L114-L123)

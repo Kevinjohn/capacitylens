@@ -26,28 +26,3 @@ flowchart TD
   B -->|no| Compact["See the hatch and hear the type with a screen reader"]
   A -->|company closure overlaps view| Closure["See the band where tracked rows have height. Read its name and dates with a screen reader"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Read["Authorized active planning projection contains personal time off and closures"] --> Model["createRowBuilder intersects personal intervals with materialized timeline"]
-  Model -->|outside range or external row| None["No personal block"]
-  Model -->|tracked row and overlap| Render["ResourceLane → ScheduleSignals draws hatched block with spoken type"]
-  Render -->|over 44 px| Label["Show visible type"]
-  Render -->|at most 44 px| Compact["Spoken type only"]
-  Read --> Closure["SchedulerGridRows → ClosureBand clips the visual band and chooses horizontal or vertical label"]
-  Read --> Footer["SchedulerGridFooter provides closure name and dates as screen-reader-only text outside the live region"]
-```
-
-Allocation bars remain a distinct layer. The separate closure band covers tracked rows.
-
-**Code references:**
-
-- [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L44)
-- [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L195)
-- [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L103)
-- [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L167)
-- [SchedulerGridRows.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L49)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L197)
-- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L23)

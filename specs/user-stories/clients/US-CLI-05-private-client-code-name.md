@@ -33,37 +33,3 @@ flowchart TD
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Entry["ClientList opens ClientForm through Add or Edit"] --> Owner{"usePrivateNameFields allows privacy edits?"}
-  Owner -->|no| Protected["Omit controls and disable protected Name"]
-  Owner -->|yes| Form["PrivateNameFields supplies Use code name and Code name"]
-  Form -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
-  Form -->|Save| Check["useEditSubmit parses name, privacy patch and opening row"]
-  Check -->|invalid or stale| Error["Keep draft and report error"]
-  Check -->|create| Create["addClient sends catalogue.create"]
-  Check -->|edit, unchanged| Close
-  Check -->|edit, changed| Update["updateClient sends catalogue.update with opening updatedAt"]
-  Create --> Restricted["CatalogueIntentService.save checks server restricted-field authority"]
-  Update --> Restricted
-  Restricted -->|refused| Error
-  Restricted -->|valid create or update| Receipt["Commit role-projected receipt"]
-  Receipt -->|unconfirmed| Error
-  Receipt -->|acknowledged| Saved["useEditSubmit closes form after accepted receipt"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers transport, projection and refresh outcomes. Protected-field validation is owned by the server even when the browser hides the controls.
-
-**Code references:**
-
-- [ClientForm](../../../apps/frontend/src/components/clients/ClientForm.tsx#L95)
-- [usePrivateNameFields](../../../apps/frontend/src/components/common/usePrivateNameFields.ts#L18)
-- [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L243)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
-- [Restricted fields](../../../apps/backend/app/services/planning/restricted_fields.ts#L21)
-- [Role projection](../../../apps/backend/app/services/planning/state_projection.ts#L41)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

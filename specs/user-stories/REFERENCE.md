@@ -25,12 +25,9 @@ across all 19 areas, including invitations, View as member, planning writes and 
 
 ## Reading the diagrams
 
-Both diagrams render from Mermaid in GitHub. **User flow** uses plain-language flowcharts to show what a person does and sees.
-**Code flow** uses Mermaid to show the relevant components, functions, state and service calls.
-Code references below each diagram link to the implementation used to trace it. Diagrams show
-the story's relevant path, not every internal check or a claim that a browser journey was run.
-An unavailable user flow is explicitly labelled; its code diagram distinguishes retained code
-from missing controls. See [the template](TEMPLATE.md#diagram-conventions) for maintenance rules.
+**User flow** uses a plain-language Mermaid flowchart, which GitHub renders, to show what a person
+does and sees. It shows the story's relevant path, not every internal check or a claim that a
+browser journey was run. An unavailable user flow is explicitly labelled. See [the template](TEMPLATE.md#diagram-conventions) for maintenance rules.
 
 ## Roles and contexts
 
@@ -93,8 +90,8 @@ The exact public [entry matchers](../../apps/frontend/src/auth/authEntryRoute.ts
 the [browser router](../../apps/frontend/src/router.tsx#L165). The
 [auth routes](../../apps/backend/start/routes/auth.ts) and
 [invitation routes](../../apps/backend/start/routes/admission.ts) own the receiving API operations.
-Preview checks the link without consuming it. Each completion story traces its own validation
-and mutation.
+Preview checks the link without consuming it. Each completion story covers its own validation
+and outcomes.
 
 Invitation capture starts before the router records its initial location. The browser replaces
 the current history entry with the same path and query and retains the latest invitation proof
@@ -177,7 +174,7 @@ use the existing tests and [testing guide](../docs/reference/how-it-is-tested.md
   applies security headers before CORS and Origin Guard ([server stack](../../apps/backend/start/kernel.ts#L25)). The shared browser error map displays
   the relevant account request rejection for invalid admission transitions, previously recorded
   invitation evidence or a changed bootstrap approval. A committed outcome remains
-  distinct from a refusal before commit; the story for each action traces its recovery.
+  distinct from a refusal before commit; the story for each action covers its recovery.
 - An Owner or Admin can [sign a member out everywhere](team/US-TEAM-12-sign-out-member-sessions.md).
   The [member mutation](../../apps/backend/app/services/membership/member_mutation_service.ts)
   checks live management authority and revokes the target's sessions with its audit entry in one
@@ -296,7 +293,7 @@ shows search above 10 rows or while a search is active, and filters before slici
 [numbered footer](../../apps/frontend/src/components/common/ListPagination.tsx) hides when the
 filtered results fit on one page. Archive lists use the dedicated read below.
 Team access lists query the server for each scope and search. The [member management story](settings/US-SET-10-member-management.md)
-traces the directory snapshot and the independent numbered member and invitation lists.
+covers the member directory and the independent numbered member and invitation lists.
 See [Find a company member](team/US-TEAM-17-browse-members.md) and
 [Find an outstanding invitation](team/US-TEAM-18-browse-invitations.md).
 [Admission requests](team/US-TEAM-16-review-admission-requests.md) use cursor navigation. See [decision gaps](GAPS.md#further-behaviour-to-reconcile) for exceptions to the

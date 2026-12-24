@@ -36,32 +36,3 @@ flowchart TD
   listError --> lists
   lists -->|Choose a row| action["Open an available member or invitation action"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  team["TeamAccessView checks members:manage before mounting MembersSection"] -->|Unavailable| hidden["Keep member controls hidden"]
-  team -->|Allowed| orchestration["useMembersOrchestration starts scoped reads keyed by user, company and view-as generation"]
-  orchestration --> dir["useTeamDirectory → TeamController.show → TeamService.read checks both management permissions and installation company"]
-  dir -->|Pending or initial 403| hidden
-  dir -->|Other failure or later 403| retry["Show Retry with retained data only for an authorized snapshot"]
-  retry --> orchestration
-  dir -->|Authorized| snapshot["Return role, ownership and Resource-link candidates"]
-  orchestration --> list["useMemberList reads active and suspended pages with independent searches"]
-  list --> server["MembersController.index validates query; MemberDirectoryService.listManaged checks live members:manage"]
-  server --> rows["Return the requested page with per-row management decisions"]
-  orchestration -->|Invitation permission| invite["useInvitationList reads the requested page and search"]
-  invite --> inviteServer["InvitationsController.index checks live invitation authority; InvitationService.listPage searches and pages open invitations"]
-  inviteServer --> inviteRows["Return a page of open invitations"]
-  snapshot --> render["MembersSection permits authorized lists and controls to render"]
-  rows --> render
-  inviteRows --> render
-  server -->|List failure| listRetry["Show list error and Retry with any cached rows for that query"]
-  inviteServer -->|List failure| listRetry
-  listRetry --> orchestration
-```
-
-Continue to [Invite a teammate](../team/US-TEAM-02-invite-member.md#code-flow), [Resend an invitation](../team/US-TEAM-03-manage-invitation.md#code-flow), [Revoke an invitation](../team/US-TEAM-13-revoke-invitation.md#code-flow), [Change a member's role](../team/US-TEAM-06-change-membership.md#code-flow), [Suspend a member](../team/US-TEAM-14-suspend-member.md#code-flow), [Restore a suspended member](../team/US-TEAM-15-restore-member.md#code-flow), [Link a member to a Resource](../team/US-TEAM-07-link-resource.md#code-flow) or [View the company as a member](../team/US-TEAM-08-view-as-member.md#code-flow).
-
-**Code references:** [TeamAccessView.tsx](../../../apps/frontend/src/components/team/TeamAccessView.tsx) · [MembersSection.tsx](../../../apps/frontend/src/components/team/MembersSection.tsx) · [useTeamDirectory.ts](../../../apps/frontend/src/components/team/useTeamDirectory.ts) · [useMemberList.ts](../../../apps/frontend/src/components/team/useMemberList.ts) · [useInvitationList.ts](../../../apps/frontend/src/components/team/useInvitationList.ts) · [team_controller.ts](../../../apps/backend/app/controllers/team_controller.ts) · [members_controller.ts](../../../apps/backend/app/controllers/members_controller.ts) · [useMembersOrchestration.ts](../../../apps/frontend/src/components/team/useMembersOrchestration.ts) · [invitations_controller.ts](../../../apps/backend/app/controllers/invitations_controller.ts) · [invitation_service.ts](../../../apps/backend/app/services/admission/invitation_service.ts) · [team_service.ts](../../../apps/backend/app/services/membership/team_service.ts) · [member_directory_service.ts](../../../apps/backend/app/services/membership/member_directory_service.ts)

@@ -32,27 +32,3 @@ flowchart TD
   N2 -->|Current option becomes unavailable| MISSING["Unavailable activity appears. Bookings for the same activity can still show after a change to Project-specific"]
   MISSING --> CLEAR["Choose another option or All activities"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  OPT["buildFilterOptions supplies active Internal and All projects activities"] --> READY{"EntityFilters has an eligible activity or a retained selection?"}
-  READY -->|No| HIDDEN["Omit Filter by activity"]
-  READY -->|Yes| PICK{"ToolbarActivityFilter resolves current kind or id?"}
-  PICK -->|Unavailable| DISABLED["Keep disabled Unavailable activity visible until selection changes"]
-  PICK -->|Available or no selection| SELECT["Choose kind, activity id or All activities"]
-  DISABLED --> SELECT
-  DISABLED --> RETAIN["A retained activity ID still matches allocation.activityId even after the activity changes to Project-specific"]
-  RETAIN --> ROWS
-  SELECT --> PATCH["buildActivityFilterPatch → setToolbarFilters → setFilters"]
-  PATCH --> LENS{"applyFilterPatch receives a concrete kind or id?"}
-  LENS -->|Yes| MATCH["Clear client and project and match selected kind or id in allocVisible"]
-  LENS -->|No| CLEAR["Clear activity lens and keep any current client or project lens"]
-  MATCH --> ROWS["createRowBuilder and buildSchedulerModel retain matches and apply Show unallocated"]
-  CLEAR --> ROWS
-```
-
-These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The picker omits project-specific activities. A deleted or archived activity has no renderable bars. A retained individual selection still matches by ID, even when the activity becomes project-specific and drops out of the picker. A retained kind still runs the kind predicate. Selecting a concrete client or project clears either activity selection. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity.
-
-**Code references:** [toolbarFilterOptions.ts](../../../apps/frontend/src/components/scheduler/toolbarFilterOptions.ts#L16) · [SchedulerToolbarSections.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L148) · [ToolbarActivityFilter.tsx](../../../apps/frontend/src/components/scheduler/ToolbarActivityFilter.tsx#L25) · [ToolbarActivityFilter.tsx](../../../apps/frontend/src/components/scheduler/ToolbarActivityFilter.tsx#L49) · [setToolbarFilters](../../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L41) · [applyFilterPatch](../../../apps/frontend/src/store/filters.ts#L119) · [schedulerModelFilters.ts](../../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L31) · [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L166) · [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [ToolbarActivityFilter.test.tsx](../../../apps/frontend/src/components/scheduler/ToolbarActivityFilter.test.tsx#L91)

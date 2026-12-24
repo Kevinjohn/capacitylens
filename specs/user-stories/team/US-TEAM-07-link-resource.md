@@ -33,31 +33,3 @@ flowchart TD
   retry --> reconcile
   reconcile -->|Refused or uncertain| error["Read the error and review the current link"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  dialog["MemberResourceDialog shows eligible choices and retained link controls"] --> set["useMemberResourceLinkRequests sends PUT with userId, resourceId and current link revision or null"]
-  dialog -->|Clear existing link| remove["useMemberResourceLinkRequests sends DELETE with userId and existing link revision"]
-  dialog -->|Clear when already unlinked| local["Resolve locally"]
-  set --> put["MemberResourceLinkController checks current actor authority; set checks member and person, revision, retained link and occupancy"]
-  remove --> del["MemberResourceLinkController checks current actor authority; clear requires existing member and exact link revision"]
-  put -->|Eligible and unchanged| noop["Return current matching link"]
-  put -->|Eligible and changed| commit["Write association change, revision and audit"]
-  del -->|Exact revision found| commit
-  put -->|Refused| error["Keep returned error"]
-  del -->|Refused or stale| error
-  set -->|Unknown| unknown["Classify uncertainty"]
-  remove -->|Unknown| unknown
-  commit --> reread["useMemberResourceLinkRequests awaits a directory reload"]
-  noop --> reread
-  local --> reread
-  error --> rereadError["Reread before releasing pending and displaying action error"]
-  unknown --> rereadError
-  reread -->|Accepted| unlock["Release pending and announce success"]
-  reread -->|Failed| retry["Release pending without success; directory exposes retry"]
-  retry --> reread
-```
-
-**Code references:** [MemberResourceLink.tsx](../../../apps/frontend/src/components/team/MemberResourceLink.tsx#L31) · [Dialog actions](../../../apps/frontend/src/components/team/MemberResourceLink.tsx#L157) · [useMemberResourceLinkRequest.ts](../../../apps/frontend/src/components/team/useMemberResourceLinkRequest.ts) · [useTeamDirectory.ts](../../../apps/frontend/src/components/team/useTeamDirectory.ts#L211) · [member_resource_link_controller.ts](../../../apps/backend/app/controllers/member_resource_link_controller.ts#L24) · [member_resource_link_service.ts](../../../apps/backend/app/services/member_resources/member_resource_link_service.ts#L61) · [admission_resource_links.spec.ts](../../../apps/backend/tests/functional/auth/admission_resource_links.spec.ts#L182)

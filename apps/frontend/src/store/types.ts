@@ -139,11 +139,10 @@ export interface SchedulerUI {
   collapsedGroups: string[]
   /** Token that requests focusDate be brought back into view. */
   recenterToken: number
-  /** Transient resource-row jump. Each request starts unconsumed; SchedulerGrid consumes it only
-   * after finding and scrolling the row, so a temporarily hidden row can retry without replaying
-   * after success. Token-per-request supports repeated jumps to the same id. Never persisted or
-   * placed on the undo stack. */
-  scrollToResource: { id: ID; token: number; consumed: boolean } | null
+  /** The resource whose row the schedule still has to scroll to, or null. SchedulerGrid clears it
+   * only after finding and scrolling the row, so a row that is not in the list yet is retried and
+   * a later jump to the same resource scrolls again. Never persisted or placed on the undo stack. */
+  scrollToResource: ID | null
 }
 
 /** Lifecycle of the latest company directory read, independently of its retained entries. */
@@ -304,7 +303,7 @@ export interface StoreState extends StoreEntityActions {
    * scrollToResource, SchedulerGrid watches this to scroll the row into view.
    * Transient UI: not persisted, not on the undo stack. */
   jumpToResource: (id: ID) => void
-  /** Mark one exact resource-jump token consumed after its row was scrolled into view. A stale
-   * acknowledgement never consumes a newer request. */
-  consumeResourceJump: (token: number) => void
+  /** Clear the jump to this resource after its row was scrolled into view. A waiting jump to
+   * another resource is left alone. */
+  consumeResourceJump: (id: ID) => void
 }

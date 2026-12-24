@@ -24,27 +24,3 @@ flowchart TD
   B -->|Refused| F["Notice shows the refusal"]
   B -->|Unconfirmed| CHECK["Notice asks you to check current planning data before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  ROSTER["ResourceRows and ExternalResourceSection mount FavouriteButton"] --> AUTH{"useCanEdit?"}
-  AUTH -->|No| READ["Star omitted. Shared order stays visible"]
-  AUTH -->|Yes| BTN["FavouriteButton reads isFavourite for aria-pressed and accessible toggle label"]
-  BTN --> TOGGLE["Click passes the opposite of the rendered isFavourite"]
-  TOGGLE --> PATCH["updateResource builds a forward patch against the current owned row"]
-  PATCH -->|missing, blocked or no diff| NOOP["No request"]
-  PATCH -->|changed| SERVER{"mutatePlanning checks planning access, scoped resource and expectedUpdatedAt"}
-  SERVER -->|Accepted| COMMIT["Persist the favourite flag, revision and audit"]
-  SERVER -->|Confirmed refusal| ERROR["FavouriteButton shows notice. Stored flag unchanged"]
-  SERVER -->|Uncertain reply| RELOAD["Planning cache reconciles with authoritative read and surfaces error"]
-  COMMIT --> RECEIPT["acceptReceipt reconciles rows through the shared receipt fast path or fallback read"]
-  RECEIPT --> ORDER["createResourceComparator uses shared favourite rank in roster and Schedule groups"]
-  RELOAD -->|Current read succeeds| ORDER
-  RELOAD -->|Current read fails| WAIT["Wait for normal planning read retry"]
-```
-
-Only Owner, Admin and Editor see the star. Placeholder rows omit it. This is a company-wide persisted flag; every reader sees the projected order. A stale row timestamp triggers a planning refresh. An uncertain reply can have committed, so the canonical read, when available, determines the resulting flag. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for confirmed refusal, uncertainty and write readiness.
-
-**Code references:** [FavouriteButton.tsx](../../../apps/frontend/src/components/resources/FavouriteButton.tsx#L12) · [ResourceListContent.tsx](../../../apps/frontend/src/components/resources/ResourceListContent.tsx#L225) · [ExternalResourceSection.tsx](../../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L75) · [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L283) · [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L338) · [resourceGrouping.ts](../../../apps/frontend/src/lib/resourceGrouping.ts#L117) · [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L213) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [sendPlanningIntent](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [Planning transport](../../../apps/frontend/src/data/planning/planningTransport.ts) · [Planning mutation route](../../../apps/backend/start/routes/planning.ts#L17) · [Mutation controller](../../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../../apps/backend/app/services/planning_service.ts) · [Company write authority](../../../apps/backend/app/services/planning/planning_access_service.ts#L34)
