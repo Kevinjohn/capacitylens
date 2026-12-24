@@ -281,6 +281,19 @@ describe('buildSchedulerModel grouping and order', () => {
     expect(seriesEndOf('s-late')).toBe('2026-06-10')
     expect(seriesEndOf('single')).toBeUndefined()
   })
+
+  it('ends a series on a booking whose start alone is invalid, without drawing that booking', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const data = dataset()
+    data.allocations = [
+      { ...allocation('s-early', 'r1', '2026-06-01', '2026-06-03'), seriesId: 's1' },
+      { ...allocation('s-bad-start', 'r1', '2026-99-99', '2026-06-12'), seriesId: 's1' },
+    ]
+    const bars = rowOf(buildModel(data), 'r1').bars
+    expect(bars.map((bar) => [bar.allocation.id, bar.seriesEnd])).toEqual([
+      ['s-early', '2026-06-12'],
+    ])
+  })
 })
 
 describe('drawing the capacity figures', () => {
