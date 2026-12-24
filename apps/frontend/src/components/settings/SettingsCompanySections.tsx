@@ -120,11 +120,12 @@ export function SettingsCompanyOptions({
                       {saving ? m.settings_company_name_saving() : m.settings_company_name_save()}
                     </Button>
                   )}
-                  {draft && draft.replaces !== companyName && (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      {m.settings_company_name_current({ name: companyName })}
-                    </p>
-                  )}
+                  {/* Always rendered so screen readers announce the text; out of flow while empty. */}
+                  <p role="status" className="text-sm text-muted-foreground empty:absolute">
+                    {draft && draft.replaces !== companyName
+                      ? m.settings_company_name_current({ name: companyName })
+                      : null}
+                  </p>
                   {nameError && (
                     <p id={nameErrorId} role="alert" className="text-sm text-destructive">
                       {nameError}

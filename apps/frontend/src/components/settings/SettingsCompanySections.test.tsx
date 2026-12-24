@@ -147,7 +147,11 @@ describe('SettingsCompanyOptions', () => {
     const input = screen.getByRole('textbox', { name: 'Company name' })
 
     await user.type(input, ' Group')
+    // The empty region must already exist for a screen reader to announce the text put in it.
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
     rerender(options(true, updateSetting, 'Wayne Global', '2026-06-01T09:05:00.000Z'))
+    expect(status).toHaveTextContent('Current name: Wayne Global')
     await user.type(input, ' Ltd')
     expect(input).toHaveValue('Wayne Enterprises Group Ltd')
     await user.click(screen.getByRole('button', { name: 'Save name' }))
