@@ -26,25 +26,3 @@ flowchart TD
   issue -->|Audit fails| undisclosed["Do not disclose link; it expires"]
   deliver --> reset["Owner follows link and chooses a new password"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  command["OwnerResetPassword accepts email and --confirm-server-stopped"] --> database["OperatorDatabase checks operator confirmation, configured SQLite pool and on-disk database"]
-  database -->|Refused| failure["Report bounded command failure"]
-  database --> email["OwnerRecoveryService.recover normalizes and checks the email"]
-  email -->|Invalid| failure
-  email -->|Valid| lock["OperatorDatabase.run takes SQLite exclusive lock; no process-liveness check"]
-  lock -->|Busy or refused| failure
-  lock --> schema["SchemaIntegrityService checks shipped migration journal"]
-  schema -->|Failure| failure
-  schema --> target["Require local-password identity and sole active Owner company"]
-  target -->|Ineligible| failure
-  target --> issue["Account Kit operator.resetLink issues printable single-use bearer"]
-  issue --> audit["Write identity.owner_recovery_issued audit for each eligible company"]
-  audit -->|Failure| undisclosed["Return failure without printing issued bearer"]
-  audit -->|Success| print["Return and print link for private delivery"]
-```
-
-**Code references:** [Command](../../../apps/backend/commands/owner_reset_password.ts#L8) · [OwnerRecoveryService](../../../apps/backend/app/services/operator/owner_recovery_service.ts#L14) · [OperatorDatabase in SQLite Backup v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/src/operator.ts#L65) · [Operator command tests](../../../apps/backend/tests/unit/owner_reset_command.spec.ts#L38) · [Backup and restore guide](https://kevinjohn.github.io/capacitylens/self-hosting/backups-and-restore.html#recover-a-sole-owner-s-local-password)

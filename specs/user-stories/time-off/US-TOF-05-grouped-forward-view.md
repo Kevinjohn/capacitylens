@@ -36,36 +36,3 @@ flowchart TD
   Search -->|No matches| NoMatches["See Nothing matches; Clear search restores focus and page 1"]
   Eligible -->|no| Empty["See No time off booked"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Entry["/timeoff → CompanyDateRoute checks company Today"] -->|loading without a date| Load["Show loader"]
-  Entry -->|read failed without a date| Error["Shell shows planning read error"]
-  Entry -->|date available| Data["TimeOffList reads useActiveScopedData"]
-  Data --> Groups["buildTimeOffGroups uses configured company week start"]
-  Groups -->|ends before week or placeholder hidden| Omit["Omit row from view"]
-  Groups -->|missing resource in input| Unknown["Collect in final fallback group"]
-  Groups -->|eligible resource| Sort["Sort group by resource display name, rows by dates and ID"]
-  Groups -->|no groups after filtering| Empty["PersonalTimeOffSection shows No time off booked"]
-  Sort --> PAGE["useClientPagedList searches by resource name, resets to page 1 and slices 25 entry rows; page groups are rebuilt so continuing resource headings repeat"]
-  PAGE -->|Rows match| SHOW["ClientPagedListContent shows entries and a footer only when more than one page is needed"]
-  PAGE -->|Search has no matches| NOMATCH["Show Nothing matches and Clear search restores focus"]
-  SHOW --> Show["Render groups; write actions use current permissions"]
-  Unknown --> Show
-```
-
-The page consumes the authorized, role-projected [planning read](../REFERENCE.md#planning-reads-and-writes). The missing-resource group is a defensive branch for incomplete input.
-
-**Code references:**
-
-- [router.tsx](../../../apps/frontend/src/router.tsx#L185)
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L56)
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L147)
-- [ClientPagedListContent.tsx](../../../apps/frontend/src/components/common/ClientPagedListContent.tsx)
-- [useClientPagedList.ts](../../../apps/frontend/src/components/common/useClientPagedList.ts)
-- [timeOffView.ts](../../../apps/frontend/src/components/time-off/timeOffView.ts#L41)
-- [projection.ts](../../../packages/shared/src/domain/lifecycle/projection.ts#L36)
-- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L57)
-- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L57)

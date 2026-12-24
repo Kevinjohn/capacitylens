@@ -30,23 +30,3 @@ flowchart TD
   recheck -->|Admitted with suspended membership| recovery["Ask an Owner or Admin to restore membership"]
   recheck -->|Admitted without a membership| next["Continue to the next access step"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  gate["AuthProvider renders AdmissionStep using the accepted admission summary"] --> state{"Domain, invitation or approval refusal?"}
-  state -->|Yes| reason["AdmissionStep renders the first applicable refusal"]
-  state -->|No| buttons["Offer Check again, and Ask for access only before request"]
-  buttons -->|Ask for access| send["authApi.requestAdmission calls AdmissionRequestsController.store on the limited route"]
-  send --> kit["Account Admission checks the session and admission state in its transaction and records an eligible request"]
-  kit -->|Accepted| refresh["AuthProvider onRefresh checks GET /api/v1/bootstrap through fetchBootstrapAuthStatus in report-error mode"]
-  kit -->|Refused| error["Show request error"]
-  send -->|Request failed| error
-  buttons -->|Check again| refresh
-  refresh --> handoff["The resulting access decision determines the next screen"]
-```
-
-See [Join after admission](../account/US-ACCOUNT-09-limited-access.md#code-flow) for the session gates and membership write.
-
-**Code references:** [AccessScreens.tsx](../../../apps/frontend/src/auth/AccessScreens.tsx#L142) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L310) · [fetchBootstrapAuthStatus](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L59) · [Bootstrap route](../../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../../apps/backend/app/services/auth/bootstrap_service.ts#L90) · [admission.ts](../../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../../apps/backend/app/controllers/admission_requests_controller.ts#L20) · [admission.spec.ts](../../../apps/backend/tests/functional/auth/admission.spec.ts#L89)

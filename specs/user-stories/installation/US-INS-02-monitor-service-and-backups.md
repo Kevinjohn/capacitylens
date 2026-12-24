@@ -33,26 +33,3 @@ flowchart TD
   backups -->|Missing or failed| backupIssue["Check backup configuration, permissions, disk space and bundle integrity"]
   backups -->|Recent verified bundle| recovery["Recovery point is available for operator restore procedures"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  route["health.ts registers GET /health/live and GET /health/ready outside the versioned API"] --> live["HealthChecksController.live returns unwrapped {ok: true}"]
-  route --> ready["HealthChecksController.ready runs registered healthChecks"]
-  ready --> check["DatabaseReadinessCheck.run queries SQLite and reads boot-recorded SchemaIntegrityService outcome"]
-  check -->|Query and recorded migration result healthy| ok["Return report with HTTP 200"]
-  check -->|Query fails or recorded migration drift| failed["Log failure without public details; return report with HTTP 503"]
-  configured["CAPACITYLENS_BACKUP_DIR configured"] --> scheduler["BackupProvider creates at startup and schedules daily runs"]
-  scheduler --> create["runBackup creates and logs a verified bundle"]
-  scheduler -->|Create fails| failedCreate["Scheduled run catch logs backup FAILED; operator investigates backup failure"]
-  create --> prune["pruneCooperatively logs retention failures separately"]
-  logs["Operator checks backup logs and verified READY bundles separately"] --> backup["Confirm recent backup or investigate failure"]
-  ok -. "does not establish backup health" .-> logs
-  failed -. "does not report backup outcome" .-> logs
-  create -. "inspect separately" .-> logs
-  prune -. "inspect separately" .-> logs
-  failedCreate --> logs
-```
-
-**Code references:** [health.ts](../../../apps/backend/start/routes/health.ts#L6) · [HealthChecksController](../../../apps/backend/app/controllers/health_checks_controller.ts#L5) · [DatabaseReadinessCheck](../../../apps/backend/app/services/health/database_readiness_check.ts#L9) · [SchemaIntegrityService](../../../apps/backend/app/services/schema_integrity_service.ts#L69) · [BackupProvider](../../../apps/backend/providers/backup_provider.ts#L71) · [Monitoring guide](../../docs/self-hosting/monitoring.md)

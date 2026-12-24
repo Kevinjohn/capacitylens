@@ -26,25 +26,3 @@ flowchart TD
   D --> E["Navigate populated planning and Team access lists for captures"]
   E --> F["Restart when you need the original capture dataset"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  A["dev-demo-capture invokes runDevelopmentStack with demo and capture enabled"] --> B["Create disposable storage, migrate, run demo:prepare and demo:seed"]
-  B --> C["DemoCapture.run calls assertDisposableDemoDatabase"]
-  C --> D["DemoCaptureService validates the seed, Owner and absence of capture rows"]
-  D --> E["Commit populated planning rows and enable external parties"]
-  E --> F["Add linked and unlinked fictional memberships through the account and access services"]
-  F --> G["Sign in unscoped fictional accounts to request admission, revoke their sessions, then issue scoped invitations"]
-  G --> H["Start API and web, probe readiness, and print the local Owner sign-in"]
-  B -->|Failed| I["Launcher stops startup and shuts down its processes"]
-  D -->|Refused| I
-  C -->|Not disposable| I
-  E -->|Failed| I
-  F -->|Failed| I
-  G -->|Failed| I
-  H -->|Readiness failed| I
-```
-
-**Code references:** [Capture launcher](../../../scripts/dev/dev-demo-capture.mjs) · [Setup, startup and cleanup](../../../scripts/dev/dev-fullstack.mjs) · [DemoCapture.run](../../../apps/backend/commands/demo_capture.ts) · [Dataset and validation](../../../apps/backend/app/services/demo_capture_service.ts)

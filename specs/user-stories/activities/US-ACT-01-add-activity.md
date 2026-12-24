@@ -34,36 +34,3 @@ flowchart TD
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Open["ActivityList opens ActivityForm from Add activity"] --> Action{"Form action"}
-  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
-  Action -->|Escape or outside| Dirty{"Form dirty?"}
-  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
-  Dirty -->|no| Close
-  Action -->|Save| Prepare["useEditSubmit prepares and validates draft"]
-  Prepare -->|invalid| Field["Show field error; keep draft"]
-  Prepare -->|valid| Send["addActivity → buildCatalogueCreate → catalogue.create"]
-  Send -->|blocked| OpenForm["Keep form open"]
-  Send -->|dispatched| Commit["CatalogueIntentService.save checks scoped fields and writes via the planning transaction"]
-  Commit -->|accepted receipt| Done["Close form; render current projection"]
-  Commit -->|refused or unconfirmed| Error["Show error through useEditSubmit"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. A blocked create keeps the form open. An already dispatched write can still settle if the form unmounts. Project-specific starts with no Project or phase. The other kinds save both links as null.
-
-**Code references:**
-
-- [ActivityList](../../../apps/frontend/src/components/activities/ActivityList.tsx#L281)
-- [ActivityForm](../../../apps/frontend/src/components/activities/ActivityForm.tsx#L131)
-- [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [FormButtons](../../../apps/frontend/src/components/common/FormButtons.tsx#L17)
-- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L251)
-- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L400)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-- [Project options](../../../apps/frontend/src/components/common/projectOptions.ts#L25)
-- [Retained references and placeholder validation](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L178)

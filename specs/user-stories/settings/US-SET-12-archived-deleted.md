@@ -34,31 +34,3 @@ flowchart TD
   row -->|Hidden by archived parent| parent["Follow the parent link; its owning list selects Archived and opens the page containing that parent"]
   row -->|Authorised archived resource action| anonymise["Review individual anonymisation"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  entry["ArchivedEntitySection reads the resolved planning:write permission"] -->|planning:write| recovery["ArchiveRecoverySection uses useArchiveRecovery"]
-  entry -->|Absent| absent["Omit archived section"]
-  recovery --> gate{"Ready planning data, matching company, real and effective actor, role and resolved write access?"}
-  gate -->|No| skip["Skip the read and expose no rows"]
-  gate -->|Yes| controller["PlanningArchiveController.show calls readArchiveRecovery"]
-  controller --> access{"Live planning:write access?"}
-  access -->|Denied| inline
-  access -->|Granted| archive["archiveRecovery projects the company rows by role"]
-  archive -->|Read failed| inline["Show inline alert"]
-  archive -->|Role-projected rows| rows["ArchivedList groups resource rows when needed and renders an independent ArchivedRows list for each section"]
-  rows --> browse["Each ArchivedRows owns useClientPagedList; case-insensitive search resets page 1 and slices 25 rows"]
-  browse -->|Search has no matches| noMatches["ClientPagedListContent shows Nothing matches and Clear search restores focus"]
-  browse -->|Parent fragment identifies a row| jump["Clear search and show the page holding the linked parent"]
-  browse -->|Rows match| controls["ClientPagedListContent shows rows and a footer only when another page is needed"]
-  controls -->|Row archived directly| restore["Offer Restore and hand off to useLifecycleOperations"]
-  restore -->|Successful reread leaves no recovery rows for this page| active["ArchiveRecoverySection switches to Active and focuses activeContent"]
-  controls -->|Active row hidden by parent| parent["Show parent reason and link where rendered"]
-  controls -->|Eligible archived resource and resources:anonymise| action["Open the individual resource anonymisation confirmation"]
-```
-
-See [Archived records](../REFERENCE.md#archived-records) for the archive read, restoration and query updates. [Restore an archived activity](../activities/US-ACT-05-restore-activity.md#code-flow) traces the restore handoff. [Anonymise an archived resource](../resources/US-RES-16-anonymise-resource.md#code-flow) traces the separate resource action.
-
-**Code references:** [ArchivedEntitySection.tsx](../../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L311) · [ClientPagedListContent.tsx](../../../apps/frontend/src/components/common/ClientPagedListContent.tsx) · [useClientPagedList.ts](../../../apps/frontend/src/components/common/useClientPagedList.ts) · [useArchiveRecovery.ts](../../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13) · [planning_archive_controller.ts](../../../apps/backend/app/controllers/planning_archive_controller.ts#L9) · [readArchiveRecovery](../../../apps/backend/app/services/planning_service.ts#L174) · [archiveRecovery.ts](../../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L31) · [useLifecycleOperations.ts](../../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53) · [ActivityList.tsx](../../../apps/frontend/src/components/activities/ActivityList.tsx#L220) · [archive_recovery.spec.ts](../../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L152)

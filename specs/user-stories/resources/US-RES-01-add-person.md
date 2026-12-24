@@ -49,35 +49,3 @@ flowchart TD
   OUTCOME -->|Write blocked| OPENFORM["Keep the form open"]
   DONE -->|Planning refresh still outstanding| WAIT["Wait for the current planning read before another edit"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  ENTRY["ResourceList opens person ResourceForm"] --> ACTION{"Form action"}
-  ACTION -->|Edit start date for a person| Align["ResourceAvailabilityFields uses createDateRangeStartChange to advance only an earlier valid end"]
-  Align --> ACTION
-  ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM["ResourceForm validates fields before preparing the write"]
-  FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
-  FORM -->|Valid past End date| PAST{"shouldConfirmPastEndDate compares the end date with company Today"}
-  PAST -->|Past date| CONFIRM["PastEndDateConfirmDialog asks whether the date was intentional"]
-  CONFIRM -->|No| ENTRY
-  CONFIRM -->|Yes| PREPARE["useResourceSubmit prepares person fields and availability patch"]
-  PAST -->|Not past| PREPARE
-  PREPARE --> CREATE{"addResource → buildResourceCreate"}
-  CREATE -->|Blocked| HOLD["Keep form open"]
-  CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
-  SEND --> WRITE["ResourceIntentService.save → writeEntity. Validate the person and working pattern, then insert the scoped resource"]
-  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt reconciles rows through the shared receipt fast path or fallback read; useEditSubmit can close"]
-  ACCEPT -->|Person saved| REVEAL["ResourceForm calls ResourceList.revealPerson through onPersonSaved; useRevealSavedSection reveals the engagement section when grouped"]
-  SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
-  SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
-```
-
-`useResourceSubmit` fences completion by the mounted dialog and submitted company. New people get permanent employment and the compatibility value of eight hours. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
-
-**Code references:** [Start-date change](../../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts) · [Text validation](../../../apps/frontend/src/lib/validation.ts#L34) · [ResourceList.tsx](../../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [useRevealSavedSection.ts](../../../apps/frontend/src/components/common/useRevealSavedSection.ts) · [ResourceListContent.tsx](../../../apps/frontend/src/components/resources/ResourceListContent.tsx#L26) · [ResourceForm.tsx](../../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [Past end date comparison](../../../apps/frontend/src/lib/pastEndDate.ts) · [Past end date confirmation](../../../apps/frontend/src/components/common/dialogs.tsx#L255) · [Confirmation copy](../../../apps/frontend/messages/en.json#L427) · [useResourceFormState.ts](../../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [useResourceSubmit.ts](../../../apps/frontend/src/components/resources/useResourceSubmit.ts#L52) · [ResourceAvailabilityFields.tsx](../../../apps/frontend/src/components/resources/ResourceAvailabilityFields.tsx#L26) · [Cancel button](../../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L265) · [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L298)
-
-- [ResourceIntentService.save](../../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
-- [EntityWriteService.writeEntity](../../../apps/backend/app/services/planning/entity_write_service.ts#L110)

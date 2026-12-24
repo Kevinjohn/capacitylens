@@ -31,24 +31,3 @@ flowchart TD
   request -->|Refused| refusal["Read the error"]
   request -->|Uncertain| recover["Read the warning and wait for access reconciliation"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  row["MemberRow exposes edit for a manageable active target"] --> dialog["MemberConfirmations preselects the current role"]
-  dialog -->|Cancel| close["Close without request"]
-  dialog -->|Save role| mutation["createMemberMutations.changeRole skips an unchanged role"]
-  mutation -->|Changed| api["the injected members.update mutation sends companyId, userId and role"]
-  api --> controller["MembersController validates and runs MemberMutationRequestService"]
-  controller --> access["Require live members:manage; MemberMutationService checks target, active status, self and Owner"]
-  access -->|Refused| error["Show refusal"]
-  access -->|Allowed| package["Access Control applies role change in the transaction"]
-  package -->|Changed| audit["Advance planning revision and write audit"]
-  package -->|Unchanged direct request| same["Return current role without change effects"]
-  audit --> done["Show success notice and reload member directory"]
-  same --> done
-  api -->|Unknown outcome| reconcile["Warn and reconcile authoritative access before retry"]
-```
-
-**Code references:** [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx#L121) · [MemberConfirmations.tsx](../../../apps/frontend/src/components/team/MemberConfirmations.tsx#L27) · [createMemberMutations.createRoleMutation](../../../apps/frontend/src/components/team/createMemberMutations.ts) · [MemberMutationRequestService.run](../../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [MembersController.update](../../../apps/backend/app/controllers/members_controller.ts#L40) · [MemberMutationService.changeRole](../../../apps/backend/app/services/membership/member_mutation_service.ts#L46)

@@ -27,16 +27,3 @@ flowchart TD
   A -->|Close without selection| KEEP["Keep the current span"]
   B --> C["Utilisation uses the selected weeks even if fewer days fit"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  A["ToolbarDateNavigation Select emits zoom"] --> B["SchedulerToolbar passes setZoom"]
-  B --> C["schedulerSlice.setZoom updates local UI state"]
-  C --> D["useSchedulerViewport recalculates timeline geometry"]
-  D --> E["useViewportAlignment re-anchors and SchedulerGrid renders the timeline with an 8 px column minimum"]
-  E --> U["applyVisibleUtilisation projects confirmed capacity into the new visible window"]
-```
-
-**Code references:** [ToolbarDateNavigation.tsx:69](../../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx#L69) · [useSchedulerViewport.ts:154](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L154) · [useSchedulerGridModel.ts:124](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L124) · [ToolbarDateNavigation.tsx](../../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx), [SchedulerToolbar.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx), [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts), [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts), [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx)

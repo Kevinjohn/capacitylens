@@ -32,27 +32,3 @@ flowchart TD
   browse --> decision["Choose Approve for any row or Decline for a pending request"]
   decision --> action["Follow Approve or decline company admission"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  access["TeamAccessView mounts AdmissionRequestsPanel for a resolved Owner or Admin outside View as member"] --> query["useAdmissionList reads one status page with the panel search and that list's cursor"]
-  query --> route["GET /admission/requests runs sensitive middleware and admitted effective authentication"]
-  route --> controller["AdmissionRequestsController.index validates status, search and cursor, then calls AdmissionDecisionService.listRequests"]
-  controller --> allowed{"Account Admission confirms current admission and live invitation authority?"}
-  allowed -->|No| failed["Show the read error and Try again"]
-  failed --> query
-  route -->|Refused| failed
-  allowed -->|Yes| filter{"Is there search text?"}
-  filter -->|No| page["Read one Account Admission page of up to 25 requests"]
-  filter -->|Yes| matches["Retain all email matches from package pages until at least 25 matches or the queue ends"]
-  matches --> rows
-  page --> rows["Render this status page and its available cursor controls"]
-  rows -->|Later page emptied| query
-  rows -->|Choose action| decision["Approve or Decline delegates to the admission decision flow"]
-```
-
-See [Approve or decline company admission](../settings/US-SET-19-company-admission.md#code-flow) for decision effects and recovery.
-
-**Code references:** [TeamAccessView.tsx](../../../apps/frontend/src/components/team/TeamAccessView.tsx) · [AdmissionRequestsPanel.tsx](../../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx) · [useAdmissionList.ts](../../../apps/frontend/src/components/team/useAdmissionList.ts) · [admission.ts routes](../../../apps/backend/start/routes/admission.ts#L36) · [admission_requests_controller.ts](../../../apps/backend/app/controllers/admission_requests_controller.ts#L25) · [admission_decision_service.ts](../../../apps/backend/app/services/admission/admission_decision_service.ts#L124) · [admission.spec.ts](../../../apps/backend/tests/functional/auth/admission.spec.ts)
