@@ -73,7 +73,7 @@ Client validation reports an invalid cutoff before a request. The server can sti
 - [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L192)
 - [buildRepeatExpansion.ts](../../../apps/frontend/src/components/scheduler/buildRepeatExpansion.ts#L85)
 - [allocationDraft.ts](../../../apps/frontend/src/components/scheduler/allocationDraft.ts#L146)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L330)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L317)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L84)
 - [save_advisory.ts](../../../apps/backend/app/services/planning/save_advisory.ts#L18)
 - [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

@@ -73,6 +73,6 @@ The slide math uses literal calendar movement for Ignore working days or zero me
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L451)
 - [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L40)
 - [gestureMath.ts](../../../apps/frontend/src/lib/gestureMath.ts#L110)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L385)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L372)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L101)
 - [pendingVisualOverlay.ts](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)

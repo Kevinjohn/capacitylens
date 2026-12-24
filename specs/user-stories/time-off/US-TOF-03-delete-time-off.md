@@ -62,6 +62,6 @@ An eligible Undo restores that individual row, except for a note the person coul
 - [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L199)
 - [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx#L225)
 - [ConfirmRemoveDialog.tsx](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L506)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L493)
 - [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L77)
 - [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L178)

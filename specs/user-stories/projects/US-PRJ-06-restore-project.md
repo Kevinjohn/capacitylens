@@ -66,6 +66,6 @@ flowchart TD
 - [Archive gate](../../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
 - [useLifecycleOperations](../../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
 - [Catalogue lifecycle writer](../../../apps/backend/app/services/planning/planning_writer_service.ts#L79)
-- [Archive recovery tests](../../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L360)
+- [Archive recovery tests](../../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L359)
 - [Archived records](../REFERENCE.md#archived-records)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

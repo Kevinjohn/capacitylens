@@ -63,8 +63,8 @@ Duplicate skips the Save opening-draft check. A date-only edit can still use the
 
 - [AllocationFooter.tsx](../../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L38)
 - [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L224)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L365)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L176)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L352)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L175)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L152)
 - [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L134)
-- [http_contract.spec.ts](../../../apps/backend/tests/functional/planning/http_contract.spec.ts#L580)
+- [http_contract.spec.ts](../../../apps/backend/tests/functional/planning/http_contract.spec.ts#L576)

@@ -49,4 +49,4 @@ flowchart TD
 
 [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) owns authorization, acknowledgement and read recovery. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) owns history for acknowledged writes.
 
-**Code references:** [Schedule gestures](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts) · [Allocation actions](../../../apps/frontend/src/store/planningActions.ts#L385) · [Planning sender](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [Planning queue](../../../apps/frontend/src/data/planning/planningCache.ts#L631) · [Pending visual overlay](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
+**Code references:** [Schedule gestures](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts) · [Allocation actions](../../../apps/frontend/src/store/planningActions.ts#L372) · [Planning sender](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [Planning queue](../../../apps/frontend/src/data/planning/planningCache.ts#L631) · [Pending visual overlay](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
