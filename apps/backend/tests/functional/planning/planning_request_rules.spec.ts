@@ -49,16 +49,16 @@ test.group('planning request rule boundaries', (group) => {
     { operation: 'allocation.create', allocation: newAllocation(data) },
   ]
   /** The row `createAllocation` made: the seed books nothing on that day. */
-  const createdAllocationId = (data: AppData) =>
+  const findCreatedAllocationId = (data: AppData) =>
     data.allocations.find((row) => row.startDate === '2026-11-02')!.id
-  const newTimeOff = (resourceId: string) => ({
+  const buildTimeOff = (resourceId: string) => ({
     id: randomUUID(),
     resourceId,
     startDate: '2026-11-09',
     endDate: '2026-11-09',
     type: 'holiday',
   })
-  const createTimeOff = () => [{ operation: 'timeOff.create', timeOff: newTimeOff('r-alex') }]
+  const createTimeOff = () => [{ operation: 'timeOff.create', timeOff: buildTimeOff('r-alex') }]
   const createPersonWithTimeOff = () => {
     const id = randomUUID()
     return [
@@ -83,7 +83,7 @@ test.group('planning request rule boundaries', (group) => {
           lastAvailableDate: null,
         },
       },
-      { operation: 'timeOff.create', timeOff: newTimeOff(id) },
+      { operation: 'timeOff.create', timeOff: buildTimeOff(id) },
     ]
   }
   const createClosure = () => [
@@ -349,7 +349,7 @@ test.group('planning request rule boundaries', (group) => {
       given: createAllocation,
       intent: (data) => ({
         operation: 'allocation.create',
-        allocation: { ...newAllocation(data), id: createdAllocationId(data) },
+        allocation: { ...newAllocation(data), id: findCreatedAllocationId(data) },
       }),
       status: 422,
       code: 'E_VALIDATION_REFUSAL',
@@ -404,7 +404,7 @@ test.group('planning request rule boundaries', (group) => {
       given: createAllocation,
       intent: (data) => ({
         operation: 'allocation.update',
-        id: createdAllocationId(data),
+        id: findCreatedAllocationId(data),
         changes: { hoursPerDay: 99 },
       }),
       status: 422,
@@ -416,7 +416,7 @@ test.group('planning request rule boundaries', (group) => {
       given: createAllocation,
       intent: (data) => ({
         operation: 'allocation.update',
-        id: createdAllocationId(data),
+        id: findCreatedAllocationId(data),
         changes: { endDate: '2026-11-01' },
       }),
       status: 422,
@@ -428,7 +428,7 @@ test.group('planning request rule boundaries', (group) => {
       given: createTimeOff,
       intent: () => ({
         operation: 'timeOff.create',
-        timeOff: { ...newTimeOff('r-alex'), startDate: '2026-11-06', endDate: '2026-11-02' },
+        timeOff: { ...buildTimeOff('r-alex'), startDate: '2026-11-06', endDate: '2026-11-02' },
       }),
       status: 422,
       code: 'E_VALIDATION_ERROR',
@@ -437,7 +437,7 @@ test.group('planning request rule boundaries', (group) => {
     {
       name: 'time off for an external party',
       given: createTimeOff,
-      intent: () => ({ operation: 'timeOff.create', timeOff: newTimeOff('r-ext-northstar') }),
+      intent: () => ({ operation: 'timeOff.create', timeOff: buildTimeOff('r-ext-northstar') }),
       status: 422,
       code: 'E_VALIDATION_REFUSAL',
       messages: ['Time off can’t be recorded for an external party.'],
@@ -445,7 +445,7 @@ test.group('planning request rule boundaries', (group) => {
     {
       name: 'time off for an unknown resource',
       given: createTimeOff,
-      intent: () => ({ operation: 'timeOff.create', timeOff: newTimeOff('missing-resource') }),
+      intent: () => ({ operation: 'timeOff.create', timeOff: buildTimeOff('missing-resource') }),
       status: 422,
       code: 'E_VALIDATION_REFUSAL',
       messages: ['Time off must reference an existing resource in this company.'],
