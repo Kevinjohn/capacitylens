@@ -34,21 +34,3 @@ flowchart TD
   ROWS -->|No| EMPTY["See No clients yet."]
   EMPTY -->|Writer chooses Add your first client| CREATE["Open Add client"]
 ```
-
-## Code flow
-
-The active list uses the role-projected [planning read](../REFERENCE.md#planning-reads-and-writes). [Restore an archived client](US-CLI-06-restore-client.md) owns the separate archive path.
-
-```mermaid
-flowchart TD
-  ROUTE["Company route renders ClientList"] --> DATA["useActiveScopedData supplies active company rows"]
-  DATA --> SORT["ClientList excludes isBuiltinClient and sorts byName"]
-  SORT -->|Rows exist| PAGE["useClientPagedList filters by client name and slices 25 rows; search resets to page 1 and a shortened last page is clamped"]
-  PAGE --> ITEMS["ClientPagedListContent renders search, rows and footer only when needed; ClientItems renders names and colour swatches"]
-  ITEMS -->|Calendar| FILTER["Clear previous filters and apply the client before navigating to Schedule"]
-  PAGE -->|Search has no matches| NOMATCH["Show Nothing matches and Clear search; clearing restores focus to search"]
-  SORT -->|Empty| EMPTY["EmptyState shows guidance and evaluates useCanEdit for its create shortcut"]
-  EMPTY -->|Writer chooses shortcut| CREATE["useEntityListState.create opens ClientForm"]
-```
-
-**Code references:** [Clients route](../../../apps/frontend/src/router.tsx#L179) · [ClientItems](../../../apps/frontend/src/components/clients/ClientList.tsx) · [ClientList](../../../apps/frontend/src/components/clients/ClientList.tsx) · [ClientPagedListContent](../../../apps/frontend/src/components/common/ClientPagedListContent.tsx) · [useClientPagedList](../../../apps/frontend/src/components/common/useClientPagedList.ts) · [EmptyState](../../../apps/frontend/src/components/common/EmptyState.tsx#L15) · [List controls](../../../apps/frontend/src/components/common/crudButtons.tsx)

@@ -29,34 +29,3 @@ flowchart TD
   Submit -->|accepted| Option["New option appears in matching Project scopes; select it only if Project, Assignee and Activity stayed the same"]
   Option -->|Cancel allocation| Keep["Separately saved activity remains"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Form["AllocationTargetFields checks canEdit and inline activity setting"] -->|disabled| None["Inline control absent"]
-  Form -->|enabled| Inline["addInlineActivity parses name and captures selection version"]
-  Inline -->|invalid| Field["Name error; no write"]
-  Inline --> Send["addActivity sends catalogue.create in selected scope"]
-  Send -->|blocked result| Blocked["Keep current inputs; select no new activity"]
-  Send --> Commit["The planning transaction checks live write access; writeEntity saves activity"]
-  Commit -->|created result| Option["activityCreated stores the option; select it only if selection version still matches"]
-  Option --> Name["Clear inline name only if it still matches the submitted text"]
-  Commit -->|refused| Error["Form error; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read may contain activity; no replay"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the separate catalogue write. Creating an activity leaves the allocation’s opening row timestamp intact. The reducer stores the option, and the picker includes it when it matches the current Project scope. Selection and draft name updates follow their own checks. Discarding the allocation preserves that saved activity.
-
-**Code references:**
-
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-
-- [AllocationTargetFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L192)
-- [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L188)
-- [Draft basis check](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L82)
-- [Project-scope filter](../../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L267)
-- [Form selection and name reducer](../../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L162)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L251)
-- [catalogue_intent_service.ts](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
-- [allocation.db.spec.ts](../../../e2e/allocation.db.spec.ts#L349)

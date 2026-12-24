@@ -11,7 +11,7 @@ import {
   trusted,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutationInput } from '#tests/helpers/planning/mutations'
+import { mutate, mutationInput } from '#tests/helpers/planning/mutations'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import type { ArchiveRecovery, ArchiveRecoveryRow } from '@capacitylens/shared/domain/lifecycle'
@@ -389,17 +389,10 @@ test.group('identity-only archive recovery', (suite) => {
     )
 
     // Capture the archive-to-active projection boundary on a normal typed operation.
-    const archiveProject = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      editor.cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.archive',
-          entity: { entity: 'projects', id: projectId },
-        })
-      )
-      .send()
+    const archiveProject = await mutate(client, editor.cookie, {
+      operation: 'catalogue.archive',
+      entity: { entity: 'projects', id: projectId },
+    })
     archiveProject.assertStatus(200)
     assert.notInclude(archiveProject.text(), privateProjectName)
     const afterArchive = await signedInAs(
@@ -419,17 +412,10 @@ test.group('identity-only archive recovery', (suite) => {
     assert.notInclude(afterArchive.text(), privateProjectName)
 
     for (const id of ['t-brand', 't-cms']) {
-      const response = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        editor.cookie
-      )
-        .json(
-          mutationInput({
-            operation: 'catalogue.archive',
-            entity: { entity: 'activities', id },
-          })
-        )
-        .send()
+      const response = await mutate(client, editor.cookie, {
+        operation: 'catalogue.archive',
+        entity: { entity: 'activities', id },
+      })
       response.assertStatus(200)
       // t-brand sits under the project archived above, so archiving it hides nothing more.
       if (id === 't-brand')
@@ -578,17 +564,10 @@ test.group('identity-only archive recovery', (suite) => {
     ).send()
     archiveRead.assertStatus(200)
 
-    const advance = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      editor.cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.archive',
-          entity: { entity: 'activities', id: 't-design' },
-        })
-      )
-      .send()
+    const advance = await mutate(client, editor.cookie, {
+      operation: 'catalogue.archive',
+      entity: { entity: 'activities', id: 't-design' },
+    })
     advance.assertStatus(200)
 
     const stale = await restore(
@@ -601,17 +580,10 @@ test.group('identity-only archive recovery', (suite) => {
     stale.assertStatus(409)
     assert.equal(firstError(stale).code, 'E_STALE_REVISION')
 
-    const foreignTarget = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      editor.cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.restore',
-          entity: { entity: 'projects', id: 'p-loft-app' },
-        })
-      )
-      .send()
+    const foreignTarget = await mutate(client, editor.cookie, {
+      operation: 'catalogue.restore',
+      entity: { entity: 'projects', id: 'p-loft-app' },
+    })
     foreignTarget.assertStatus(422)
     assert.isString(validationSentence(foreignTarget))
 

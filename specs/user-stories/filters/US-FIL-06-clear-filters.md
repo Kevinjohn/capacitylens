@@ -29,18 +29,3 @@ flowchart TD
   N2 --> N3
   N2 -->|Paste error already visible| ERROR["The message remains until accepted search input or closing the filter row"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  VIEW["ViewFilters renders Clear filters"] --> ACTIVE{"hasActiveFilters sees a committed restriction?"}
-  ACTIVE -->|No| DISABLED["Button disabled"]
-  ACTIVE -->|Yes, clicked| CLEAR["useToolbarSearch.clearSearch cancels timer and clears the draft"]
-  CLEAR --> STORE["clearFilters replaces ui.filters with buildEmptyFilters"]
-  STORE --> MODEL["buildSchedulerModel re-evaluates rows with the reset filters"]
-```
-
-These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. `hasActiveFilters` checks a nonblank committed search, discipline, work lens or hidden tentative work. Show unallocated alone leaves the button disabled, and `buildEmptyFilters` also resets that flag. The grid’s separate empty-state action calls `clearFilters` directly.
-
-**Code references:** [SchedulerToolbarSections.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L189) · [hasActiveFilters](../../../apps/frontend/src/store/filters.ts#L140) · [useToolbarSearch.ts](../../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L46) · [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L99) · [filters.ts](../../../apps/frontend/src/store/filters.ts#L23) · [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [filters.db.spec.ts](../../../e2e/filters.db.spec.ts#L100)

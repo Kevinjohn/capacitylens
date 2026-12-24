@@ -29,22 +29,3 @@ flowchart TD
   B --> C
   C --> D
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Group["SchedulerGridGroupHeader renders toggle for each visible group"] --> Toggle["toggleGroup updates ui.collapsedGroups"]
-  Toggle --> Flatten["SchedulerGrid.flattenVisibleItems builds items from projected groups"]
-  Flatten -->|collapsed| Omit["Omit group resource rows"]
-  Flatten -->|expanded| Rows["SchedulerGridRows renders the group and its resource rows"]
-  Toggle --> Summary["SchedulerGridGroupHeader updates expanded state and shows hidden count when collapsed"]
-```
-
-The authorized [planning read](../REFERENCE.md#planning-reads-and-writes) supplies the groups’ resources. The toggle updates in-memory Schedule state and sends no planning write. The same control works for discipline, fallback and external groups.
-
-**Code references:**
-
-- [SchedulerGridGroupHeader.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L47)
-- [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L170)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L303) · [SchedulerGridRows.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L24)

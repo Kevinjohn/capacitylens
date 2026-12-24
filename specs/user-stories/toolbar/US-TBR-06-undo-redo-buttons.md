@@ -34,17 +34,3 @@ flowchart TD
   SELECT -->|Session lost| SIGNIN["App rechecks sign-in"]
   SELECT -->|Unconfirmed| CHECK["Check current planning data before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  UI["SchedulerToolbar and globalShortcuts call runScheduleHistoryStep"] --> STORE["planningSessionSlice.stepScheduleHistory guards steppingHistory and ready phase"]
-  STORE -->|Empty or busy| NONE["Return false"]
-  STORE -->|Ready| EXEC["Send the step's one intent via planningCache.execute with withHeldTimestamps"]
-  EXEC -->|Committed| SWAP["commitStep moves entry"]
-  SWAP --> TOAST["Show Change undone or Change redone toast"]
-  EXEC -->|Refused| FAIL["Change nothing and surface the refusal"]
-```
-
-**Code references:** [SchedulerToolbar.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L14) · [scheduleHistoryActions.ts](../../../apps/frontend/src/components/app-shell/scheduleHistoryActions.ts#L7) · [globalShortcuts.ts](../../../apps/frontend/src/components/app-shell/globalShortcuts.ts#L34) · [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts#L1) · [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L183) · [scheduleHistory.test.ts](../../../apps/frontend/src/data/planning/scheduleHistory.test.ts#L1) · [useStore.scheduleHistory.test.ts](../../../apps/frontend/src/store/useStore.scheduleHistory.test.ts#L1)

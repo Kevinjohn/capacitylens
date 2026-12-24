@@ -29,33 +29,3 @@ flowchart TD
   A -->|Dragging| N["Dragging can leave the left edge unsnapped until another eligible scroll"]
   A --> C
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Pan["Prev, Next or zoom updates navigation state"] --> Align["useViewportAlignment uses configured week start when navigation changes geometry"]
-  Today["goToToday or goToDate sets company-week focus and recenter token"] --> Center["Recenter effect aligns to focus even when date matches"]
-  Scroll["useViewportScrolling observes horizontal scroll"] --> Idle["Sample left-edge date; schedule 120 ms idle snap"]
-  Scroll -->|snap disabled, dragging or no horizontal change| None["No free-scroll snap"]
-  End["Drag ends"] --> Sample["Resample scroll state. Another eligible horizontal scroll can schedule a snap"]
-  Idle -->|geometry or week settings change; drag still active at expiry| None
-  Idle --> Target["resolveWeekStartSnapTarget floors to left-edge week and clamps to available timeline"]
-  Target -->|already at boundary or no target| None
-  Target -->|offset differs| Snap["setScrollLeft aligns to available boundary"]
-  Snap --> SYNC["Scroll sampling and useSettledScrollState resynchronize left edge and visible-window summaries"]
-```
-
-Free-scroll snapping defaults on and has an internal test override. Programmatic alignment runs independently.
-
-**Code references:**
-
-- [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L150)
-- [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L154)
-- [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L205)
-- [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L275)
-- [resolveWeekStartSnapTarget.ts](../../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L21)
-- [Runtime snap preference](../../../apps/frontend/src/store/slices/runtimeSlice.ts) and [test-only storage override](../../../apps/frontend/src/lib/displayPrefs.ts#L218)
-- [schedulerConfig.ts](../../../apps/frontend/src/lib/schedulerConfig.ts#L33)
-- [useSchedulerGridModel.ts](../../../apps/frontend/src/components/scheduler/useSchedulerGridModel.ts#L167)
-- [snap-week.db.spec.ts](../../../e2e/snap-week.db.spec.ts#L45)

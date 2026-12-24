@@ -35,20 +35,3 @@ flowchart TD
   DELETE --> REPORT
   START -->|Invalid limit or execution failure| ERR["Read the error and correct the input or database before another pass"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CLI["PruneAccountKit.run resolves the installed Account Kit config"] --> SCAN["pruneExpiredWithScanStatus validates limits and probes tables"]
-  SCAN -->|Invalid limit or database error| ERR["Return command failure"]
-  SCAN --> FILTER["Read a bounded batch of eligible expired rows per table"]
-  FILTER -->|Dry run| COUNT["Count rows that still meet the expiry predicate"]
-  FILTER -->|Cleanup| DELETE["Delete rows that still meet the expiry predicate"]
-  COUNT --> BUDGET{"More eligible rows within the shared budget?"}
-  DELETE --> BUDGET
-  BUDGET -->|Yes| FILTER
-  BUDGET -->|No| REPORT["Report complete, partial, missing or unscanned tables"]
-```
-
-**Code references:** [PruneAccountKit.run v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/prune.ts) · [pruneExpiredWithScanStatus v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/maintenance.ts) · [Package registration](../../../apps/backend/adonisrc.ts#L34) · [Scheduled pruning](../../../apps/backend/providers/maintenance_provider.ts#L33)

@@ -33,23 +33,3 @@ flowchart TD
   verify -->|Failed| hold
   verify -->|Passed| done["Confirm recovery"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  prior["Earlier AppUpgrade.run delegated to db:upgrade"] --> result{"Operator checks migration outcome"}
-  result -->|Migrations ran| restore["Use preMigrationBackupDirectory for both list and restore-prepare in US-INS-06"]
-  result -->|Unknown| stop["Keep service stopped"]
-  restore -->|Failed| stop
-  restore -->|Staged| select["Operator selects the staged CAPACITYLENS_DB with the previous build"]
-  result -->|Confirmed unchanged| same["Operator selects the unchanged database with the previous build"]
-  select --> validate["Follow US-INS-04 through AppUpgrade.run and SchemaIntegrityService.assertSchemaIntegrity"]
-  same --> validate
-  validate -->|Failure| stop
-  validate -->|Success| ready["Start service and follow US-INS-02 through HealthChecksController.ready"]
-  ready -->|503 or unreachable| investigate["Stop and investigate"]
-  ready -->|200| confirm["Operator verifies the restored service and backup health"]
-```
-
-**Code references:** [Backup root](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/src/upgrade.ts) · [Backup decision](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/commands/db_upgrade.ts) · [Upgrade command](../../../apps/backend/commands/app_upgrade.ts) · [Restore staging](US-INS-06-restore-backup.md#code-flow) · [Upgrade checks](US-INS-04-upgrade-release.md#code-flow) · [Migration journal](../../../apps/backend/app/services/schema_integrity_service.ts) · [Readiness and backups](US-INS-02-monitor-service-and-backups.md#code-flow) · [HealthChecksController](../../../apps/backend/app/controllers/health_checks_controller.ts)

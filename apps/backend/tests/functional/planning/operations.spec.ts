@@ -12,11 +12,15 @@ import {
   newAllocation,
   resetPlanningFixture,
   loginAsMember,
-  signIn,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
-import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
+import {
+  mutate,
+  mutationInput,
+  replyBody,
+  validationErrors,
+} from '#tests/helpers/planning/mutations'
+import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('authenticated planning operations', (group) => {
   function listCreatedIds(data: unknown, entity: 'allocations' | 'timeOff'): string[] {
@@ -44,12 +48,10 @@ test.group('authenticated planning operations', (group) => {
     const data = await readState(companyId, true)
     const { cookie: viewerCookie } = await loginAsMember('viewer')
     const allocation = newAllocation(data)
-    const viewer = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      viewerCookie
-    )
-      .json(mutationInput({ operation: 'allocation.create', allocation }))
-      .send()
+    const viewer = await mutate(client, viewerCookie, {
+      operation: 'allocation.create',
+      allocation,
+    })
     viewer.assertStatus(403)
     assert.equal(replyBody(viewer).code, 'E_AUTHORIZATION_DENIED')
 
@@ -57,20 +59,13 @@ test.group('authenticated planning operations', (group) => {
 
     const fullState = await readState()
     const foreignResource = fullState.resources.find((row) => row.companyId === 'a-loft')!
-    const foreign = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.create',
-          allocation: {
-            ...allocation,
-            resourceId: foreignResource.id,
-          },
-        })
-      )
-      .send()
+    const foreign = await mutate(client, cookie, {
+      operation: 'allocation.create',
+      allocation: {
+        ...allocation,
+        resourceId: foreignResource.id,
+      },
+    })
     foreign.assertStatus(422)
     assert.isString(validationSentence(foreign))
     const current = await signedInAs(
@@ -119,39 +114,25 @@ test.group('authenticated planning operations', (group) => {
       },
     ]
     for (const [index, operation] of operations.entries()) {
-      const response = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(
-          mutationInput({
-            operation: 'catalogue.create',
-            entity: {
-              entity: operation.entity,
-              id: operation.id,
-              fields: operation.fields,
-            },
-          })
-        )
-        .send()
+      const response = await mutate(client, cookie, {
+        operation: 'catalogue.create',
+        entity: {
+          entity: operation.entity,
+          id: operation.id,
+          fields: operation.fields,
+        },
+      })
       response.assertStatus(200)
       assert.equal(replyBody(response).revision, index + 1)
     }
-    const updated = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'phases',
-            id: phaseId,
-            changes: { name: 'Planning' },
-          },
-        })
-      )
-      .send()
+    const updated = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: {
+        entity: 'phases',
+        id: phaseId,
+        changes: { name: 'Planning' },
+      },
+    })
     updated.assertStatus(200)
     assert.equal(replyBody(updated).revision, 6)
     const state = await readState(companyId, true)
@@ -195,25 +176,13 @@ test.group('authenticated planning operations', (group) => {
       firstAvailableDate: null,
       lastAvailableDate: null,
     }
-    const created = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'resource.create', id, fields }))
-      .send()
+    const created = await mutate(client, cookie, { operation: 'resource.create', id, fields })
     created.assertStatus(200)
-    const updated = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id,
-          changes: { jobTitle: 'Lead Designer' },
-        })
-      )
-      .send()
+    const updated = await mutate(client, cookie, {
+      operation: 'resource.update',
+      id,
+      changes: { jobTitle: 'Lead Designer' },
+    })
     updated.assertStatus(200)
     const state = await readState(companyId, true)
     const resource = state.resources.find((row) => row.id === id)
@@ -238,18 +207,11 @@ test.group('authenticated planning operations', (group) => {
     const before = await readState(companyId, true)
     const changedDays = external!.workingDays.includes(0) ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4]
 
-    const refused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: external!.id,
-          changes: { workingDays: changedDays },
-        })
-      )
-      .send()
+    const refused = await mutate(client, cookie, {
+      operation: 'resource.update',
+      id: external!.id,
+      changes: { workingDays: changedDays },
+    })
 
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
@@ -275,18 +237,11 @@ test.group('authenticated planning operations', (group) => {
       ['disciplineId', data.disciplines[0]!.id],
       ['projectId', data.projects[0]!.id],
     ] as const) {
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(
-          mutationInput({
-            operation: 'resource.update',
-            id: external.id,
-            changes: { [field]: value },
-          })
-        )
-        .send()
+      const refused = await mutate(client, cookie, {
+        operation: 'resource.update',
+        id: external.id,
+        changes: { [field]: value },
+      })
       refused.assertStatus(422)
       assert.deepEqual(refused.body(), {
         errors: [
@@ -309,18 +264,11 @@ test.group('authenticated planning operations', (group) => {
     const auditBefore = await db.from('audit_entries').where('company_id', companyId)
     const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
 
-    const refused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'closure.create',
-          id,
-          fields: { name: 'Invalid range', startDate: '2026-12-31', endDate: '2026-01-01' },
-        })
-      )
-      .send()
+    const refused = await mutate(client, cookie, {
+      operation: 'closure.create',
+      id,
+      fields: { name: 'Invalid range', startDate: '2026-12-31', endDate: '2026-01-01' },
+    })
 
     refused.assertStatus(422)
     assert.isNotEmpty(validationErrors(refused))
@@ -348,112 +296,67 @@ test.group('authenticated planning operations', (group) => {
     const { cookie: ownerCookie } = await loginAsMember()
     const clientId = randomUUID()
     const color = data.clients.find((row) => row.companyId === companyId && !row.builtin)!.color
-    const privateClient = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      ownerCookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'clients',
-            id: clientId,
-            fields: { name: 'Bruce Wayne', color, isPrivate: true, codeName: 'Boardroom' },
-          },
-        })
-      )
-      .send()
+    const privateClient = await mutate(client, ownerCookie, {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'clients',
+        id: clientId,
+        fields: { name: 'Bruce Wayne', color, isPrivate: true, codeName: 'Boardroom' },
+      },
+    })
     privateClient.assertStatus(200)
     const timeOffId = randomUUID()
     const resourceId = data.resources.find(
       (row) => row.companyId === companyId && row.kind === 'person'
     )!.id
-    const timeOff = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      ownerCookie
-    )
-      .json(
-        mutationInput({
-          operation: 'timeOff.create',
-          timeOff: {
-            id: timeOffId,
-            resourceId,
-            startDate: '2026-11-02',
-            endDate: '2026-11-02',
-            type: 'holiday',
-            note: 'Private note',
-          },
-        })
-      )
-      .send()
+    const timeOff = await mutate(client, ownerCookie, {
+      operation: 'timeOff.create',
+      timeOff: {
+        id: timeOffId,
+        resourceId,
+        startDate: '2026-11-02',
+        endDate: '2026-11-02',
+        type: 'holiday',
+        note: 'Private note',
+      },
+    })
     timeOff.assertStatus(200)
 
     const { cookie } = await loginAsMember('editor')
-    const nameEdit = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: { entity: 'clients', id: clientId, changes: { name: 'Redacted echo', color } },
-        })
-      )
-      .send()
+    const nameEdit = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: { entity: 'clients', id: clientId, changes: { name: 'Redacted echo', color } },
+    })
     nameEdit.assertStatus(400)
     assert.equal(replyBody(nameEdit).code, 'E_NO_CHANGE')
-    const colourEdit = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'clients',
-            id: clientId,
-            changes: {
-              color: data.clients.find((row) => row.companyId === companyId && row.color !== color)!
-                .color,
-            },
-          },
-        })
-      )
-      .send()
+    const colourEdit = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: {
+        entity: 'clients',
+        id: clientId,
+        changes: {
+          color: data.clients.find((row) => row.companyId === companyId && row.color !== color)!
+            .color,
+        },
+      },
+    })
     colourEdit.assertStatus(200)
-    const notePreserved = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({ operation: 'timeOff.update', id: timeOffId, changes: { type: 'sick' } })
-      )
-      .send()
+    const notePreserved = await mutate(client, cookie, {
+      operation: 'timeOff.update',
+      id: timeOffId,
+      changes: { type: 'sick' },
+    })
     notePreserved.assertStatus(200)
-    const privacyRefused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: { entity: 'clients', id: clientId, changes: { isPrivate: false } },
-        })
-      )
-      .send()
+    const privacyRefused = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: { entity: 'clients', id: clientId, changes: { isPrivate: false } },
+    })
     privacyRefused.assertStatus(403)
-    const noteRefused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'timeOff.update',
-          id: timeOffId,
-          changes: { note: 'Read it' },
-        })
-      )
-      .send()
+    const noteRefused = await mutate(client, cookie, {
+      operation: 'timeOff.update',
+      id: timeOffId,
+      changes: { note: 'Read it' },
+    })
     noteRefused.assertStatus(403)
     const state = await readState(companyId, true)
     assert.equal(state.clients.find((row) => row.id === clientId)?.name, 'Bruce Wayne')
@@ -502,57 +405,28 @@ test.group('authenticated planning operations', (group) => {
     const allocation = newAllocation(data)
     let groupIds: string[] = [randomUUID()]
     const writes: Array<[string, () => Promise<{ body(): unknown; status(): number }>]> = [
-      [
-        'create',
-        () =>
-          signedInAs<ApiRequest>(
-            client.visit('api.planning_mutations.store', { companyId }),
-            cookie
-          )
-            .json(mutationInput({ operation: 'allocation.create', allocation }))
-            .send(),
-      ],
+      ['create', () => mutate(client, cookie, { operation: 'allocation.create', allocation })],
       [
         'update',
         () =>
-          signedInAs<ApiRequest>(
-            client.visit('api.planning_mutations.store', { companyId }),
-            cookie
-          )
-            .json(
-              mutationInput({
-                operation: 'allocation.update',
-                id: allocation.id,
-                changes: { hoursPerDay: 3 },
-              })
-            )
-            .send(),
+          mutate(client, cookie, {
+            operation: 'allocation.update',
+            id: allocation.id,
+            changes: { hoursPerDay: 3 },
+          }),
       ],
       [
         'delete',
-        () =>
-          signedInAs<ApiRequest>(
-            client.visit('api.planning_mutations.store', { companyId }),
-            cookie
-          )
-            .json(mutationInput({ operation: 'allocation.delete', id: allocation.id }))
-            .send(),
+        () => mutate(client, cookie, { operation: 'allocation.delete', id: allocation.id }),
       ],
       [
         'group create',
         async () => {
-          const reply = await signedInAs<ApiRequest>(
-            client.visit('api.planning_mutations.store', { companyId }),
-            cookie
-          )
-            .json(
-              mutationInput({
-                operation: 'allocation.createGroup',
-                allocation: { ...allocation, id: groupIds[0] },
-                repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-09' },
-              })
-            )
-            .send()
+          const reply = await mutate(client, cookie, {
+            operation: 'allocation.createGroup',
+            allocation: { ...allocation, id: groupIds[0] },
+            repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-09' },
+          })
           // The server minted the later occurrence; the group delete below names it.
           groupIds = listCreatedAllocationIds((reply.body() as { data: unknown }).data)
           return reply
@@ -560,13 +434,7 @@ test.group('authenticated planning operations', (group) => {
       ],
       [
         'group delete',
-        () =>
-          signedInAs<ApiRequest>(
-            client.visit('api.planning_mutations.store', { companyId }),
-            cookie
-          )
-            .json(mutationInput({ operation: 'allocation.deleteGroup', ids: groupIds }))
-            .send(),
+        () => mutate(client, cookie, { operation: 'allocation.deleteGroup', ids: groupIds }),
       ],
     ]
     for (const [name, write] of writes) {
@@ -591,21 +459,14 @@ test.group('authenticated planning operations', (group) => {
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
-    const { cookie } = await signIn(client)
+    const { cookie } = await loginAsMember()
     const allocation = newAllocation(data)
     const repeatGroup = (until: string) =>
-      withSessionCookie<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(
-          mutationInput({
-            operation: 'allocation.createGroup',
-            allocation,
-            repeat: { pattern: { kind: 'weeks', interval: 1 }, until },
-          })
-        )
-        .send()
+      mutate(client, cookie, {
+        operation: 'allocation.createGroup',
+        allocation,
+        repeat: { pattern: { kind: 'weeks', interval: 1 }, until },
+      })
 
     // Six calendar months after 2 November is 2 May.
     const tooLate = await repeatGroup('2027-05-03')
@@ -631,12 +492,7 @@ test.group('authenticated planning operations', (group) => {
     assert.isTrue(saved.every((row) => row?.seriesId === saved[0]!.seriesId))
 
     // Deleting the minted ids removes the entire repeated group.
-    const removed = await withSessionCookie<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'allocation.deleteGroup', ids }))
-      .send()
+    const removed = await mutate(client, cookie, { operation: 'allocation.deleteGroup', ids })
     removed.assertStatus(200)
     assert.deepEqual(await rows(), [undefined, undefined, undefined, undefined])
   })
@@ -648,16 +504,9 @@ test.group('authenticated planning operations', (group) => {
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
-    const { cookie } = await signIn(client)
+    const { cookie } = await loginAsMember()
     const allocation = newAllocation(data)
-    const mutate = (intent: Record<string, unknown>) =>
-      withSessionCookie<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(mutationInput(intent))
-        .send()
-    const created = await mutate({
+    const created = await mutate(client, cookie, {
       operation: 'allocation.createGroup',
       allocation,
       repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-23' },
@@ -666,14 +515,17 @@ test.group('authenticated planning operations', (group) => {
     const ids = listCreatedAllocationIds((created.body() as { data: unknown }).data)
     assert.lengthOf(ids, 4)
     const oneOff = { ...newAllocation(data), startDate: '2026-11-17', endDate: '2026-11-17' }
-    const single = await mutate({ operation: 'allocation.create', allocation: oneOff })
+    const single = await mutate(client, cookie, {
+      operation: 'allocation.create',
+      allocation: oneOff,
+    })
     single.assertStatus(200)
     const present = () =>
       readState(companyId, true).then((state) =>
         [...ids, oneOff.id].map((id) => state.allocations.some((row) => row.id === id))
       )
 
-    const refused = await mutate({
+    const refused = await mutate(client, cookie, {
       operation: 'allocation.delete',
       id: oneOff.id,
       scope: 'future',
@@ -682,7 +534,11 @@ test.group('authenticated planning operations', (group) => {
     assert.isString(validationSentence(refused))
 
     // Only the selected id is sent; the server finds the later occurrences itself.
-    const tail = await mutate({ operation: 'allocation.delete', id: ids[1], scope: 'future' })
+    const tail = await mutate(client, cookie, {
+      operation: 'allocation.delete',
+      id: ids[1],
+      scope: 'future',
+    })
     tail.assertStatus(200)
     assert.deepEqual(await present(), [true, false, false, false, true])
   })
@@ -694,7 +550,7 @@ test.group('authenticated planning operations', (group) => {
   }) => {
     configureAuth(cleanup)
     const data = await readState(companyId, true)
-    const { cookie } = await signIn(client, 'editor')
+    const { cookie } = await loginAsMember('editor')
     const resourceId = data.resources.find(
       (row) => row.companyId === companyId && row.kind === 'person'
     )!.id
@@ -706,18 +562,11 @@ test.group('authenticated planning operations', (group) => {
       type: 'holiday',
     }
     const repeatTimeOff = (until: string) =>
-      withSessionCookie<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(
-          mutationInput({
-            operation: 'timeOff.repeat',
-            timeOff,
-            repeat: { pattern: { kind: 'weeks', interval: 2 }, until },
-          })
-        )
-        .send()
+      mutate(client, cookie, {
+        operation: 'timeOff.repeat',
+        timeOff,
+        repeat: { pattern: { kind: 'weeks', interval: 2 }, until },
+      })
 
     // Eleven calendar months after November end with October.
     const tooLate = await repeatTimeOff('2027-11-01')
@@ -746,12 +595,7 @@ test.group('authenticated planning operations', (group) => {
     assert.isTrue(saved.every((row) => row?.resourceId === resourceId && row.type === 'holiday'))
 
     // Deleting the minted ids removes the entire repeated group.
-    const removed = await withSessionCookie<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'timeOff.deleteGroup', ids }))
-      .send()
+    const removed = await mutate(client, cookie, { operation: 'timeOff.deleteGroup', ids })
     removed.assertStatus(200)
     assert.deepEqual(await rows(), [undefined, undefined, undefined])
   })
@@ -770,87 +614,54 @@ test.group('authenticated planning operations', (group) => {
       (response.body() as { data: { advisory?: unknown } }).data.advisory
 
     // The saved row is not counted against itself.
-    const created = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'allocation.create', allocation }))
-      .send()
+    const created = await mutate(client, cookie, { operation: 'allocation.create', allocation })
     created.assertStatus(200)
     assert.deepEqual(advisory(created), { overDays: 0, timeOffDays: 0 })
 
     // A copy on the same days adds five hours to five: ten is over eight on each of five days.
-    const duplicated = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.duplicate',
-          sourceAllocationId: allocation.id,
-          occurrence: { id: randomUUID(), startDate: '2026-11-02', endDate: '2026-11-06' },
-        })
-      )
-      .send()
+    const duplicated = await mutate(client, cookie, {
+      operation: 'allocation.duplicate',
+      sourceAllocationId: allocation.id,
+      occurrence: { id: randomUUID(), startDate: '2026-11-02', endDate: '2026-11-06' },
+    })
     duplicated.assertStatus(200)
     assert.deepEqual(advisory(duplicated), { overDays: 5, timeOffDays: 0 })
 
     // Three plus five is exactly eight, which is not over capacity.
-    const updated = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.update',
-          id: allocation.id,
-          changes: { hoursPerDay: 3 },
-        })
-      )
-      .send()
+    const updated = await mutate(client, cookie, {
+      operation: 'allocation.update',
+      id: allocation.id,
+      changes: { hoursPerDay: 3 },
+    })
     updated.assertStatus(200)
     assert.deepEqual(advisory(updated), { overDays: 0, timeOffDays: 0 })
     assert.notProperty((updated.body() as { data: unknown }).data, 'repeatAdvisory')
 
-    const timeOff = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'timeOff.create',
-          timeOff: {
-            id: randomUUID(),
-            resourceId: allocation.resourceId,
-            startDate: '2026-12-02',
-            endDate: '2026-12-02',
-            type: 'holiday',
-          },
-        })
-      )
-      .send()
+    const timeOff = await mutate(client, cookie, {
+      operation: 'timeOff.create',
+      timeOff: {
+        id: randomUUID(),
+        resourceId: allocation.resourceId,
+        startDate: '2026-12-02',
+        endDate: '2026-12-02',
+        type: 'holiday',
+      },
+    })
     timeOff.assertStatus(200)
     assert.notProperty((timeOff.body() as { data: unknown }).data, 'advisory')
 
     // Monthly from Monday 2 November: 2 November meets eight booked hours, 2 December is time off,
     // 2 January is a Saturday and 2 February is clear.
-    const repeated = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.createGroup',
-          allocation: {
-            ...allocation,
-            id: randomUUID(),
-            endDate: '2026-11-02',
-            hoursPerDay: 1,
-          },
-          repeat: { pattern: { kind: 'monthly-date' }, until: '2027-02-02' },
-        })
-      )
-      .send()
+    const repeated = await mutate(client, cookie, {
+      operation: 'allocation.createGroup',
+      allocation: {
+        ...allocation,
+        id: randomUUID(),
+        endDate: '2026-11-02',
+        hoursPerDay: 1,
+      },
+      repeat: { pattern: { kind: 'monthly-date' }, until: '2027-02-02' },
+    })
     repeated.assertStatus(200)
     assert.deepEqual(
       ((repeated.body() as { data: unknown }).data as { repeatAdvisory?: unknown }).repeatAdvisory,
@@ -876,24 +687,17 @@ test.group('authenticated planning operations', (group) => {
     )!.id
     const firstId = randomUUID()
     // Weekly from 2 November to 2 November yields only the first entry, so the repeat fails after writing it.
-    const repeat = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'timeOff.repeat',
-          timeOff: {
-            id: firstId,
-            resourceId,
-            startDate: '2026-11-02',
-            endDate: '2026-11-02',
-            type: 'holiday',
-          },
-          repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-02' },
-        })
-      )
-      .send()
+    const repeat = await mutate(client, cookie, {
+      operation: 'timeOff.repeat',
+      timeOff: {
+        id: firstId,
+        resourceId,
+        startDate: '2026-11-02',
+        endDate: '2026-11-02',
+        type: 'holiday',
+      },
+      repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-02' },
+    })
     repeat.assertStatus(422)
     assert.equal(
       validationSentence(repeat),
@@ -903,31 +707,17 @@ test.group('authenticated planning operations', (group) => {
     assert.isFalse(afterRepeat.timeOff.some((row) => row.id === firstId))
 
     const closureId = randomUUID()
-    const closure = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'closure.create',
-          id: closureId,
-          fields: { name: 'Gotham Founders Day', startDate: '2026-11-03', endDate: '2026-11-03' },
-        })
-      )
-      .send()
+    const closure = await mutate(client, cookie, {
+      operation: 'closure.create',
+      id: closureId,
+      fields: { name: 'Gotham Founders Day', startDate: '2026-11-03', endDate: '2026-11-03' },
+    })
     closure.assertStatus(200)
     assert.equal(replyBody(closure).revision, 1)
-    const setting = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'settings.update',
-          changes: { timezone: 'Europe/London', weekStartsOn: 0 },
-        })
-      )
-      .send()
+    const setting = await mutate(client, cookie, {
+      operation: 'settings.update',
+      changes: { timezone: 'Europe/London', weekStartsOn: 0 },
+    })
     setting.assertStatus(200)
     assert.equal(replyBody(setting).revision, 2)
     const read = await signedInAs(client.visit('api.planning.show', { companyId }), cookie).send()
@@ -953,19 +743,15 @@ test.group('authenticated planning operations', (group) => {
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
-    const styled = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'settings.update', changes: { dateStyle: 'month-day' } }))
-      .send()
+    const styled = await mutate(client, cookie, {
+      operation: 'settings.update',
+      changes: { dateStyle: 'month-day' },
+    })
     styled.assertStatus(200)
-    const cleared = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'settings.update', changes: { dateStyle: null } }))
-      .send()
+    const cleared = await mutate(client, cookie, {
+      operation: 'settings.update',
+      changes: { dateStyle: null },
+    })
     cleared.assertStatus(200)
     assert.equal(replyBody(cleared).revision, 2)
     const state = await readState(companyId, true)
@@ -983,17 +769,10 @@ test.group('authenticated planning operations', (group) => {
     const before = await readState(companyId, true)
     const phase = before.phases.find((row) => row.id === 'ph-disc')!
     const target = before.projects.find((row) => row.id === 'p-brand')!
-    const refused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: { entity: 'phases', id: phase.id, changes: { projectId: target.id } },
-        })
-      )
-      .send()
+    const refused = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: { entity: 'phases', id: phase.id, changes: { projectId: target.id } },
+    })
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
     assert.deepEqual(await readState(companyId, true), before)
@@ -1130,37 +909,23 @@ test.group('authenticated planning operations', (group) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
     const id = randomUUID()
-    const created = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'phases',
-            id,
-            fields: { name: 'Planning', projectId: 'p-acme' },
-          },
-        })
-      )
-      .send()
+    const created = await mutate(client, cookie, {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'phases',
+        id,
+        fields: { name: 'Planning', projectId: 'p-acme' },
+      },
+    })
     created.assertStatus(200)
-    const moved = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'phases',
-            id,
-            changes: { projectId: 'p-brand' },
-          },
-        })
-      )
-      .send()
+    const moved = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: {
+        entity: 'phases',
+        id,
+        changes: { projectId: 'p-brand' },
+      },
+    })
     moved.assertStatus(200)
     assert.equal(replyBody(moved).revision, 2)
     const afterMove = await readState(companyId, true)
@@ -1171,50 +936,31 @@ test.group('authenticated planning operations', (group) => {
     const { cookie } = await loginAsMember()
     const data = await readState(companyId, true)
     const activityId = randomUUID()
-    const created = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'activities',
-            id: activityId,
-            fields: {
-              name: 'All projects planning',
-              kind: 'allProjects',
-              projectId: null,
-              phaseId: null,
-            },
-          },
-        })
-      )
-      .send()
+    const created = await mutate(client, cookie, {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'activities',
+        id: activityId,
+        fields: {
+          name: 'All projects planning',
+          kind: 'allProjects',
+          projectId: null,
+          phaseId: null,
+        },
+      },
+    })
     created.assertStatus(200)
     const allocation = { ...newAllocation(data), activityId, projectId: 'p-acme' }
-    const allocated = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'allocation.create', allocation }))
-      .send()
+    const allocated = await mutate(client, cookie, { operation: 'allocation.create', allocation })
     allocated.assertStatus(200)
-    const changed = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'activities',
-            id: activityId,
-            changes: { kind: 'internal' },
-          },
-        })
-      )
-      .send()
+    const changed = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: {
+        entity: 'activities',
+        id: activityId,
+        changes: { kind: 'internal' },
+      },
+    })
     changed.assertStatus(200)
     assert.equal(replyBody(changed).revision, 3)
     const afterKindChange = await readState(companyId, true)
@@ -1222,21 +968,14 @@ test.group('authenticated planning operations', (group) => {
 
     const auditBeforeNoop = await db.from('audit_entries').where('company_id', companyId)
     const markersBeforeNoop = await db.from('planning_mutations').where('company_id', companyId)
-    const sameKindOnly = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'activities',
-            id: activityId,
-            changes: { kind: 'internal' },
-          },
-        })
-      )
-      .send()
+    const sameKindOnly = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: {
+        entity: 'activities',
+        id: activityId,
+        changes: { kind: 'internal' },
+      },
+    })
     sameKindOnly.assertStatus(400)
     assert.equal(replyBody(sameKindOnly).code, 'E_NO_CHANGE')
     assert.deepEqual(await readState(companyId, true), afterKindChange)
@@ -1252,37 +991,23 @@ test.group('authenticated planning operations', (group) => {
     afterNoop.assertStatus(200)
     assert.equal(replyBody(afterNoop).revision, 3)
 
-    const sameKind = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'activities',
-            id: activityId,
-            changes: { kind: 'internal', name: 'Internal planning' },
-          },
-        })
-      )
-      .send()
+    const sameKind = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: {
+        entity: 'activities',
+        id: activityId,
+        changes: { kind: 'internal', name: 'Internal planning' },
+      },
+    })
     sameKind.assertStatus(200)
-    const renamed = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'activities',
-            id: activityId,
-            changes: { name: 'Internal coordination' },
-          },
-        })
-      )
-      .send()
+    const renamed = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: {
+        entity: 'activities',
+        id: activityId,
+        changes: { name: 'Internal coordination' },
+      },
+    })
     renamed.assertStatus(200)
   })
 })

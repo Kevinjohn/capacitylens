@@ -16,7 +16,7 @@ As an Editor, I want to duplicate an allocation so that I can reuse its resource
 
 - The Edit allocation dialog shows **Duplicate** only for an allocation that is not part of a repeating series.
 - **Duplicate** submits a separate allocation from the form’s current values. A blank Note makes the copy without a note. An accepted copy closes the dialog and the original keeps its saved values.
-- Duplicate validates the current form values, then resolves the current source. It fails if that source is missing. Invalid input or definite refusal creates no copy. If the response is uncertain, check the Schedule before trying again. Eligible Undo removes a created copy.
+- Duplicate validates the current form values, then resolves the current source. It fails if that source is missing. Invalid input or definite refusal creates no copy. If the response is uncertain, check the Schedule before trying again. Eligible Undo removes a created copy. Unlike **Save**, **Duplicate** does not refuse a form whose allocation changed after it opened. While the request is in progress, a pending bar appears only when something other than the dates differs from the saved allocation.
 - A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** and keeps the editor open.
 
 ## User flow
@@ -33,38 +33,3 @@ flowchart TD
   Send -->|unconfirmed| Unknown["Check whether the copy exists before trying again"]
   Done -->|follow-up read fails| Refresh["Read error remains until a successful refresh"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Edit["AllocationFooter offers Duplicate for a writable non-series allocation"] --> Check["createAllocationIntents validates duplicate draft and new placement"]
-  Check -->|invalid| Field["Field error; keep draft"]
-  Check -->|valid| Prepare["duplicateAllocation checks local read-only access"]
-  Prepare -->|read-only| Blocked["Keep form open without an advisory or request"]
-  Prepare -->|write access| Resolve["Resolve current owned source"]
-  Resolve -->|missing| Error["Form error; no request"]
-  Resolve -->|found| Dup["buildAllocationDuplicate compares captured draft to current copy fields"]
-  Dup --> Send["sendPlanningIntent checks readiness"]
-  Send -->|local readiness error| Error
-  Send -->|ready and copy fields match| Copy["AllocationIntentService.duplicate copies the source with proposed dates and clears seriesId"]
-  Send -->|ready and copy fields changed| Create["Send allocation.create; pending overlay can draw a new bar"]
-  Copy --> Write["Server validates create placement in the shared write"]
-  Create --> Write
-  Write -->|accepted receipt| Close["Close and show any save advisory"]
-  Write -->|refused or unconfirmed| Report["Report form error; shared write flow owns recovery"]
-```
-
-Duplicate skips the Save opening-draft check. A date-only edit can still use the dedicated `allocation.duplicate` intent, which has no pending visual overlay. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the distinct receipt and refresh outcomes.
-
-**Code references:**
-
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-
-- [AllocationFooter.tsx](../../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L38)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L224)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L352)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L175)
-- [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L152)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L134)
-- [http_contract.spec.ts](../../../apps/backend/tests/functional/planning/http_contract.spec.ts#L576)

@@ -30,24 +30,3 @@ flowchart TD
   request -->|Refused| error["Read the refusal"]
   request -->|Outcome unclear| reconcile["Read the warning and wait for access reconciliation"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  row["MemberRow offers Restore membership to a manageable suspended target"] --> dialog["MemberConfirmations shows confirmation; Cancel sends nothing"]
-  dialog -->|Confirm| mutation["useMembersOrchestration dispatches changeStatus to active"]
-  mutation --> api["the injected memberStatus.update mutation sends companyId, userId and status"]
-  api --> controller["MemberStatusController validates and runs MemberMutationRequestService"]
-  controller --> check["Require live members:manage; MemberMutationService checks target, self and Owner"]
-  check -->|Refused| error["Show refusal"]
-  check -->|Allowed| access["Access Control sets membership active in transaction"]
-  access -->|Status changed| side["Advance planning revision and write audit; sessions are not created"]
-  access -->|Already in requested status| same["Return current status without effects"]
-  same --> done
-  side --> done["Show success notice and reload member directory"]
-  api -->|Unknown outcome| recover["Warn and reconcile authoritative access before retry"]
-  done -->|Approval not granted| blocked["Directory keeps Blocked — needs approval; admission decision is a separate action"]
-```
-
-**Code references:** [Password sign-in with limited access](../../../apps/backend/app/services/auth/password_sign_in_service.ts#L74) · [Session check](../../../apps/backend/app/services/auth/session_service.ts) · [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx#L166) · [MemberConfirmations.tsx](../../../apps/frontend/src/components/team/MemberConfirmations.tsx#L87) · [useMembersOrchestration confirmation dispatch](../../../apps/frontend/src/components/team/useMembersOrchestration.ts) · [createMemberMutations.createStatusMutation](../../../apps/frontend/src/components/team/createMemberMutations.ts) · [MemberStatusController.update](../../../apps/backend/app/controllers/member_status_controller.ts#L25) · [MemberMutationRequestService.run](../../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [MemberMutationService.changeStatus](../../../apps/backend/app/services/membership/member_mutation_service.ts#L83) · [Member administration coverage](../../../apps/backend/tests/functional/membership/member_administration.spec.ts#L312)

@@ -40,21 +40,3 @@ G -->|Request fails| I["Keep the draft and show an error notice"]
 C -->|No| J["See the company name read-only"]
 B --> K["Open the help explanation if needed"]
 ```
-
-## Code flow
-
-The company name uses the [shared planning write](../REFERENCE.md#planning-reads-and-writes). The diagram follows the field through that shared boundary to its receipt. Ordinary settings updates freeze the established calendar fields. [US-DAT-02](../data/US-DAT-02-import-json.md#code-flow) traces the separate full-import path that can replace them.
-
-```mermaid
-flowchart TD
-  settingsView["SettingsView checks that an active company exists"] --> bottom["SettingsBottomSections passes company name and resolved calendar settings"]
-  bottom --> details["SettingsCompanyOptions renders the name field for Editors and higher, otherwise read-only text; formats week start and time-zone label"]
-  details --> input["SettingsCompanyOptions normalizes and validates the draft; invalid values get an associated alert"]
-  input -->|Valid change| save["Save name calls updateSetting with the canonical name"]
-  save --> update["useSettingsViewModel calls updateCompany; planningActions sends settings.update"]
-  update -->|Accepted| receipt["Planning receipt updates company state; the changed name replaces the draft"]
-  update -->|Rejected| notice["useSettingsViewModel shows an error notice; local draft remains"]
-  details --> read["Render Week starts on and Time zone as read-only rows"]
-```
-
-**Code references:** [SettingsView.tsx:45](../../../apps/frontend/src/components/settings/SettingsView.tsx#L45) · [SettingsView.tsx:86](../../../apps/frontend/src/components/settings/SettingsView.tsx#L86) · [SettingsCompanySections.tsx:33](../../../apps/frontend/src/components/settings/SettingsCompanySections.tsx#L33) · [useSettingsViewModel.ts:76](../../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L76) · [planningActions.ts:545](../../../apps/frontend/src/store/planningActions.ts#L555) · [strings.ts:72](../../../packages/shared/src/lib/strings.ts#L72) · [settings_intent_service.ts:32](../../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L32) · [DECISIONS.md](../../decisions.md#data-and-company-separation) · [company_import_service.ts:155](../../../apps/backend/app/services/company_import_service.ts#L155)

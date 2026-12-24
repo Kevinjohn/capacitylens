@@ -34,29 +34,3 @@ flowchart TD
   C -->|Refused or unconfirmed| G["Notice shows the problem. Check current planning data before retrying"]
   C -->|Company left before dispatch| OUT["No restore starts"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  ENTRY["ResourceList mounts ArchivedEntitySection"] --> ROLE{"Current company permissions"}
-  ROLE -->|Owner, Admin or Editor| ARCHIVE["useArchiveRecovery reads role-projected rows with ready planning context for real identity and planning:write"]
-  ROLE -->|Viewer or view-as-member| HIDDEN["No archive recovery controls"]
-  ARCHIVE --> GROUP{"ArchivedList groups non-empty resources and pages/searches rows per group"}
-  GROUP -->|Directly archived, Restore clicked| ROW["Eligible archived resource row"]
-  GROUP -->|Hidden only by ancestor| ANCESTOR["Show parent link where an archived parent can be opened"]
-  ARCHIVE -->|Read error| INLINE["ArchiveRecoverySection renders inline alert"]
-  ROW --> QUEUE["useExclusiveOperation prevents a second restore; useLifecycleOperations.restore queues the change and rows hide when planning leaves ready"]
-  QUEUE -->|Company unchanged| SEND["sendPlanningIntent sends resource.restore"]
-  QUEUE -->|Company left| OUT["Skip dispatch"]
-  GROUP -->|Available archived parent link clicked| PARENT["Open parent list at archived row hash"]
-  SEND --> SERVER{"mutatePlanning checks planning authorization. transitionLifecycle compares the row timestamp when supplied and requires a scoped archived row"}
-  SERVER -->|Refused or unconfirmed| ERROR["Show notice"]
-  SERVER -->|Valid| WRITE["Clear archivedAt and advance updatedAt on target row. Commit revision and audit with projected receipt"]
-  WRITE --> NEXT["acceptReceipt uses the shared receipt fast path or fallback read. On resolution invalidateInactiveReads marks archive queries stale"]
-  NEXT --> RESULT["Resource, eligible bookings and time off return when their dependencies are visible."]
-```
-
-The single archive read requires real-identity `planning:write`, resolved permission, matching company and actor context, and planning phase `ready`; it is not split into Owner/Admin and Editor read paths. Query failures from any write role render the same inline alert. The server projects identity fields to write roles and adds each resource's job title (`detail`) for Owners and Admins (`members:manage`). An already active row is a server `E_NO_CHANGE`. The list renders resource groups from the returned group field. A placeholder hidden by its archived project offers the available parent link. A directly archived placeholder can also be restored while still hidden by that project. The restored kind must still be enabled to appear in the active roster or Schedule. See [Archived records](../REFERENCE.md#archived-records) for the archive read and [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for write and refresh outcomes.
-
-**Code references:** [queryClient.ts:266](../../../apps/frontend/src/api/queryClient.ts#L266) · [ResourceList.tsx](../../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [Archive section](../../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L311) · [Archive recovery read](../../../apps/backend/app/services/planning_service.ts#L174) · [Archive recovery projection](../../../packages/shared/src/domain/lifecycle/archiveRecovery.ts#L31) · [Archive query](../../../apps/frontend/src/hooks/useArchiveRecovery.ts#L34) · [useLifecycleOperations.ts](../../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53) · [planning_writer_service.ts](../../../apps/backend/app/services/planning/planning_writer_service.ts#L79) · [projection.ts](../../../packages/shared/src/domain/lifecycle/projection.ts#L36) · [sendPlanningIntent](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [Planning transport](../../../apps/frontend/src/data/planning/planningTransport.ts#L40) · [Archive route](../../../apps/backend/start/routes/planning.ts#L15) · [Planning mutation route](../../../apps/backend/start/routes/planning.ts#L17) · [Mutation controller](../../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../../apps/backend/app/services/planning_service.ts#L190) · [Company write authority](../../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../../apps/frontend/src/data/planning/planningCache.ts#L495) · [archive_recovery.spec.ts](../../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L473)

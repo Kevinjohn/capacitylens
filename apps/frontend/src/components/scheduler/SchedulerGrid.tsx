@@ -363,12 +363,12 @@ export function SchedulerGrid() {
   )
   const scrollToResource = ui.scrollToResource
   useEffect(() => {
-    if (!scrollToResource || scrollToResource.consumed || !scrollRef.current) return
+    if (!scrollToResource || !scrollRef.current) return
     let top = 0
     for (const item of items) {
-      if (item.kind === 'row' && item.row.resource.id === scrollToResource.id) {
+      if (item.kind === 'row' && item.row.resource.id === scrollToResource) {
         scrollRef.current.scrollTop = top
-        consumeResourceJump(scrollToResource.token)
+        consumeResourceJump(scrollToResource)
         return
       }
       top += itemHeight(item)

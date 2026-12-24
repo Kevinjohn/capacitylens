@@ -10,8 +10,7 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 
 The tables below are written from the stories by `pnpm run docs:stories`.
 
-Every story includes a plain-language user flowchart and a Mermaid diagram of the relevant code path
-with links to its implementation sources.
+Every story includes a plain-language user flowchart.
 
 Status describes source-reviewed availability, not a browser test result. See the reference for
 status definitions. Each story links to its guide and implementation. Coverage links, where present, point to supporting tests.

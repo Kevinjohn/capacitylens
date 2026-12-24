@@ -35,29 +35,3 @@ flowchart TD
   session -->|Bootstrap before company setup| setup["Set up your company when eligible"]
   session -->|Unscoped invitation with existing company| join["Follow admission, then Join company if offered"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  form["InviteAccept renders the form after readInvitationPreview succeeds"] -->|Valid canonical draft| api["InviteAccept parses Name and signUpWithInvitation calls InvitationAcceptancesController.store"]
-  form -->|Invalid draft| field["Show form error"]
-  api --> controller["Validate bearer, name and password from the body"]
-  controller --> kit["acceptInvitationSignUpValidator applies displayName; AccountRequestService calls Account Kit to accept the bearer and create a confirmed identity, then withInvitationEvidence runs"]
-  controller -->|Ordinary refusal| field
-  kit -->|Expired or invalid| invalid["Show link error and Go to App"]
-  kit -->|E_EMAIL_IN_USE| existing["Keep form with sign-in message"]
-  kit -->|Other ordinary refusal| field
-  kit --> evidence["For each live invitation consumed for this address, record evidence or claim the matching bootstrap approval; an eligible inviter can supply approval"]
-  evidence -->|Stored scope is a company| membership["Access Control grants membership; recordInvitationAccepted writes audit and advances planning revision in the transaction"]
-  evidence -->|No stored company scope| session["After acceptance commits, try signInWithPassword"]
-  membership --> session
-  session -->|Session created, HTTP 201| reload["Client navigates to root and checks session"]
-  session -->|Sign-in failed, HTTP 202| reload
-  kit -->|Committed follow-up failed, HTTP 202| reload
-  api -->|5xx or lost reply| uncertain["Clear password, show uncertain outcome and Go to App"]
-```
-
-See [Check my invitation link](../team/US-TEAM-04-accept-invitation.md#code-flow) for non-consuming preview and [Account admission](../REFERENCE.md#account-admission) for admission and membership handoffs.
-
-**Code references:** [InviteAccept.tsx](../../../apps/frontend/src/components/invitations/InviteAccept.tsx#L97) · [invitationSignUpApi.ts](../../../apps/frontend/src/account/invitationSignUpApi.ts#L63) · [invitation_acceptances_controller.ts](../../../apps/backend/app/controllers/invitation_acceptances_controller.ts#L29) · [AccountRequestService.acceptInvitation](../../../apps/backend/app/services/account_kit/account_request_service.ts#L84) · [invitation.ts](../../../apps/backend/app/validators/invitation.ts#L30) · [package_callbacks_provider.ts](../../../apps/backend/providers/package_callbacks_provider.ts#L58) · [membership_effect_service.ts](../../../apps/backend/app/services/account_kit/membership_effect_service.ts#L26) · [invitations.spec.ts](../../../apps/backend/tests/functional/auth/invitations.spec.ts#L184)

@@ -9,7 +9,7 @@ Keep the writing and maintenance guidance in this template, outside individual s
 covers the fields on a create form. Its guide, source and test paths are relative to the story's
 area folder. Omit the optional Coverage line when no useful test
 link exists. For actions without input fields, use the controls/results alternative below and adapt
-both diagrams to the actual journey.
+the diagram to the actual journey.
 
 ## Story example
 
@@ -57,26 +57,6 @@ flowchart TD
     D -->|Outcome unknown| F["Check the project list before trying again"]
     D -->|Accepted| G["Project appears in the list"]
 ```
-
-## Code flow
-
-This example traces the form through the store handoff. See the
-[shared planning write](REFERENCE.md#planning-reads-and-writes) for the server and receipt.
-
-```mermaid
-flowchart TD
-    A["ProjectList opens ProjectForm"] --> U{"Choose an action"}
-    U -->|Cancel| X["Dismiss form; useFormLifetimeClose guards late effects"]
-    U -->|Save| B["prepareProjectSave validates the fields"]
-    B -->|Invalid| C["useFieldError keeps the form open"]
-    B -->|Valid| D["useEditSubmit runs the returned callback to call addProject"]
-    D --> E["Shared planning write"]
-    E -->|Blocked create| H["Keep the form open without calling onSaved"]
-    E -->|Accepted| F["useEditSubmit calls onSaved"]
-    E -->|Refused or unconfirmed| G["Report the error and keep the form available"]
-```
-
-**Code references:** [ProjectList](../../apps/frontend/src/components/projects/ProjectList.tsx), [ProjectForm](../../apps/frontend/src/components/projects/ProjectForm.tsx), [useEditSubmit](../../apps/frontend/src/hooks/useEditSubmit.ts)
 ````
 
 ## Actions without input fields
@@ -91,7 +71,7 @@ empty or artificial field rows. For example, the Today action uses:
 ```
 
 Include confirmation controls and relevant cancellation or failure results when they affect the
-action. Keep both diagrams in these stories; navigation and read-only actions do not imply a save.
+action. Keep the diagram in these stories; navigation and read-only actions do not imply a save.
 
 ## Writing and maintenance rules
 
@@ -124,19 +104,12 @@ action. Keep both diagrams in these stories; navigation and read-only actions do
 
 ## Diagram conventions
 
-- Every story has a **User flow** chart and a **Code flow** chart, each in a `mermaid` fence. Both render as diagrams in GitHub. The first uses screens, actions, decisions and outcomes that a person
-  understands; the second names the actual implementation behind that journey.
+- Every story has a **User flow** chart in a `mermaid` fence, which GitHub renders as a diagram. It
+  uses screens, actions, decisions and outcomes that a person understands.
 - Keep diagrams focused on the story. Include meaningful choices, cancellation and failure
   outcomes where they affect the journey. Avoid repeating every validation or security rule.
-- Trace real producers and consumers: the entry, handler, state or service, persistence when
-  applicable, and the resulting UI. Read-only views and device preferences do not become
-  server writes. The disposable demo uses the same server path.
-- Link the implementation files under **Code references**. A code label must name an existing
-  symbol or clearly identify an absent or intended control. State the scope when a diagram
-  stops at a shared boundary. Name the last verified call and link directly to the shared trace.
-  Keep materially different refusals, no-ops and outcomes after commit visible.
+- Keep materially different refusals, no-ops and outcomes after commit visible.
 - For hidden, removed or planned features, label the intended user journey as unavailable.
-  The code diagram shows the actual missing entry point and any retained support; it must
-  not imply an unavailable journey currently executes.
+  The diagram must not imply an unavailable journey currently executes.
 - Check Mermaid syntax and representative rendering when changing diagrams. Syntax checks do
   not establish behavioural correctness; reconcile labels and branches against source.

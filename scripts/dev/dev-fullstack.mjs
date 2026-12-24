@@ -21,8 +21,8 @@ export async function runDevelopmentStack({ demo = false, capture = false } = {}
   // Report the Node requirement before the API child fails to load `node:sqlite`.
   requireNode24(
     (version) =>
-      `dev: full-stack dev needs Node 24+ — found ${version}. The API uses Node's ` +
-      `built-in node:sqlite (see .nvmrc). Fix: \`nvm use\`, or install Node 24+ from ` +
+      `dev: full-stack dev needs Node 24.11.1+ — found ${version}. The API uses Node's ` +
+      `built-in node:sqlite (see .nvmrc). Fix: \`nvm use\`, or install Node 24.11.1+ from ` +
       `https://nodejs.org.`
   )
 
