@@ -1,4 +1,3 @@
-import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -11,8 +10,7 @@ import {
   loginAsMember,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutationInput } from '#tests/helpers/planning/mutations'
-import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
+import { mutate } from '#tests/helpers/planning/mutations'
 
 test.group('typed resource availability', (group) => {
   group.setup(() => freshDatabase())
@@ -29,33 +27,19 @@ test.group('typed resource availability', (group) => {
     const { cookie } = await loginAsMember()
     const before = await readState(companyId, true)
     const allocation = before.allocations[0]!
-    const boundary = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: allocation.resourceId,
-          changes: { firstAvailableDate: '2027-01-01' },
-        })
-      )
-      .send()
+    const boundary = await mutate(client, cookie, {
+      operation: 'resource.update',
+      id: allocation.resourceId,
+      changes: { firstAvailableDate: '2027-01-01' },
+    })
     boundary.assertStatus(200)
     assert.isTrue(allocation.endDate < '2027-01-01')
 
-    const edit = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.update',
-          id: allocation.id,
-          changes: { note: 'Keep context' },
-        })
-      )
-      .send()
+    const edit = await mutate(client, cookie, {
+      operation: 'allocation.update',
+      id: allocation.id,
+      changes: { note: 'Keep context' },
+    })
     edit.assertStatus(200)
     const afterEdit = await readState(companyId, true)
     const saved = afterEdit.allocations.find((row) => row.id === allocation.id)!
@@ -73,25 +57,16 @@ test.group('typed resource availability', (group) => {
     const { cookie } = await loginAsMember()
     const data = await readState(companyId, true)
     const resourceId = newAllocation(data).resourceId
-    const calendar = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'settings.update', changes: { workingDays: [1, 2, 3, 4] } }))
-      .send()
+    const calendar = await mutate(client, cookie, {
+      operation: 'settings.update',
+      changes: { workingDays: [1, 2, 3, 4] },
+    })
     calendar.assertStatus(200)
-    const bounded = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: resourceId,
-          changes: { lastAvailableDate: '2026-06-04' },
-        })
-      )
-      .send()
+    const bounded = await mutate(client, cookie, {
+      operation: 'resource.update',
+      id: resourceId,
+      changes: { lastAvailableDate: '2026-06-04' },
+    })
     bounded.assertStatus(200)
     const candidate = {
       ...newAllocation(data),
@@ -99,24 +74,15 @@ test.group('typed resource availability', (group) => {
       startDate: '2026-06-04',
       endDate: '2026-06-05',
     }
-    const ordinary = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'allocation.create', allocation: candidate }))
-      .send()
+    const ordinary = await mutate(client, cookie, {
+      operation: 'allocation.create',
+      allocation: candidate,
+    })
     ordinary.assertStatus(200)
-    const inclusive = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.create',
-          allocation: { ...candidate, id: randomUUID(), ignoreWorkingDays: true },
-        })
-      )
-      .send()
+    const inclusive = await mutate(client, cookie, {
+      operation: 'allocation.create',
+      allocation: { ...candidate, id: randomUUID(), ignoreWorkingDays: true },
+    })
     inclusive.assertStatus(422)
     assert.isString(validationSentence(inclusive))
     const after = await readState(companyId, true)
@@ -140,18 +106,11 @@ test.group('typed resource availability', (group) => {
     const { cookie } = await loginAsMember()
     const data = await readState(companyId, true)
     const resourceId = newAllocation(data).resourceId
-    const bounded = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: resourceId,
-          changes: { lastAvailableDate: '2026-06-01' },
-        })
-      )
-      .send()
+    const bounded = await mutate(client, cookie, {
+      operation: 'resource.update',
+      id: resourceId,
+      changes: { lastAvailableDate: '2026-06-01' },
+    })
     bounded.assertStatus(200)
     const before = await readState(companyId, true)
     const inside = {
@@ -160,18 +119,11 @@ test.group('typed resource availability', (group) => {
       startDate: '2026-06-01',
       endDate: '2026-06-01',
     }
-    const refused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.createGroup',
-          allocation: inside,
-          repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-06-08' },
-        })
-      )
-      .send()
+    const refused = await mutate(client, cookie, {
+      operation: 'allocation.createGroup',
+      allocation: inside,
+      repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-06-08' },
+    })
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
     assert.deepEqual(await readState(companyId, true), before)

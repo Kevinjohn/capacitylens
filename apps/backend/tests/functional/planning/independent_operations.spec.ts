@@ -41,18 +41,11 @@ test.group('independent typed planning operations', (group) => {
     const { cookie } = await loginAsMember()
     // Thursday 1 October repeats on the first of each month; 1 November is a Sunday.
     const first = { ...newAllocation(data), startDate: '2026-10-01', endDate: '2026-10-01' }
-    const committed = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.createGroup',
-          allocation: first,
-          repeat: { pattern: { kind: 'monthly-date' }, until: '2026-11-01' },
-        })
-      )
-      .send()
+    const committed = await mutate(client, cookie, {
+      operation: 'allocation.createGroup',
+      allocation: first,
+      repeat: { pattern: { kind: 'monthly-date' }, until: '2026-11-01' },
+    })
 
     committed.assertStatus(200)
     assert.equal(replyBody(committed).revision, 1)
@@ -80,12 +73,10 @@ test.group('independent typed planning operations', (group) => {
     const data = await readState(companyId, true)
     const { cookie } = await loginAsMember()
     const restored = { ...newAllocation(data), seriesId: 'series-restored' }
-    const committed = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'allocation.create', allocation: restored }))
-      .send()
+    const committed = await mutate(client, cookie, {
+      operation: 'allocation.create',
+      allocation: restored,
+    })
 
     committed.assertStatus(200)
     const saved = await readState(companyId, true)
@@ -111,18 +102,11 @@ test.group('independent typed planning operations', (group) => {
       endDate: '2026-11-03',
       type: 'holiday',
     }
-    const committed = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'timeOff.repeat',
-          timeOff,
-          repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-16' },
-        })
-      )
-      .send()
+    const committed = await mutate(client, cookie, {
+      operation: 'timeOff.repeat',
+      timeOff,
+      repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-16' },
+    })
 
     committed.assertStatus(200)
     assert.equal(replyBody(committed).revision, 1)
@@ -154,18 +138,11 @@ test.group('independent typed planning operations', (group) => {
     const { cookie } = await loginAsMember()
     const first = newAllocation(data)
     const before = await readState(companyId, true)
-    const refused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.createGroup',
-          allocation: first,
-          repeat: { pattern: { kind: 'weeks', interval: 1 }, until: first.startDate },
-        })
-      )
-      .send()
+    const refused = await mutate(client, cookie, {
+      operation: 'allocation.createGroup',
+      allocation: first,
+      repeat: { pattern: { kind: 'weeks', interval: 1 }, until: first.startDate },
+    })
 
     refused.assertStatus(422)
     assert.equal(
@@ -282,59 +259,31 @@ test.group('independent typed planning operations', (group) => {
     const clientId = data.clients.find((row) => row.companyId === companyId && !row.builtin)!.id
     const missingId = randomUUID()
 
-    const alreadyActive = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.restore',
-          entity: { entity: 'clients', id: clientId },
-        })
-      )
-      .send()
+    const alreadyActive = await mutate(client, cookie, {
+      operation: 'catalogue.restore',
+      entity: { entity: 'clients', id: clientId },
+    })
     alreadyActive.assertStatus(400)
     assert.equal(replyBody(alreadyActive).code, 'E_NO_CHANGE')
     assert.deepEqual(Object.keys(firstError(alreadyActive)).sort(), ['code', 'message'])
 
-    const missing = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.archive',
-          entity: { entity: 'clients', id: missingId },
-        })
-      )
-      .send()
+    const missing = await mutate(client, cookie, {
+      operation: 'catalogue.archive',
+      entity: { entity: 'clients', id: missingId },
+    })
     missing.assertStatus(422)
     assert.isString(validationSentence(missing))
     assert.deepEqual(Object.keys(missing.body() as object), ['errors'])
 
-    const archived = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.archive',
-          entity: { entity: 'clients', id: clientId },
-        })
-      )
-      .send()
+    const archived = await mutate(client, cookie, {
+      operation: 'catalogue.archive',
+      entity: { entity: 'clients', id: clientId },
+    })
     archived.assertStatus(200)
-    const repeated = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.archive',
-          entity: { entity: 'clients', id: clientId },
-        })
-      )
-      .send()
+    const repeated = await mutate(client, cookie, {
+      operation: 'catalogue.archive',
+      entity: { entity: 'clients', id: clientId },
+    })
     repeated.assertStatus(400)
     assert.equal(replyBody(repeated).code, 'E_NO_CHANGE')
     assert.deepEqual(Object.keys(firstError(repeated)).sort(), ['code', 'message'])
@@ -358,17 +307,10 @@ test.group('independent typed planning operations', (group) => {
         !row.builtin &&
         before.projects.some((project) => project.clientId === row.id)
     )!
-    const archived = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.archive',
-          entity: { entity: 'clients', id: target.id },
-        })
-      )
-      .send()
+    const archived = await mutate(client, cookie, {
+      operation: 'catalogue.archive',
+      entity: { entity: 'clients', id: target.id },
+    })
     archived.assertStatus(200)
     const after = await readState(companyId, true)
     const hidden = (key: 'projects' | 'phases' | 'activities' | 'allocations' | 'timeOff') =>
@@ -431,17 +373,10 @@ test.group('independent typed planning operations', (group) => {
     await dbAssert.assertHas('clients', { id: internal.id })
 
     for (const operation of ['catalogue.archive', 'catalogue.restore'] as const) {
-      const response = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(
-          mutationInput({
-            operation,
-            entity: { entity: 'clients', id: internal.id },
-          })
-        )
-        .send()
+      const response = await mutate(client, cookie, {
+        operation,
+        entity: { entity: 'clients', id: internal.id },
+      })
       response.assertStatus(409)
       assert.deepEqual(await db.from('clients').where({ id: internal.id }).first(), before)
     }
@@ -468,17 +403,10 @@ test.group('independent typed planning operations', (group) => {
     const before = await db.from('clients').where({ id: internal.id }).first()
     await dbAssert.assertHas('clients', { id: internal.id })
 
-    const renamed = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: { entity: 'clients', id: internal.id, changes: { name: 'Renamed Internal' } },
-        })
-      )
-      .send()
+    const renamed = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: { entity: 'clients', id: internal.id, changes: { name: 'Renamed Internal' } },
+    })
     renamed.assertStatus(422)
     assert.isString(validationSentence(renamed))
     assert.deepEqual(await db.from('clients').where({ id: internal.id }).first(), before)
@@ -572,16 +500,10 @@ test.group('independent typed planning operations', (group) => {
     const ordinaryRenamed = await db.from('clients').where({ id: spoofedId }).first()
     await dbAssert.assertHas('clients', { id: spoofedId, name: 'Ordinary renamed', builtin: null })
 
-    const flagOnlyInput = mutationInput({
+    const flagOnly = await mutate(client, cookie, {
       operation: 'catalogue.update',
       entity: { entity: 'clients', id: spoofedId, changes: { builtin: true } },
     })
-    const flagOnly = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(flagOnlyInput)
-      .send()
     flagOnly.assertStatus(422)
     assert.isNotEmpty(validationErrors(flagOnly))
     assert.deepEqual(await db.from('clients').where({ id: spoofedId }).first(), ordinaryRenamed)
@@ -632,17 +554,10 @@ test.group('independent typed planning operations', (group) => {
     const before = await db.from('projects').where({ id: foreignProject.id }).first()
     await dbAssert.assertHas('projects', { id: foreignProject.id })
 
-    const refused = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.archive',
-          entity: { entity: 'projects', id: foreignProject.id },
-        })
-      )
-      .send()
+    const refused = await mutate(client, cookie, {
+      operation: 'catalogue.archive',
+      entity: { entity: 'projects', id: foreignProject.id },
+    })
 
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
@@ -697,17 +612,10 @@ test.group('independent typed planning operations', (group) => {
       color: template.color,
     }).create()
     const { cookie } = await loginAsMember()
-    const response = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: { entity: 'clients', id, changes: { name: 'Daily Planet Press' } },
-        })
-      )
-      .send()
+    const response = await mutate(client, cookie, {
+      operation: 'catalogue.update',
+      entity: { entity: 'clients', id, changes: { name: 'Daily Planet Press' } },
+    })
     response.assertStatus(200)
     assert.equal(replyBody(response).status, 'committed')
     await dbAssert.assertHas('clients', { id, name: 'Daily Planet Press' })
