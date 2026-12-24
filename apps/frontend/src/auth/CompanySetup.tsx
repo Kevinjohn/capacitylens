@@ -4,17 +4,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { requestApi } from '@/api/queryClient'
-import {
-  MAX_NAME_LENGTH,
-  parseUserName,
-  normalizeUserText,
-  countUnicodeCharacters,
-} from '@capacitylens/shared/lib/strings'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
 import {
   DEFAULT_TIME_ZONE,
   listSupportedTimeZones,
   resolveTimeZoneOptionLabel,
 } from '@/lib/timezones'
+import { resolveNameFailureMessage } from '@/lib/validation'
 import { m } from '@/i18n'
 
 /** Collects the company name and fixed calendar convention after native identity authentication. */
@@ -37,13 +33,7 @@ export function CompanySetup({
     if (busy) return
     const canonicalName = parseUserName(name)
     if (canonicalName === null) {
-      setError(
-        !name.trim()
-          ? m.validation_name_required()
-          : countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH
-            ? m.validation_text_too_long()
-            : m.validation_text_invalid()
-      )
+      setError(resolveNameFailureMessage(name))
       return
     }
     setBusy(true)

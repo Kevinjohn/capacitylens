@@ -6,13 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Card, CardContent } from '@/components/ui/card'
 import { APP_NAME } from '@capacitylens/shared/brand'
-import {
-  MIN_PASSWORD_LENGTH,
-  MAX_PASSWORD_LENGTH,
-  getPasswordLengthFailure,
-} from '@capacitylens/shared/domain/password'
+import { MAX_PASSWORD_LENGTH, getPasswordLengthFailure } from '@capacitylens/shared/domain/password'
 import { resolveResetPasswordFailureMessage } from './resetPasswordFailure'
 import { m } from '@/i18n'
+import { resolvePasswordLengthMessage } from '@/lib/validation'
 import { authApi } from './authApi'
 import { readLinkToken } from './authEntryRoute'
 
@@ -122,9 +119,8 @@ function resolvePasswordValidationError(
   confirm: string
 ) {
   if (!token) return m.reset_err_missing_token()
-  const lengthFailure = getPasswordLengthFailure(password)
-  if (lengthFailure === 'too-short') return m.reset_err_short({ min: MIN_PASSWORD_LENGTH })
-  if (lengthFailure === 'too-long') return m.reset_err_long({ max: MAX_PASSWORD_LENGTH })
+  const lengthMessage = resolvePasswordLengthMessage(password)
+  if (lengthMessage) return lengthMessage
   if (getPasswordLengthFailure(confirm) === 'too-long') {
     return m.reset_err_long({ max: MAX_PASSWORD_LENGTH })
   }

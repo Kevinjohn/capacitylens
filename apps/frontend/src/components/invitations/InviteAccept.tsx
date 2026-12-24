@@ -2,21 +2,12 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { isRole } from '@capacitylens/shared/account/types'
-import {
-  MAX_PASSWORD_LENGTH,
-  MIN_PASSWORD_LENGTH,
-  getPasswordLengthFailure,
-} from '@capacitylens/shared/domain/password'
-import {
-  MAX_NAME_LENGTH,
-  countUnicodeCharacters,
-  normalizeUserText,
-  parseUserName,
-} from '@capacitylens/shared/lib/strings'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
 import { m } from '@/i18n'
 import { readInvitationPreview, signUpWithInvitation } from '@/account/invitationSignUpApi'
 import type { InvitationPreview } from '@/account/invitationSignUpApi'
 import { resolveRoleLabel } from '@/lib/accessCopy'
+import { resolveNameFailureMessage, resolvePasswordLengthMessage } from '@/lib/validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -39,17 +30,10 @@ function getRoleText(role: string | null) {
 }
 
 function describeSignUpError(name: string, password: string): string | null {
-  if (parseUserName(name) === null) {
-    if (!name.trim()) return m.invite_err_name_required()
-    if (countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH) {
-      return m.validation_text_too_long()
-    }
-    return m.validation_text_invalid()
-  }
-  const lengthFailure = getPasswordLengthFailure(password)
-  if (lengthFailure === 'too-short') return m.reset_err_short({ min: MIN_PASSWORD_LENGTH })
-  if (lengthFailure === 'too-long') return m.reset_err_long({ max: MAX_PASSWORD_LENGTH })
-  return null
+  return (
+    resolveNameFailureMessage(name, m.invite_err_name_required()) ??
+    resolvePasswordLengthMessage(password)
+  )
 }
 
 function buildInitialState(token: string | undefined): State {

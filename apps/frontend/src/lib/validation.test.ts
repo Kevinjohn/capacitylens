@@ -1,5 +1,12 @@
 import { describe, it, expect, vi } from 'vitest'
-import { parseName, validatePresetColor, validateWorkingDays, parseText } from './validation'
+import {
+  parseName,
+  parseText,
+  resolveNameFailureMessage,
+  resolvePasswordLengthMessage,
+  validatePresetColor,
+  validateWorkingDays,
+} from './validation'
 import { m } from '@/i18n'
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '@capacitylens/shared/lib/strings'
 
@@ -130,6 +137,53 @@ describe('parseText (optional fields)', () => {
     fail.mockClear()
     expect(parseText('a'.repeat(11), fail, { maxLength: 10 })).toBeNull()
     expect(fail).toHaveBeenCalledWith('name', m.validation_text_too_long())
+  })
+})
+
+describe('resolveNameFailureMessage', () => {
+  const required = 'Name is required.'
+  const tooLong = 'This is too long.'
+  const invalid = 'Remove emoji or special characters.'
+  it.each([
+    ['an empty name', '', required],
+    ['a blank name', ' \t ', required],
+    ['a single letter', 'A', null],
+    ['100 letters', 'a'.repeat(100), null],
+    ['101 letters', 'a'.repeat(101), tooLong],
+    ['100 supplementary letters, 200 code units', '𐐀'.repeat(100), null],
+    ['101 supplementary letters', '𐐀'.repeat(101), tooLong],
+    ['100 decomposed letters, counted after normalising', 'e\u0301'.repeat(100), null],
+    ['two letters around 150 spaces, counted after collapsing', `a${' '.repeat(150)}b`, null],
+    ['an emoji', 'Clark 🚀', invalid],
+    ['a control character', 'Clark\u0007', invalid],
+    ['60 emoji, 120 code units', '🚀'.repeat(60), invalid],
+    ['101 emoji, whose length is reported first', '🚀'.repeat(101), tooLong],
+    ['an emoji before 150 spaces, short after collapsing', `🚀${' '.repeat(150)}b`, invalid],
+  ])('resolves the message for %s', (_description, name, message) => {
+    expect(resolveNameFailureMessage(name)).toBe(message)
+  })
+
+  it('uses the wording passed in for a blank name only', () => {
+    expect(resolveNameFailureMessage(' ', 'Enter your name.')).toBe('Enter your name.')
+    expect(resolveNameFailureMessage('Clark 🚀', 'Enter your name.')).toBe(invalid)
+  })
+})
+
+describe('resolvePasswordLengthMessage', () => {
+  const tooShort = 'The password must be at least 8 characters.'
+  const tooLong = 'The password must be at most 128 characters.'
+  it.each([
+    ['an empty password', '', tooShort],
+    ['seven letters', 'a'.repeat(7), tooShort],
+    ['eight spaces, which are not trimmed', ' '.repeat(8), null],
+    ['eight letters', 'a'.repeat(8), null],
+    ['128 letters', 'a'.repeat(128), null],
+    ['129 letters', 'a'.repeat(129), tooLong],
+    ['seven emoji, 14 code units', '🚀'.repeat(7), tooShort],
+    ['128 emoji, 256 code units', '🚀'.repeat(128), null],
+    ['129 emoji', '🚀'.repeat(129), tooLong],
+  ])('resolves the message for %s', (_description, password, message) => {
+    expect(resolvePasswordLengthMessage(password)).toBe(message)
   })
 })
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { masqueradeModel } from '@/auth/masqueradeModelInstance'
 import { resetStoreWithCompany, DEFAULT_COMPANY_ID } from '@/test/fixtures'
 import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
@@ -12,16 +13,7 @@ import {
 } from '@/test/MembersSectionTestKit'
 import type { RawMember } from '@/test/MembersSectionTestKit'
 
-const companyTransitionMocks = vi.hoisted(() => ({
-  startMasquerade: vi.fn(async () => true),
-}))
-
-vi.mock('@/auth/companyTransition', () => ({
-  startMasquerade: companyTransitionMocks.startMasquerade,
-}))
-
 beforeEach(async () => {
-  companyTransitionMocks.startMasquerade.mockClear()
   await resetStoreWithCompany()
 })
 
@@ -44,6 +36,21 @@ describe('MembersSection', () => {
       expect(container.querySelector('[data-testid="members-section"]')).toBeNull()
     )
     expect(screen.queryByRole('heading', { name: 'Members' })).not.toBeInTheDocument()
+  })
+
+  it('starts View as member for the confirmed member only after confirmation', async () => {
+    const user = userEvent.setup()
+    const start = vi.spyOn(masqueradeModel, 'start').mockResolvedValue(true)
+    vi.stubGlobal('fetch', mockApi(members))
+    renderSection()
+
+    const edRow = await waitForMemberRow(/ed@x\.io/)
+    await user.click(within(edRow).getByRole('button', { name: /View the app as/ }))
+    expect(start).not.toHaveBeenCalled()
+
+    const dialog = screen.getByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'View as member' }))
+    expect(start).toHaveBeenCalledExactlyOnceWith(DEFAULT_COMPANY_ID, 'ed')
   })
 
   it('confirms Suspend before patching member status', async () => {

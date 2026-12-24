@@ -6,7 +6,8 @@ import { NO_ACCESS, PermissionContext } from './permissionContext'
 import type { AccessGrant, Role } from '@capacitylens/shared/domain/access'
 import { readFreshBootstrapDirectory, refreshCompanySummaries } from './useCompanySummaries'
 import { masqueradeApi } from './masqueradeApi'
-import { adoptMasqueradeStatus, captureMasqueradeStatusCheck } from './companyTransition'
+import { adoptMasqueradeStatus } from './companyTransition'
+import { masqueradeModel } from './masqueradeModelInstance'
 import type { AccessPermissionStatus } from '@/lib/accessCopy'
 
 interface FetchedPermission {
@@ -54,7 +55,7 @@ async function refreshPermission(refresh: PermissionRefresh) {
   try {
     // Adopt masquerade status before publishing an effective role so reloads never render one
     // writable frame under a masqueraded session.
-    const projectionIsCurrent = await captureMasqueradeStatusCheck()
+    const projectionIsCurrent = masqueradeModel.captureStatusReconciliation()
     const isCurrent = () => refresh.isCurrent() && projectionIsCurrent()
     if (!isCurrent()) return
     const masquerade = await masqueradeApi.status(refresh.companyId)

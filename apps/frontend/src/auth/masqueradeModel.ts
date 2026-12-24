@@ -107,7 +107,10 @@ export class MasqueradeModel {
     this.#dependencies.reloadTo('/')
   }
 
-  /** Capture the owning projection so a late status read cannot replace a newer transition. */
+  /**
+   * Capture the owning projection before a status request so a late read cannot replace a newer
+   * transition.
+   */
   captureStatusReconciliation(): () => boolean {
     const generation = this.#generation
     const companyId = this.#store.activeCompanyId
