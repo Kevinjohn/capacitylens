@@ -118,20 +118,14 @@ function createResourceJumpActions(
               groupKey === null
                 ? state.ui.collapsedGroups
                 : state.ui.collapsedGroups.filter((candidate) => candidate !== groupKey),
-            scrollToResource: {
-              id,
-              token: (state.ui.scrollToResource?.token ?? 0) + 1,
-              consumed: false,
-            },
+            scrollToResource: id,
           },
         }
       }),
-    consumeResourceJump: (token) =>
-      set((state) => {
-        const request = state.ui.scrollToResource
-        if (!request || request.token !== token || request.consumed) return state
-        return { ui: { ...state.ui, scrollToResource: { ...request, consumed: true } } }
-      }),
+    consumeResourceJump: (id) =>
+      set((state) =>
+        state.ui.scrollToResource === id ? { ui: { ...state.ui, scrollToResource: null } } : state
+      ),
   }
 }
 
