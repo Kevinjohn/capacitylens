@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PlanningIntent, PlanningMutationSuccess } from '@/api/planningContracts'
 import type { PlanningTransport } from './planningCacheTypes'
+import { PlanningCacheError } from './planningErrors'
 import { applyPendingVisualOverlay } from '@/components/scheduler/pendingVisualOverlay'
 import {
   companyToday,
@@ -257,5 +258,72 @@ describe('planning cache sequential write queue', () => {
     )
     thirdReply.reject(new DOMException('Aborted', 'AbortError'))
     await expect(active).rejects.toThrow()
+  })
+})
+
+describe('planning cache settings saves by one person', () => {
+  const [T0, T1, T2, T3] = ['09:00', '09:01', '09:02', '09:03'].map(
+    (time) => `2026-06-01T${time}:00.000Z`
+  ) as [string, string, string, string]
+  const settingsIntent: PlanningIntent = {
+    operation: 'settings.update',
+    changes: { dateStyle: 'month-day' },
+  }
+
+  /** A cache over a server that refuses a stale company timestamp and stamps each save in turn. */
+  async function openCompany() {
+    const stamps = [T0, T1, T2, T3]
+    let saves = 0
+    const data = () => makeCanonicalData({ updatedAt: stamps[saves] ?? T3 })
+    const execute = vi.fn<PlanningTransport['execute']>(async (_context, execution) => {
+      if (execution.expectedUpdatedAt !== stamps[saves]) {
+        throw new PlanningCacheError('The company changed.', 'E_STALE_REVISION', 409)
+      }
+      saves += 1
+      return makeReceipt(execution.mutationId, saves, {
+        changes: {
+          upserts: data().companies.map((row) => ({ entity: 'companies', row })),
+          removed: [],
+        },
+      })
+    })
+    const read = vi.fn<PlanningTransport['read']>(async () => ({
+      revision: saves,
+      access: makePlanningAccess(),
+      data: data(),
+      today: companyToday,
+    }))
+    const h = createHarness({ execute, read })
+    h.cache.setContext(context)
+    await h.cache.refresh()
+    return {
+      save: (expectedUpdatedAt: string) =>
+        h.cache.execute(h.cache.begin(), settingsIntent, expectedUpdatedAt),
+      saveElsewhere: async () => {
+        saves += 1
+        await h.cache.refresh()
+      },
+      shownUpdatedAt: () => h.state().data.companies[0]?.updatedAt,
+      sentUpdatedAt: () => execute.mock.lastCall?.[1].expectedUpdatedAt,
+    }
+  }
+
+  it('sends an edit begun before two of their saves with the timestamp of the latest', async () => {
+    const company = await openCompany()
+    await company.save(T0)
+    await company.save(T1)
+
+    await expect(company.save(T0)).resolves.toMatchObject({ status: 'committed' })
+    expect(company.sentUpdatedAt()).toBe(T2)
+  })
+
+  it('stops at their own latest save, so a later save by someone else refuses the edit', async () => {
+    const company = await openCompany()
+    await company.save(T0)
+    await company.saveElsewhere()
+    expect(company.shownUpdatedAt()).toBe(T2)
+
+    await expect(company.save(T0)).rejects.toMatchObject({ code: 'E_STALE_REVISION' })
+    expect(company.sentUpdatedAt()).toBe(T1)
   })
 })
