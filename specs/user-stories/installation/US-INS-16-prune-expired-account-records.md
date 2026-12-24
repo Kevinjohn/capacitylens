@@ -10,7 +10,7 @@ As a hosting operator, I want to count or clear expired account records so that 
 
 **Documentation:** [Reviews and compliance](../../docs/security/reviews.md) (no separate operator guide for this command exists yet).
 
-**Source:** [Account Kit prune command v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/prune.ts)
+**Source:** [Account Kit prune command v0.17.6](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.6/commands/prune.ts)
 
 ## Acceptance criteria
 

@@ -10,7 +10,7 @@ As a maintainer, I want to check which routes use the View as member guard so th
 
 **Documentation:** [Reviews and compliance](../../docs/security/reviews.md) (no separate operator guide for this command exists yet).
 
-**Source:** [Masquerade routes command v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/routes.ts)
+**Source:** [Masquerade routes command v0.13.6](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.6/commands/routes.ts)
 
 **Coverage:** [CapacityLens route-coverage tests](../../../apps/backend/tests/functional/auth/masquerade_routes.spec.ts#L114-L123)
 

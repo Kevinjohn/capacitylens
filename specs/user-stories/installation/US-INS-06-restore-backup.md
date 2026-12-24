@@ -6,7 +6,7 @@ As a hosting operator, I want to stage a verified database bundle and adopt it a
 **Access:** Hosting operator with the service stopped and access to backup storage, database configuration and a compatible release.
 **Entry:** `db:backup list` → `db:backup restore-prepare` → configured database path → `app:upgrade`
 **Documentation:** [Restore a bundle](../../docs/self-hosting/backups-and-restore.md#restore-a-bundle)
-**Source:** [BackupProvider](../../../apps/backend/providers/backup_provider.ts); [app_upgrade.ts](../../../apps/backend/commands/app_upgrade.ts); [health.ts](../../../apps/backend/start/routes/health.ts); [DbBackup.run v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/commands/db_backup.ts)
+**Source:** [BackupProvider](../../../apps/backend/providers/backup_provider.ts); [app_upgrade.ts](../../../apps/backend/commands/app_upgrade.ts); [health.ts](../../../apps/backend/start/routes/health.ts); [DbBackup.run v0.11.4](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.4/commands/db_backup.ts)
 
 ## Acceptance criteria
 
