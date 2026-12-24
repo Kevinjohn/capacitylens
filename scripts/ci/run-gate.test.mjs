@@ -203,6 +203,8 @@ test("gateCommands('all') includes every retained policy, package and security c
     'policy:release-validation:test',
     'policy:script-processes:test',
     'policy:node-runtime:test',
+    'docs:stories:check',
+    'docs:stories:test',
   ]) {
     assert.ok(names.includes(`run ${retained}`), retained)
   }

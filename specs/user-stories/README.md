@@ -8,12 +8,16 @@ or controls they encounter. Historical stories stay discoverable when a feature 
 - [Template](TEMPLATE.md): how to write and maintain a story.
 - [Reference](REFERENCE.md): contexts, shared boundaries and source map.
 
-221 stories across 19 areas.
+The tables below are written from the stories by `pnpm run docs:stories`.
 
 Every story includes a plain-language user flowchart.
 
 Status describes source-reviewed availability, not a browser test result. See the reference for
 status definitions. Each story links to its guide and implementation. Coverage links, where present, point to supporting tests.
+
+<!-- generated:story-tables by `pnpm run docs:stories`; do not edit -->
+
+221 stories across 19 areas.
 
 ## Accessibility
 
@@ -330,3 +334,5 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-TBR-06](toolbar/US-TBR-06-undo-redo-buttons.md)  | Undo / Redo toolbar buttons                           | Current |
 | [US-TBR-07](toolbar/US-TBR-07-undo-redo-keyboard.md) | Undo / Redo with keyboard shortcuts                   | Current |
 | [US-TBR-08](toolbar/US-TBR-08-week-start-snap.md)    | Navigation re-anchors the left edge to the week start | Current |
+
+<!-- /generated:story-tables -->

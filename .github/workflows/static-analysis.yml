@@ -31,6 +31,9 @@ jobs:
       # A Law or Rule finding without a numbered departure fails here, whatever the change touches.
       - name: Check AdonisJS conventions
         run: pnpm run policy:conventions
+      # A story edited without regenerating its index tables fails here, on a documentation-only change too.
+      - name: Check user-story index tables
+        run: pnpm run docs:stories:check
       - name: Select the static checks for the change
         id: scope
         env:
