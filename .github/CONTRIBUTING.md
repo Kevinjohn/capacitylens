@@ -177,7 +177,7 @@ request. CI runs:
 Dispatch [Validation](./workflows/validation.yml) for any required pre-merge evidence.
 
 User-visible changes should update `specs/user-stories/REFERENCE.md`, the matching story and its E2E
-spec. A new domain field is added to the field table
+spec. After editing a story, run `pnpm run docs:stories` to rewrite the story index tables. A new domain field is added to the field table
 (`packages/shared/src/types/entityFields.ts`), the entity interface, the migration and the model;
 the compile-time checks then name every validator and list that must follow.
 

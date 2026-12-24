@@ -8,6 +8,7 @@ const structuralChecks = [
   'packaging:release:test',
   'security:screenshot-publication',
   'security:screenshot-publication:test',
+  'docs:stories:test',
 ].map((name) => ['run', name])
 
 // Repository policy, dependency and packaging checks that need no application build.
@@ -21,6 +22,7 @@ const toolingChecks = [
 const staticChecks = [
   ['run', 'check:ui'],
   ['run', 'policy:terminology'],
+  ['run', 'docs:stories:check'],
   ['run', 'format:check'],
   ['run', 'typecheck'],
   ['run', 'lint'],

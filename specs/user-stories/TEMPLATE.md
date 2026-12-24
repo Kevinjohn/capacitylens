@@ -116,10 +116,10 @@ action. Keep both diagrams in these stories; navigation and read-only actions do
 - Add an optional **Coverage:** test link when useful; omit it when no useful link exists.
   The link identifies supporting tests and does not claim they were run. Report runtime results
   separately from source review.
-- Update the [index](README.md), [coverage matrix](COVERAGE.md),
-  [shared reference](REFERENCE.md) and [decision gaps](GAPS.md) alongside affected stories.
+- Run `pnpm run docs:stories` after adding or editing a story; it writes the tables in the [index](README.md) and [coverage matrix](COVERAGE.md).
+- Update the [shared reference](REFERENCE.md) and [decision gaps](GAPS.md) alongside affected stories.
   Verify the source rather than inheriting stale copy. In the matrix, New means newly documented,
-  not newly implemented. Record differences between agreed decisions and current implementation
+  not newly implemented; list those stories in its **New** sentence. Record differences between agreed decisions and current implementation
   without silently changing either.
 
 ## Diagram conventions
