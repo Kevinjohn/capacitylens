@@ -44,7 +44,11 @@ function readStory(directory, path) {
 }
 
 function readAreas(directory) {
-  return readdirSync(directory, { withFileTypes: true })
+  const entries = readdirSync(directory, { withFileTypes: true });
+  const misplaced = entries.find(({ name }) => /^US-.*\.md$/.test(name));
+  if (misplaced)
+    throw new Error(`${join(directory, misplaced.name)}: move the story into an area folder.`);
+  const areas = entries
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort()
@@ -58,6 +62,13 @@ function readAreas(directory) {
         .sort()
         .map((name) => readStory(directory, `${area}/${name}`)),
     }));
+  const pathById = new Map();
+  for (const { id, path } of areas.flatMap(({ stories }) => stories)) {
+    if (pathById.has(id))
+      throw new Error(`${join(directory, path)}: ${id} is already used by ${pathById.get(id)}.`);
+    pathById.set(id, path);
+  }
+  return areas;
 }
 
 /** No story records that it is newly documented; the coverage matrix's own introduction lists them. */
@@ -154,6 +165,7 @@ try {
     );
   }
 } catch (error) {
+  // Every failure here names the file to fix, so the message is enough without a stack.
   console.error(`User-story tables: ${error.message}`);
   process.exitCode = 1;
 }

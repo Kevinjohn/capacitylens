@@ -111,6 +111,16 @@ for (const [name, text, message] of [
     story('US-ACC-01 — Edit my name', 'Current', ''),
     /missing the required "\*\*Access:\*\*"/,
   ],
+  [
+    'status above its first section',
+    story('US-ACC-01 — Edit my name', 'Current', 'Anyone.').replace('**Status:** Current\n', ''),
+    /missing the required "\*\*Status:\*\*"/,
+  ],
+  [
+    'heading with its own ID',
+    story('US-ACC-02 — Edit my name', 'Current', 'Anyone.'),
+    /the first heading must be "# US-ACC-01 — /,
+  ],
   ['title', story('US-ACC-01', 'Current', 'Anyone.'), /the first heading must be "# US-ACC-01 — /],
   [
     'known status',
@@ -137,3 +147,43 @@ test('refuses a **New** entry that matches no story', (t) => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /COVERAGE\.md: the "\*\*New\*\*" sentence lists unknown US-OFF-09/);
 });
+
+test('refuses a second story with an ID that is already used', (t) => {
+  const { read, write, run } = fixture(t);
+  write('time-off/US-ACC-01-copy.md', story('US-ACC-01 — Another action', 'Current', 'Anyone.'));
+
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stderr,
+    /time-off\/US-ACC-01-copy\.md: US-ACC-01 is already used by account\/US-ACC-01-name\.md/,
+  );
+  assert.equal(read('README.md'), readme);
+});
+
+test('refuses a story outside the area folders', (t) => {
+  const { write, run } = fixture(t);
+  write('US-ACC-02-lost.md', story('US-ACC-02 — Lost action', 'Current', 'Anyone.'));
+
+  const result = run('--check');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /US-ACC-02-lost\.md: move the story into an area folder/);
+});
+
+for (const [name, file, text, message] of [
+  ['markers', 'README.md', '# Stories\n', /README\.md: missing the .* markers/],
+  [
+    '**New** sentence',
+    'COVERAGE.md',
+    coverage.replace('**New** marks', 'These are'),
+    /COVERAGE\.md: missing the "\*\*New\*\* marks/,
+  ],
+])
+  test(`names the index file that has no ${name}`, (t) => {
+    const { write, run } = fixture(t);
+    write(file, text);
+
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, message);
+  });
