@@ -37,7 +37,6 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
       ['weekStartsOn', 1, 0],
       ['timezone', 'UTC', 'Europe/London'],
     ] as const
-    let revision = 0
     for (const [field, initial, target] of changes) {
       // The fixture deliberately models legacy companies with these nullable settings unset.
       // Missing frozen fields may be initialized once; only a subsequent change is forbidden.
@@ -47,19 +46,16 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
           headers: await masqueradeTokenHeaders(request, undefined, API),
           data: {
             mutationId: crypto.randomUUID(),
-            baseRevision: revision,
             intent: { operation: 'settings.update', changes: { [field]: initial } },
           },
         }
       )
       expect(initialized.status(), `${field} must allow one-time initialization`).toBe(200)
-      revision += 1
 
       const res = await request.post(`${API}/api/v1/companies/${company.id}/planning/mutations`, {
         headers: await masqueradeTokenHeaders(request, undefined, API),
         data: {
           mutationId: crypto.randomUUID(),
-          baseRevision: revision,
           intent: { operation: 'settings.update', changes: { [field]: target } },
         },
       })
@@ -75,7 +71,6 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
         headers: await masqueradeTokenHeaders(request, undefined, API),
         data: {
           mutationId: crypto.randomUUID(),
-          baseRevision: revision,
           intent: { operation: 'settings.update', changes: { language: 'fr' } },
         },
       }

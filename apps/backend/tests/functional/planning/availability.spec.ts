@@ -34,7 +34,7 @@ test.group('typed resource availability', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'resource.update',
           id: allocation.resourceId,
           changes: { firstAvailableDate: '2027-01-01' },
@@ -49,7 +49,7 @@ test.group('typed resource availability', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'allocation.update',
           id: allocation.id,
           changes: { note: 'Keep context' },
@@ -77,9 +77,7 @@ test.group('typed resource availability', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(
-        mutationInput(0, { operation: 'settings.update', changes: { workingDays: [1, 2, 3, 4] } })
-      )
+      .json(mutationInput({ operation: 'settings.update', changes: { workingDays: [1, 2, 3, 4] } }))
       .send()
     calendar.assertStatus(200)
     const bounded = await signedInAs<ApiRequest>(
@@ -87,7 +85,7 @@ test.group('typed resource availability', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'resource.update',
           id: resourceId,
           changes: { lastAvailableDate: '2026-06-04' },
@@ -105,7 +103,7 @@ test.group('typed resource availability', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(2, { operation: 'allocation.create', allocation: candidate }))
+      .json(mutationInput({ operation: 'allocation.create', allocation: candidate }))
       .send()
     ordinary.assertStatus(200)
     const inclusive = await signedInAs<ApiRequest>(
@@ -113,7 +111,7 @@ test.group('typed resource availability', (group) => {
       cookie
     )
       .json(
-        mutationInput(3, {
+        mutationInput({
           operation: 'allocation.create',
           allocation: { ...candidate, id: randomUUID(), ignoreWorkingDays: true },
         })
@@ -147,7 +145,7 @@ test.group('typed resource availability', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'resource.update',
           id: resourceId,
           changes: { lastAvailableDate: '2026-06-01' },
@@ -167,7 +165,7 @@ test.group('typed resource availability', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'allocation.createGroup',
           allocation: inside,
           repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-06-08' },

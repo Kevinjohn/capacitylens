@@ -52,6 +52,6 @@ Only the activity row gets `archivedAt`. Its active projection hides linked book
 - [Catalogue lifecycle writer](../../../apps/backend/app/services/planning/planning_writer_service.ts#L79)
 - [Archive projection](../../../packages/shared/src/domain/lifecycle/projection.ts#L36)
 - [Impact notice](../../../apps/frontend/src/lib/archiveImpactCopy.ts#L14)
-- [Activity archive](../../../apps/frontend/src/store/planningActions.ts#L267)
+- [Activity archive](../../../apps/frontend/src/store/planningActions.ts#L254)
 - [Archived records](../REFERENCE.md#archived-records)
 - [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

@@ -237,15 +237,15 @@ first company assigns Owner after the admission and installation checks.
    no-op or blocked action. [The session sender](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L150)
    refuses suspended writes. [The cache](../../apps/frontend/src/data/planning/planningCache.ts#L698)
    checks context and readiness, gives each intent a mutation UUID and queues additional eligible
-   writes in order. It updates the observed revision before dispatch and chains the returned row
+   writes in order. It records the current revision at dispatch, to check the reply, and chains the returned row
    timestamp into matching queued edits. The [pending overlay](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
    applies eligible booking changes in order without changing confirmed capacity.
 3. [PlanningMutationsController.store](../../apps/backend/app/controllers/planning_mutations_controller.ts#L19)
    validates before entering the [actor transaction](#signed-in-requests).
    [PlanningService.mutatePlanning](../../apps/backend/app/services/planning_service.ts#L190)
    checks the live write grant and mutation ID, reads the required rows and dispatches the intent.
-   Single-row operations can compare `expectedUpdatedAt` with the stored timestamp. The observed
-   company revision is not a write lock. An empty change is refused. A change advances the revision,
+   Single-row operations can compare `expectedUpdatedAt` with the stored timestamp. The company
+   revision is neither sent nor a write lock. An empty change is refused. A change advances the revision,
    records the mutation ID, projects the changes and writes the audit entry in the transaction.
    The receipt includes the mutation ID, revision and projected changes, plus any archive impact or
    save advisory. A failed transaction leaves no partial change.

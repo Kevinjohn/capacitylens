@@ -130,12 +130,12 @@ test.group('authenticated typed planning transactions', (group) => {
         fields: { name: 'Wayne anniversary', startDate: '2026-06-05', endDate: '2026-06-05' },
       },
     ]
-    for (const [baseRevision, intent] of intents.entries()) {
+    for (const intent of intents) {
       const created = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         owner.cookie
       )
-        .json({ mutationId: randomUUID(), baseRevision, intent })
+        .json({ mutationId: randomUUID(), intent })
         .send()
       created.assertStatus(200)
     }
@@ -253,7 +253,6 @@ test.group('authenticated typed planning transactions', (group) => {
       )
         .json({
           mutationId: randomUUID(),
-          baseRevision: revision,
           intent: { operation: 'allocation.create', allocation },
         })
         .send()
@@ -338,7 +337,6 @@ test.group('authenticated typed planning transactions', (group) => {
     const mutationId = randomUUID()
     const input = {
       mutationId,
-      baseRevision: 0,
       intent: { operation: 'allocation.create', allocation },
     }
     const created = await signedInAs(
@@ -400,7 +398,6 @@ test.group('authenticated typed planning transactions', (group) => {
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 1,
         expectedUpdatedAt: '2020-01-01T00:00:00.000Z',
         intent: {
           operation: 'allocation.update',
@@ -417,7 +414,6 @@ test.group('authenticated typed planning transactions', (group) => {
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 1,
         intent: {
           operation: 'allocation.update',
           id: allocation.id,
@@ -576,13 +572,13 @@ test.group('authenticated typed planning transactions', (group) => {
       () => ({ operation: 'settings.update', changes: { dateStyle: 'month-day' } }),
     ]
     assert.lengthOf(operations, 37)
-    for (const [revision, build] of operations.entries()) {
+    for (const build of operations) {
       const intent = build()
       const reply = await withSessionCookie(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
-        .json({ mutationId: randomUUID(), baseRevision: revision, intent } as never)
+        .json({ mutationId: randomUUID(), intent } as never)
         .send()
       assert.equal(reply.status(), 200, `${String(intent.operation)}: ${reply.text()}`)
       assert.equal(reply.body().data.status, 'committed')
@@ -635,7 +631,6 @@ test.group('authenticated typed planning transactions', (group) => {
     const id = randomUUID()
     const input = {
       mutationId: randomUUID(),
-      baseRevision: 0,
       intent: {
         operation: 'allocation.duplicate',
         sourceAllocationId: source.id,
@@ -766,7 +761,6 @@ test.group('authenticated typed planning transactions', (group) => {
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 0,
         intent: { operation: 'allocation.create', allocation },
       })
       .send()
@@ -778,7 +772,6 @@ test.group('authenticated typed planning transactions', (group) => {
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 1,
         intent: { operation: 'allocation.create', allocation },
       })
       .send()
@@ -791,7 +784,6 @@ test.group('authenticated typed planning transactions', (group) => {
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 1,
         intent: {
           operation: 'allocation.update',
           id: missingId,
@@ -823,7 +815,6 @@ test.group('authenticated typed planning transactions', (group) => {
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 0,
         intent: {
           operation: 'allocation.update',
           id: allocation.id,

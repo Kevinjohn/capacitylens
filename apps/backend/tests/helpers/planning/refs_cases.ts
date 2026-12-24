@@ -150,7 +150,6 @@ export type ScopedRow = [
   expected: Failure | undefined,
   record: Record<string, unknown>,
   existing?: Stored,
-  options?: { fullRow?: boolean },
 ]
 
 /** Register one test per row, each calling assertScopedRefs on a fresh world. */
@@ -159,7 +158,6 @@ export const storedProject = makeProject('p1')
 export const storedPhase = makePhase('ph1', 'p1')
 export const hiddenPhase = makePhase('ph-hidden', 'p-hidden')
 export const storedPerson = makePerson('r1')
-export const boundPerson = makePerson('r1', { projectId: 'p1' })
 export const boundPlaceholder = makePlaceholder('r1', 'p1')
 export const projectWithClient = (clientId: ID) => makeProject('p1', { clientId })
 export const activityWith = (fields: { projectId?: ID; phaseId: ID }) => makeActivity('t1', fields)

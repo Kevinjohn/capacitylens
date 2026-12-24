@@ -67,6 +67,6 @@ An unbound placeholder can save projectless work. The form still displays **Plac
 - [AllocationTargetFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L26)
 - [allocationDialogSelection.ts](../../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L28)
 - [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L44)
-- [refs.ts](../../../apps/backend/app/services/planning/assertions/refs.ts#L374)
+- [refs.ts](../../../apps/backend/app/services/planning/assertions/refs.ts#L351)
 - [integrity.ts](../../../packages/shared/src/lib/integrity.ts#L126)
 - [allocation.db.spec.ts](../../../e2e/allocation.db.spec.ts#L386)

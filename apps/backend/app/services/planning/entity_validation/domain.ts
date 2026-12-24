@@ -57,7 +57,6 @@ function assertRowRefs(write: EntityWrite, state: AppData) {
     key: write.table,
     record: row,
     existing,
-    fullRow: true,
   })
 }
 

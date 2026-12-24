@@ -182,7 +182,7 @@ for (const action of ['archive', 'restore'] as const) {
 
 describe('generated planning transport', () => {
   it.each(cases)(
-    'sends $intent.operation to the one mutation route',
+    'sends $intent.operation to the one mutation route without the local base revision',
     async ({ intent, restoration = noRestoration }) => {
       const receipt = {
         status: 'committed',
@@ -190,8 +190,11 @@ describe('generated planning transport', () => {
         revision: 6,
         restoration,
       }
+      const sent = { mutationId, intent, expectedUpdatedAt: '2026-10-20T09:00:00.000Z' }
       const { transport, requests } = harness(receipt)
-      expect(await transport.execute(context, execution(intent), signal)).toEqual(receipt)
+      expect(await transport.execute(context, { ...sent, baseRevision: 5 }, signal)).toEqual(
+        receipt
+      )
       expect(requests).toHaveLength(1)
       expect(requests[0]?.url).toBe(
         'http://planning.test/api/v1/companies/wayne/planning/mutations'
@@ -199,7 +202,7 @@ describe('generated planning transport', () => {
       expect(requests[0]?.method).toBe('POST')
       expect(requests[0]?.credentials).toBe('include')
       expect(requests[0]?.headers.get('X-Masquerade-Context')).toBe('captured-context')
-      expect(await requests[0]?.json()).toEqual(execution(intent))
+      expect(await requests[0]?.json()).toEqual(sent)
     }
   )
 

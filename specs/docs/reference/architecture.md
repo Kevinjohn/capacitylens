@@ -71,14 +71,15 @@ editor sends a request of this shape:
 
 ```http
 POST /api/v1/companies/:companyId/planning/mutations
-{ "mutationId": "<uuid>", "baseRevision": 41,
+{ "mutationId": "<uuid>", "expectedUpdatedAt": "2026-11-30T10:00:00.000Z",
   "intent": { "operation": "allocation.update", "id": "<id>", "changes": { "hoursPerDay": 8 } } }
 ```
 
-The editor checks the captured company revision before Save. The wire contract also accepts an
-optional `expectedUpdatedAt`, such as `2026-11-30T10:00:00.000Z`, which the server compares with the
-stored row. The allocation editor omits it. See the
-[catalogue gaps](https://github.com/Kevinjohn/capacitylens/blob/main/specs/user-stories/GAPS.md#differences-requiring-reconciliation).
+`expectedUpdatedAt` is optional. The editor sends the row's `updatedAt` from when it opened, and the
+server refuses the change when the stored row has moved on.
+
+The request carries no company revision. The browser keeps the revision each change was made on and
+reads planning again when the reply is not the next one.
 
 Three middleware gates run, in this order, before the controller and can refuse:
 

@@ -45,7 +45,6 @@ test.group('beta import apply', (group) => {
     const state = await readState(targetCompanyId, true)
     const allocation = state.allocations[0]
     if (!allocation) throw new Error('The fixture has no allocation.')
-    const baseRevision = await readPlanningRevision(targetCompanyId)
     const mutationId = randomUUID()
     const response = await withSessionCookie(
       client.visit('api.planning_mutations.store', { companyId: targetCompanyId }),
@@ -53,7 +52,6 @@ test.group('beta import apply', (group) => {
     )
       .json({
         mutationId,
-        baseRevision,
         intent: { operation: 'allocation.delete', id: allocation.id },
       })
       .send()

@@ -61,7 +61,7 @@ flowchart TD
 
 - [AllocationFooter.tsx](../../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L19)
 - [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L262)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L420)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L407)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L185)
 - [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts)
 - [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)

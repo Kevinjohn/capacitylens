@@ -85,7 +85,7 @@ of every implementation guarantee.
   destination company ID, sign-ins and memberships. See [Import JSON](data/US-DAT-02-import-json.md).
 - **Clearing an allocation Note keeps the previous value.** The
   [form submit](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L96) omits an empty
-  Note and the [update builder](../../apps/frontend/src/data/planning/planningIntents.ts#L105)
+  Note and the [update builder](../../apps/frontend/src/data/planning/planningIntents.ts#L104)
   skips omitted properties. Replacing the text works. Decide whether clearing this optional
   field should remove the note. See [Edit an allocation](allocation/US-ALL-02-edit.md).
 
@@ -133,7 +133,7 @@ of every implementation guarantee.
 ## Resolved catalogue gaps
 
 - **Opening timestamp on allocation edits.** [Save](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L175)
-  passes the opening timestamp when available. [updateAllocation](../../apps/frontend/src/store/planningActions.ts#L385)
+  passes the opening timestamp when available. [updateAllocation](../../apps/frontend/src/store/planningActions.ts#L372)
   uses it or the existing row timestamp. The [planning sender](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L150)
   forwards it to the cache. An earlier queued write can advance the timestamp for a later edit
   to the same row. See [Edit an allocation](allocation/US-ALL-02-edit.md).

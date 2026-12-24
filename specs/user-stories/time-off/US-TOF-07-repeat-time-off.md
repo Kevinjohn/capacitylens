@@ -77,7 +77,7 @@ The client mints the first ID and the server mints the later occurrence IDs from
 - [Repeat persistence](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L74)
 - [acceptRepeat](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L99)
 - [prepareTimeOffSave](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L150)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L466)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L453)
 - [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L62)
 - [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)
 - [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L208)

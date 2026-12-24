@@ -6,7 +6,6 @@ import Client from '#models/client'
 import Project from '#models/project'
 import TimeOff from '#models/time_off'
 import { companyId } from '#tests/helpers/planning/functional_helpers'
-import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 
 // Every named route is classified by whether its reply can carry a restricted value. Routes that can
@@ -84,9 +83,7 @@ const PREVIEW =
   "Owner only, refused while viewing as: the caller document's name and counts, the revision and a changed flag"
 
 async function send<T extends ApiRequest>(request: T, cookie: string, intent: object) {
-  return withSessionCookie(request, cookie)
-    .json({ mutationId: randomUUID(), baseRevision: await readPlanningRevision(companyId), intent })
-    .send()
+  return withSessionCookie(request, cookie).json({ mutationId: randomUUID(), intent }).send()
 }
 
 /** A preset colour used by a seeded client that differs from the row's own, so the update is a real

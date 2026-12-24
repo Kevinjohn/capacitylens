@@ -53,4 +53,4 @@ flowchart TD
   CLEAN --> ERROR
 ```
 
-**Code references:** [BenchmarkPlanning options and setup](../../../apps/backend/commands/benchmark_planning.ts#L86) · [Scratch database check](../../../apps/backend/commands/benchmark_planning.ts#L161) · [Fictional scale fixtures](../../../apps/backend/commands/_planning_benchmark_rows.ts#L29) · [Service timings](../../../apps/backend/commands/benchmark_planning.ts#L240) · [Component timings](../../../apps/backend/commands/benchmark_planning.ts#L398) · [Operator command failure](../../../apps/backend/commands/_operator_command.ts#L9)
+**Code references:** [BenchmarkPlanning options and setup](../../../apps/backend/commands/benchmark_planning.ts#L86) · [Scratch database check](../../../apps/backend/commands/benchmark_planning.ts#L161) · [Fictional scale fixtures](../../../apps/backend/commands/_planning_benchmark_rows.ts#L29) · [Service timings](../../../apps/backend/commands/benchmark_planning.ts#L240) · [Component timings](../../../apps/backend/commands/benchmark_planning.ts#L394) · [Operator command failure](../../../apps/backend/commands/_operator_command.ts#L9)

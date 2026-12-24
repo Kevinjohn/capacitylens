@@ -18,7 +18,6 @@ import type {
   Discipline,
   ID,
   ISODate,
-  Phase,
   Project,
   Resource,
   TimeOff,
@@ -55,9 +54,6 @@ export interface StoreEntityActions {
   updateClient: (id: ID, patch: Patch<Client>, expectedUpdatedAt?: string) => Promise<void>
   addProject: (input: Draft<Project>) => Promise<CreateResult<Project>>
   updateProject: (id: ID, patch: Patch<Project>, expectedUpdatedAt?: string) => Promise<void>
-  addPhase: (input: Draft<Phase>) => Promise<CreateResult<Phase>>
-  updatePhase: (id: ID, patch: Patch<Phase>, expectedUpdatedAt?: string) => Promise<void>
-  deletePhase: (id: ID, expectedUpdatedAt?: string) => Promise<void>
   addActivity: (input: Draft<Activity>) => Promise<CreateResult<Activity>>
   updateActivity: (id: ID, patch: Patch<Activity>, expectedUpdatedAt?: string) => Promise<void>
   deleteActivity: (

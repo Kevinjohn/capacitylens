@@ -33,29 +33,27 @@ test.group('reassignment working-day override', (group) => {
       .where('id', allocation.id)
       .update({ start_date: '2026-06-05', end_date: '2026-06-05', ignore_working_days: false })
     const { cookie } = await loginAsMember()
-    const patch = (revision: number, changes: Record<string, unknown>) =>
+    const patch = (changes: Record<string, unknown>) =>
       signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
-        .json(
-          mutationInput(revision, { operation: 'allocation.update', id: allocation.id, changes })
-        )
+        .json(mutationInput({ operation: 'allocation.update', id: allocation.id, changes }))
         .send()
-    const dragTo = (revision: number, resourceId: string) =>
-      mutate(client, cookie, revision, {
+    const dragTo = (resourceId: string) =>
+      mutate(client, cookie, {
         operation: 'allocation.reassign',
         id: allocation.id,
         resourceId,
         startDate: '2026-06-05',
         endDate: '2026-06-05',
       })
-    const refused = await dragTo(0, 'r-alex')
+    const refused = await dragTo('r-alex')
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
     let state = await readState(companyId, true)
     assert.equal(state.allocations.find((row) => row.id === allocation.id)!.resourceId, 'r-pam')
 
-    const override = await patch(0, { ignoreWorkingDays: true })
+    const override = await patch({ ignoreWorkingDays: true })
     override.assertStatus(200)
-    const reassigned = await dragTo(1, 'r-alex')
+    const reassigned = await dragTo('r-alex')
     reassigned.assertStatus(200)
     assert.equal(replyBody(reassigned).revision, 2)
     state = await readState(companyId, true)
@@ -75,13 +73,13 @@ test.group('reassignment working-day override', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(2, { operation: 'allocation.create', allocation: newRow }))
+      .json(mutationInput({ operation: 'allocation.create', allocation: newRow }))
       .send()
     newBooking.assertStatus(422)
     assert.isString(validationSentence(newBooking))
     await db.from('resources').where('id', 'r-pam').update({ first_available_date: '2026-06-08' })
     const before = await readState(companyId, true)
-    const unavailable = await patch(2, { resourceId: 'r-pam' })
+    const unavailable = await patch({ resourceId: 'r-pam' })
     unavailable.assertStatus(422)
     assert.isString(validationSentence(unavailable))
     assert.deepEqual(await readState(companyId, true), before)

@@ -34,7 +34,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'clients',
@@ -56,7 +56,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'projects',
@@ -79,7 +79,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'clients',
@@ -117,7 +117,7 @@ test.group('planning request rule boundaries', (group) => {
         cookie
       )
         .json(
-          mutationInput(3, {
+          mutationInput({
             operation: 'catalogue.create',
             entity: { entity, id: randomUUID(), fields },
           })
@@ -133,7 +133,7 @@ test.group('planning request rule boundaries', (group) => {
         cookie
       )
         .json(
-          mutationInput(3, {
+          mutationInput({
             operation: 'catalogue.create',
             entity: {
               entity: 'clients',
@@ -175,7 +175,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: { entity: 'activities', id: activity.id, changes: { name: 'Survey work' } },
         })
@@ -192,7 +192,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'activities',
@@ -210,7 +210,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'activities',
@@ -228,7 +228,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'activities',
@@ -278,7 +278,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'resource.update',
           id: person.id,
           changes: { jobTitle: 'Lead' },
@@ -307,7 +307,7 @@ test.group('planning request rule boundaries', (group) => {
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
-        .json(mutationInput(1, { operation: 'resource.update', id, changes }))
+        .json(mutationInput({ operation: 'resource.update', id, changes }))
         .send()
       refused.assertStatus(422)
       assert.isNotEmpty(validationErrors(refused))
@@ -318,7 +318,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'resource.update',
           id: person.id,
           changes: { kind: 'placeholder' },
@@ -366,7 +366,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'resource.update',
           id: allocatedPerson!.id,
           changes: { kind: 'external' },
@@ -393,7 +393,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'resource.create',
           id: timeOffOnlyPersonId,
           fields: {
@@ -423,7 +423,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'timeOff.create',
           timeOff: {
             id: randomUUID(),
@@ -456,7 +456,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'resource.update',
           id: timeOffOnlyPersonId,
           changes: { kind: 'external' },
@@ -497,7 +497,7 @@ test.group('planning request rule boundaries', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(0, { operation: 'allocation.create', allocation: baseAllocation }))
+      .json(mutationInput({ operation: 'allocation.create', allocation: baseAllocation }))
       .send()
     validAllocation.assertStatus(200)
     assert.equal(replyBody(validAllocation).revision, 1)
@@ -506,7 +506,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'timeOff.create',
           timeOff: {
             id: randomUUID(),
@@ -539,7 +539,7 @@ test.group('planning request rule boundaries', (group) => {
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
-        .json(mutationInput(2, { operation: 'allocation.create', allocation }))
+        .json(mutationInput({ operation: 'allocation.create', allocation }))
         .send()
       refused.assertStatus(422)
       assert.isNotEmpty(validationErrors(refused))
@@ -553,7 +553,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'allocation.update',
           id: storedAllocation.id,
           changes: { hoursPerDay: 99 },
@@ -568,7 +568,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'allocation.update',
           id: storedAllocation.id,
           changes: { endDate: '2026-11-01' },
@@ -607,7 +607,7 @@ test.group('planning request rule boundaries', (group) => {
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
-        .json(mutationInput(2, { operation: 'timeOff.create', timeOff }))
+        .json(mutationInput({ operation: 'timeOff.create', timeOff }))
         .send()
       refused.assertStatus(422)
       assert.isNotEmpty(validationErrors(refused))
@@ -643,7 +643,7 @@ test.group('planning request rule boundaries', (group) => {
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
-        .json(mutationInput(0, { operation: 'settings.update', changes }))
+        .json(mutationInput({ operation: 'settings.update', changes }))
         .send()
       refused.assertStatus(422)
       assert.isNotEmpty(validationErrors(refused))
@@ -674,7 +674,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'closure.create',
           id: randomUUID(),
           fields: { name: 'Winter break', startDate: '2026-12-24', endDate: '2026-12-25' },
@@ -692,7 +692,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'closure.update',
           id: closure.id,
           changes: { name: '  ' },
@@ -725,7 +725,7 @@ test.group('planning request rule boundaries', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'clients',

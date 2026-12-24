@@ -18,7 +18,6 @@ import type {
   Company,
   Discipline,
   ID,
-  Phase,
   Project,
   Resource,
   ScopedEntityKey,
@@ -355,7 +354,6 @@ type CatalogueCreateFields =
       fields: Pick<Project, 'name' | 'color' | 'clientId'> &
         Partial<Pick<Project, 'isPrivate' | 'codeName'>>
     }
-  | { entity: 'phases'; fields: Pick<Phase, 'name' | 'projectId'> }
   | {
       entity: 'activities'
       fields: Pick<Activity, 'name' | 'kind'> & Partial<Pick<Activity, 'projectId' | 'phaseId'>>
@@ -399,9 +397,6 @@ export function buildCatalogueCreate({
         },
       }
       break
-    case 'phases':
-      entity = { entity: 'phases', id: args.id, fields: args.fields }
-      break
     case 'activities':
       entity = {
         entity: 'activities',
@@ -425,11 +420,10 @@ export function buildCatalogueCreate({
   return { intent: { operation: 'catalogue.create', entity } }
 }
 
-type CatalogueRow = Client | Project | Phase | Activity | Discipline
+type CatalogueRow = Client | Project | Activity | Discipline
 type CatalogueChanges =
   | { entity: 'clients'; id: string; changes: Patch<Client> }
   | { entity: 'projects'; id: string; changes: Patch<Project> }
-  | { entity: 'phases'; id: string; changes: Patch<Phase> }
   | { entity: 'activities'; id: string; changes: Patch<Activity> }
   | { entity: 'disciplines'; id: string; changes: Patch<Discipline> }
 

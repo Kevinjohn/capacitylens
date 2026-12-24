@@ -57,6 +57,6 @@ flowchart TD
 - [Draft basis check](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts#L82)
 - [Project-scope filter](../../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts#L267)
 - [Form selection and name reducer](../../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L162)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L264)
+- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L251)
 - [catalogue_intent_service.ts](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
 - [allocation.db.spec.ts](../../../e2e/allocation.db.spec.ts#L349)

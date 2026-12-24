@@ -241,7 +241,7 @@ export class PlanningService {
       action: intent.operation,
       entity: 'planning',
       entityId: input.mutationId,
-      fields: listAuditedEntities(written, before, after),
+      fields: listAuditedEntities(written, beforeActive, afterActive),
     })
     return {
       status: 'committed',

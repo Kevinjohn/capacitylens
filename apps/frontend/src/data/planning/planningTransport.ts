@@ -33,13 +33,17 @@ function mapPlanningError(error: unknown): unknown {
 async function sendOperation(
   apiClient: PlanningClient,
   context: PlanningSessionScope,
-  execution: PlanningExecution,
+  { mutationId, intent, expectedUpdatedAt }: PlanningExecution,
   signal: AbortSignal
 ): Promise<PlanningMutationSuccess> {
   return requireReply(
     await apiClient.request('api.planning_mutations.store', {
       params: { companyId: context.companyId },
-      body: execution,
+      body: {
+        mutationId,
+        intent,
+        ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
+      },
       headers: masqueradeHeaders(context),
       signal,
     })

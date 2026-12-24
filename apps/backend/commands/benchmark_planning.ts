@@ -299,20 +299,18 @@ export default class BenchmarkPlanning extends OperatorCommand {
     const update = await repeat(async () => {
       const id = pickAny(ids)
       const hoursPerDay = hours.get(id) === 6 ? 5 : 6
-      const { result, sample } = await call((actor, trx) =>
+      const { sample } = await call((actor, trx) =>
         planning.mutatePlanning({
           trx,
           actor,
           companyId,
           input: {
             mutationId: randomUUID(),
-            baseRevision: revision,
             intent: { operation: 'allocation.update', id, changes: { hoursPerDay } },
           },
         })
       )
       hours.set(id, hoursPerDay)
-      revision = result.revision
       return sample
     })
 
@@ -323,14 +321,13 @@ export default class BenchmarkPlanning extends OperatorCommand {
       const startDate = this.#pickStart(company, resource.id)
       const endDate = addDaysISO(startDate, Math.floor(Math.random() * (6 - getWeekday(startDate))))
       const activity = pickAny(activities)
-      const { result, sample } = await call((actor, trx) =>
+      const { sample } = await call((actor, trx) =>
         planning.mutatePlanning({
           trx,
           actor,
           companyId,
           input: {
             mutationId: randomUUID(),
-            baseRevision: revision,
             intent: {
               operation: 'allocation.create',
               allocation: {
@@ -346,7 +343,6 @@ export default class BenchmarkPlanning extends OperatorCommand {
           },
         })
       )
-      revision = result.revision
       return sample
     })
 

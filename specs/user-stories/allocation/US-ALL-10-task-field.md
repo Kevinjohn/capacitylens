@@ -57,7 +57,7 @@ Save follows the [create](US-ALL-01-create.md) or [edit](US-ALL-02-edit.md) vali
 - [allocationDialogDraft.ts](../../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L145)
 - [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L82)
 - [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L93)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L209)
+- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L208)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L82)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L466)
 - [allocationSubmit.test.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.test.ts#L204)

@@ -17,7 +17,8 @@ type PlanningMutationBody = Route.Body<'api.planning_mutations.store'>
 /** The intents the browser sends. */
 export type PlanningIntent = PlanningMutationBody['intent']
 
-export type PlanningExecution = Omit<PlanningMutationBody, 'baseRevision' | 'intent'> & {
+export type PlanningExecution = Omit<PlanningMutationBody, 'intent'> & {
+  /** The revision the change was made on, which its reply must follow. The browser never sends it. */
   baseRevision?: number
   intent: PlanningIntent
 }

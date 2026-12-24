@@ -279,7 +279,7 @@ export async function bootstrapOrg(
   }
 }
 
-/** Seeds scenario data through an authenticated typed planning intent at the current revision. */
+/** Seeds scenario data through an authenticated typed planning intent. */
 export async function sendPlanningIntent(
   request: APIRequestContext,
   cookie: string,
@@ -287,18 +287,10 @@ export async function sendPlanningIntent(
   intent: Record<string, unknown>
 ): Promise<unknown> {
   const api = currentServerTarget().api
-  const headers = { cookie, 'sec-fetch-site': 'same-origin' }
-  const snapshot = await request.get(`${api}/api/v1/companies/${companyId}/planning`, {
-    headers,
-  })
-  expect(snapshot.status(), `read planning revision for ${String(intent.operation)}`).toBe(200)
-  const revision = ((await snapshot.json()) as { data?: { revision?: unknown } }).data?.revision
-  if (typeof revision !== 'number' || !Number.isSafeInteger(revision))
-    throw new Error('The fixture planning read did not return a revision.')
   const url = `${api}/api/v1/companies/${companyId}/planning/mutations`
   const response = await request.post(url, {
     headers: await masqueradeTokenHeaders(request, cookie, api),
-    data: { mutationId: crypto.randomUUID(), baseRevision: revision, intent },
+    data: { mutationId: crypto.randomUUID(), intent },
   })
   expect(
     response.status(),

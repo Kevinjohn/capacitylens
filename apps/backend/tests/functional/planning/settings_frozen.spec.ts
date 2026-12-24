@@ -34,7 +34,6 @@ test.group('typed company calendar settings', (group) => {
       )
         .json({
           mutationId: randomUUID(),
-          baseRevision: revision,
           intent: { operation: 'settings.update', changes: { [field]: initial } },
         })
         .send()
@@ -47,7 +46,6 @@ test.group('typed company calendar settings', (group) => {
       )
         .json({
           mutationId: randomUUID(),
-          baseRevision: revision,
           intent: { operation: 'settings.update', changes: { [field]: replacement } },
         })
         .send()

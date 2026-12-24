@@ -15,7 +15,6 @@ test.group('planning operation contracts', () => {
   }) => {
     const input = await validateMutation({
       mutationId: uuid,
-      baseRevision: 0,
       intent: {
         operation: 'allocation.create',
         allocation: {
@@ -49,10 +48,9 @@ test.group('planning operation contracts', () => {
     })
   })
 
-  test('rejects malformed UUIDs, revisions, dates and coerced primitives', async ({ assert }) => {
+  test('rejects malformed UUIDs, dates and coerced primitives', async ({ assert }) => {
     const valid = {
       mutationId: uuid,
-      baseRevision: 0,
       intent: {
         operation: 'allocation.create',
         allocation: {
@@ -68,8 +66,6 @@ test.group('planning operation contracts', () => {
     } as const
 
     for (const invalid of [
-      { ...valid, baseRevision: -1 },
-      { ...valid, baseRevision: '0' },
       { ...valid, mutationId: 'not-a-uuid' },
       {
         ...valid,
@@ -113,7 +109,6 @@ test.group('planning operation contracts', () => {
   }) => {
     const edit = {
       mutationId: uuid,
-      baseRevision: 0,
       intent: {
         operation: 'catalogue.update',
         entity: { entity: 'clients', id: otherUuid, changes: { name: 'Wayne Enterprises' } },
@@ -132,14 +127,12 @@ test.group('planning operation contracts', () => {
     await assert.rejects(() =>
       validateMutation({
         mutationId: uuid,
-        baseRevision: 3,
         intent: { operation: 'allocation.update', id: uuid, changes: { unknown: true } },
       })
     )
 
     const cleared = await validateMutation({
       mutationId: otherUuid,
-      baseRevision: 3,
       intent: { operation: 'allocation.update', id: uuid, changes: { note: null } },
     })
     assert.deepEqual(cleared.intent, {
@@ -155,7 +148,6 @@ test.group('planning operation contracts', () => {
     await assert.rejects(() =>
       validateMutation({
         mutationId: otherUuid,
-        baseRevision: 5,
         intent: {
           operation: 'allocation.duplicate',
           sourceAllocationId: uuid,
@@ -170,7 +162,6 @@ test.group('planning operation contracts', () => {
     ] as const) {
       const body = (count: number) => ({
         mutationId: otherUuid,
-        baseRevision: 0,
         intent: { operation, ids: Array.from({ length: count }, () => randomUUID()) },
       })
       const validated = await validateMutation(body(limit))
@@ -213,9 +204,7 @@ test.group('planning operation contracts', () => {
       { operation: 'timeOff.repeat', timeOff: null },
       { operation: 'timeOff.deleteGroup', ids: [null] },
     ]) {
-      await assert.rejects(() =>
-        validateMutation({ mutationId: otherUuid, baseRevision: 0, intent })
-      )
+      await assert.rejects(() => validateMutation({ mutationId: otherUuid, intent }))
     }
   })
 })
