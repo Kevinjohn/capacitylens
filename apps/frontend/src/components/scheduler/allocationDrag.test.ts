@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { resolveVolumePreservingHours, resolveGesture } from './allocationDrag'
+import { resolveBookingLanding, resolveVolumePreservingHours } from './allocationDrag'
 import type { DateRange } from '@/lib/gestureMath'
-import type { Weekday } from '@capacitylens/shared/types/entities'
+import type { Allocation, Weekday } from '@capacitylens/shared/types/entities'
+import { makeResource, WORKDAYS } from '@/test/fixtures'
 
-// The pure gesture suite covers invalid spans, clamping, no-op moves, and working-calendar placement independently of pointer events.
+// The pure landing suite covers invalid spans, clamping, no-op moves, refusals and working-calendar placement independently of pointer events.
 
 const IGNORE = { ignoreWorkingDays: true }
 const range = (startDate: string, endDate: string): DateRange => ({ startDate, endDate })
@@ -118,146 +119,169 @@ describe('volumePreservingHoursClamped edge cases', () => {
   })
 })
 
-describe('computeGesture', () => {
-  const current = range('2026-06-01', '2026-06-04')
+const RESOURCES = [
+  makeResource({ id: 'person' }),
+  makeResource({ id: 'midweek', workingDays: [2, 3, 4] }),
+  makeResource({ id: 'no-days', workingDays: [] }),
+]
 
-  it('returns equivalent dates and unchanged hours for a zero-delta calendar move', () => {
-    const { dates, hours } = resolveGesture({
-      mode: 'move',
-      current,
-      deltaDays: 0,
-      options: IGNORE,
-      hoursPerDay: 6,
-      isDays: true,
-    })
-    expect(dates).toEqual(current)
-    expect(hours).toBe(6)
+type LandingInput = Parameters<typeof resolveBookingLanding>[0]
+
+// A calendar-day booking on its own row in days mode; each test changes only what it is about.
+function resolveLanding({
+  allocation,
+  ...input
+}: Partial<Omit<LandingInput, 'allocation'>> &
+  Pick<LandingInput, 'gesture'> & { allocation?: Partial<Allocation> }) {
+  const booking = {
+    resourceId: 'person',
+    ...range('2026-06-01', '2026-06-04'),
+    hoursPerDay: 6,
+    ignoreWorkingDays: true,
+    ...allocation,
+  }
+  return resolveBookingLanding({
+    allocation: booking,
+    targetResourceId: booking.resourceId,
+    calendar: { resources: RESOURCES, companyWorkingDays: WORKDAYS },
+    isDays: true,
+    ...input,
+  })
+}
+
+const landed = (dates: DateRange, hours: number, clamped = false) => ({
+  kind: 'landed',
+  dates,
+  hours,
+  clamped,
+})
+
+describe('resolveBookingLanding dates', () => {
+  it('leaves a zero-delta gesture on the same row unchanged', () => {
+    for (const mode of ['move', 'resize-start', 'resize-end'] as const) {
+      // The range would be normalised, and the over-cap hours cut, if the gesture were resolved.
+      const allocation = {
+        ...range('2026-06-05', '2026-06-07'),
+        hoursPerDay: 30,
+        ignoreWorkingDays: false,
+      }
+      expect(resolveLanding({ allocation, gesture: { mode, deltaDays: 0 } })).toEqual({
+        kind: 'unchanged',
+      })
+    }
   })
 
-  it('normalises a zero-horizontal move against the target working week', () => {
-    const { dates, hours } = resolveGesture({
-      mode: 'move',
-      current: range('2026-06-05', '2026-06-07'),
-      deltaDays: 0,
-      options: { workingDays: [1, 2, 3, 4, 5] },
-      hoursPerDay: 8,
-      isDays: false,
-    })
+  it('keeps calendar dates and hours for a zero-delta reassignment', () => {
+    expect(
+      resolveLanding({ gesture: { mode: 'move', deltaDays: 0 }, targetResourceId: 'midweek' })
+    ).toEqual(landed(range('2026-06-01', '2026-06-04'), 6))
+  })
 
-    expect(dates).toEqual(range('2026-06-05', '2026-06-05'))
-    expect(hours).toBe(8)
+  it('normalises a zero-horizontal reassignment against the target working week', () => {
+    expect(
+      resolveLanding({
+        allocation: { ...range('2026-06-04', '2026-06-07'), ignoreWorkingDays: false },
+        gesture: { mode: 'move', deltaDays: 0 },
+        targetResourceId: 'midweek',
+        isDays: false,
+      })
+    ).toEqual(landed(range('2026-06-04', '2026-06-09'), 6))
   })
 
   it("carries the origin's working-day duration into the target week on a reassign", () => {
-    const { dates, hours } = resolveGesture({
-      mode: 'move',
-      current: range('2026-08-13', '2026-08-18'),
-      deltaDays: 0,
-      options: { workingDays: [1, 2, 3, 4, 5], sourceWorkingDays: [2, 3, 4] },
-      hoursPerDay: 8,
-      isDays: true,
-    })
-
-    expect(dates).toEqual(range('2026-08-13', '2026-08-14'))
-
-    expect(hours).toBe(8)
-  })
-
-  it('keeps hours unchanged for a move (only a resize rescales)', () => {
-    const { dates, hours } = resolveGesture({
-      mode: 'move',
-      current,
-      deltaDays: 2,
-      options: IGNORE,
-      hoursPerDay: 6,
-      isDays: true,
-    })
-    expect(hours).toBe(6)
-    expect(dates).toEqual(range('2026-06-03', '2026-06-06'))
-  })
-
-  it('rescales hours for a days-mode resize that changes the span', () => {
-    const { dates, hours, clamped } = resolveGesture({
-      mode: 'resize-end',
-      current,
-      deltaDays: -2,
-      options: IGNORE,
-      hoursPerDay: 6,
-      isDays: true,
-    })
-    expect(dates).toEqual(range('2026-06-01', '2026-06-02'))
-    expect(hours).toBe(12)
-    expect(clamped).toBe(false)
+    expect(
+      resolveLanding({
+        allocation: {
+          ...range('2026-08-13', '2026-08-18'),
+          resourceId: 'midweek',
+          ignoreWorkingDays: false,
+        },
+        gesture: { mode: 'move', deltaDays: 0 },
+        targetResourceId: 'person',
+      })
+    ).toEqual(landed(range('2026-08-13', '2026-08-14'), 6))
   })
 })
 
-describe('computeGesture rescaling guards', () => {
-  const current = range('2026-06-01', '2026-06-04')
+describe('resolveBookingLanding refusals', () => {
+  const allocation = { ...range('2026-06-05', '2026-06-05'), ignoreWorkingDays: false }
 
-  it('does NOT rescale hours when not in days mode (hourly/blocks)', () => {
-    const { hours, clamped } = resolveGesture({
-      mode: 'resize-end',
-      current,
-      deltaDays: -2,
-      options: IGNORE,
-      hoursPerDay: 6,
-      isDays: false,
+  it("refuses a start on the target person's non-working day", () => {
+    const input = { gesture: { mode: 'move', deltaDays: 0 } as const, targetResourceId: 'midweek' }
+    expect(resolveLanding({ ...input, allocation })).toEqual({
+      kind: 'refused',
+      reason: 'non-working-start',
     })
-    expect(hours).toBe(6)
-    expect(clamped).toBe(false)
+    expect(
+      resolveLanding({ ...input, allocation: { ...allocation, ignoreWorkingDays: true } })
+    ).toEqual(landed(range('2026-06-05', '2026-06-05'), 6))
+  })
+
+  it('refuses a resize only when the week has no effective days and the booking respects it', () => {
+    const gesture = { mode: 'resize-end', deltaDays: 1 } as const
+    const collapsed = { ...allocation, resourceId: 'no-days' }
+    expect(resolveLanding({ allocation: collapsed, gesture })).toEqual({
+      kind: 'refused',
+      reason: 'no-effective-days',
+    })
+    expect(resolveLanding({ allocation, gesture })).toMatchObject({ kind: 'landed' })
+    expect(
+      resolveLanding({ allocation: { ...collapsed, ignoreWorkingDays: true }, gesture })
+    ).toMatchObject({ kind: 'landed' })
+  })
+
+  it('does not refuse a resource deleted during the gesture', () => {
+    const calendar = { resources: [], companyWorkingDays: WORKDAYS }
+    expect(
+      resolveLanding({ allocation, calendar, gesture: { mode: 'resize-end', deltaDays: 1 } })
+    ).toMatchObject({ kind: 'landed' })
+    expect(
+      resolveLanding({
+        allocation: { ...allocation, ...range('2026-06-06', '2026-06-06') },
+        calendar,
+        gesture: { mode: 'move', deltaDays: 0 },
+        targetResourceId: 'deleted',
+      })
+    ).toEqual(landed(range('2026-06-06', '2026-06-06'), 6))
+  })
+})
+
+describe('resolveBookingLanding hours', () => {
+  it('keeps hours unchanged for a move (only a resize rescales)', () => {
+    expect(resolveLanding({ gesture: { mode: 'move', deltaDays: 2 } })).toEqual(
+      landed(range('2026-06-03', '2026-06-06'), 6)
+    )
+  })
+
+  it('rescales hours for a days-mode resize that changes the span', () => {
+    expect(resolveLanding({ gesture: { mode: 'resize-end', deltaDays: -2 } })).toEqual(
+      landed(range('2026-06-01', '2026-06-02'), 12)
+    )
+  })
+
+  it('does not rescale hours when not in days mode', () => {
+    expect(
+      resolveLanding({ gesture: { mode: 'resize-end', deltaDays: -2 }, isDays: false })
+    ).toEqual(landed(range('2026-06-01', '2026-06-02'), 6))
   })
 
   it('flags clamped on a days-mode resize that drives hours past the cap', () => {
-    const { hours, clamped } = resolveGesture({
-      mode: 'resize-end',
-      current,
-      deltaDays: -3,
-      options: IGNORE,
-      hoursPerDay: 12,
-      isDays: true,
-    })
-    expect(hours).toBe(24)
-    expect(clamped).toBe(true)
-  })
-
-  it('never flags clamped for a move (only a volume-preserving resize can clamp)', () => {
     expect(
-      resolveGesture({
-        mode: 'move',
-        current,
-        deltaDays: 2,
-        options: IGNORE,
-        hoursPerDay: 24,
-        isDays: true,
-      }).clamped
-    ).toBe(false)
+      resolveLanding({
+        allocation: { hoursPerDay: 12 },
+        gesture: { mode: 'resize-end', deltaDays: -3 },
+      })
+    ).toEqual(landed(range('2026-06-01', '2026-06-01'), 24, true))
   })
 
-  // Use an over-cap value to distinguish a move that preserves stored hours from an accidentally entered resize/clamp path even when spans are equal.
-  it('a move never enters the volume-preserving path, even with an out-of-range hoursPerDay', () => {
-    const { hours, clamped } = resolveGesture({
-      mode: 'move',
-      current,
-      deltaDays: 2,
-      options: IGNORE,
-      hoursPerDay: 30,
-      isDays: true,
-    })
-    expect(hours).toBe(30)
-    expect(clamped).toBe(false)
-  })
-
-  // An over-cap fixture distinguishes a zero-delta no-op from accidentally entering the resize/clamp path.
-  it('deltaDays === 0 skips the rescale entirely, even with an out-of-range hoursPerDay', () => {
-    const { hours, clamped } = resolveGesture({
-      mode: 'resize-end',
-      current,
-      deltaDays: 0,
-      options: IGNORE,
-      hoursPerDay: 30,
-      isDays: true,
-    })
-    expect(hours).toBe(30)
-    expect(clamped).toBe(false)
+  // An over-cap value distinguishes a move that keeps its stored hours from one that entered the
+  // rescaling path, even when the spans are equal.
+  it('never caps the hours of a move', () => {
+    expect(
+      resolveLanding({
+        allocation: { hoursPerDay: 30 },
+        gesture: { mode: 'move', deltaDays: 2 },
+      })
+    ).toEqual(landed(range('2026-06-03', '2026-06-06'), 30))
   })
 })

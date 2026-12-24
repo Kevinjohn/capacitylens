@@ -1,198 +1,47 @@
-import { getWeekday } from '@capacitylens/shared/lib/dateMath'
-import {
-  hasEffectiveWeekDay,
-  resolveEffectiveWorkingWeek,
-} from '@capacitylens/shared/lib/workingWeek'
-import { isExternalResource } from '@capacitylens/shared/types/entities'
-import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
 import { isOnClosure, isOnTimeOff } from '@capacitylens/shared/lib/capacity'
-import { NO_CLOSURES, NO_TIME_OFF } from './schedulerModelIndexing'
-import type {
-  Closure,
-  ISODate,
-  Resource,
-  TimeOff,
-  Weekday,
-} from '@capacitylens/shared/types/entities'
+import { getWeekday } from '@capacitylens/shared/lib/dateMath'
+import { hasEffectiveWeekDay } from '@capacitylens/shared/lib/workingWeek'
+import type { EffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
+import { isExternalResource } from '@capacitylens/shared/types/entities'
+import type { Closure, ISODate, Resource, TimeOff } from '@capacitylens/shared/types/entities'
 
-interface ResolveCreationBlockReasonInput {
+/** Why a booking may not start on a date: its working calendar, or time off and closures. */
+export type PlacementBlockReason = 'non-working' | 'time-off'
+
+interface ResolvePlacementBlockReasonInput {
   resource: Resource
   date: ISODate
-  timeOff: TimeOff[]
-  companyWorkingDays: Weekday[]
-  ignoreWorkingDays: boolean | undefined
-  closures: Closure[]
-}
-
-interface ResolveCalendarCreationBlockReasonInput {
-  resource: Resource
-  date: ISODate
-  timeOff: TimeOff[]
-  calendarAllowsStart: boolean
-  ignoreWorkingDays: boolean | undefined
-  closures: Closure[]
-}
-
-interface ResolveEffectiveWeekPlacementBlockReasonInput extends IsCreationStartBlockedForEffectiveWeekInput {
-  ignoreWorkingDays: boolean
-}
-
-interface IsCreationStartBlockedForEffectiveWeekInput {
-  resource: Resource
-  date: ISODate
-  timeOff: TimeOff[]
+  /** The resource's resolved week, so a caller checking many dates resolves it once. */
   effectiveWeek: EffectiveWorkingWeek
-  closures: Closure[]
+  /** Whether the start may fall outside the working week. It never bypasses time off or closures. */
+  ignoreWorkingDays: boolean
+  /** Time off for any resource, or `ignored` when this surface leaves that rule to the server. */
+  timeOff: TimeOff[] | 'ignored'
+  /** Company closures, or `ignored` when they do not refuse a start on this surface. */
+  closures: Closure[] | 'ignored'
 }
 
-interface IsAllocationMoveStartBlockedInput {
-  resource: Resource
-  date: ISODate
-  companyWorkingDays: Weekday[]
-  ignoreWorkingDays: boolean | undefined
-}
-
-interface IsCreationStartBlockedInput {
-  resource: Resource
-  date: ISODate
-  timeOff: TimeOff[]
-  companyWorkingDays: Weekday[]
-  closures: Closure[]
-}
-
-/** Weekdays on which an allocation may start for this resource. Company closures also
- * block tracked resources; externals ignore closures and use only the company working calendar.
- * A week with no effective days returns an empty array, so every start date is blocked. */
-export function resolveEffectiveWorkingDays(
-  resource: Resource,
-  companyWorkingDays: Weekday[]
-): Weekday[] {
-  const effectiveWeek = resolveEffectiveWorkingWeek(resource, companyWorkingDays)
-  return effectiveWeek.kind === 'days' ? effectiveWeek.days : []
-}
-
-/** Distinguishes a blocked working calendar from personal time off. An allocation override may bypass calendars, but it never bypasses time off. */
-export type CreationBlockReason = 'non-working' | 'time-off'
-
-/** The start-of-gesture check, shared by every surface that asks "may a bar start on this
- * resource-day?" (the model's per-day `creationBlocked`, the grid's draw commit, and the
- * drag reassignment path). Returns the reason so a caller that must tell the two apart can,
- * without re-deriving either rule. `timeOff` need not be pre-filtered by resource. */
-export function resolveCreationBlockReason({
+/**
+ * Resolves why a booking may not start on this resource and date, or `null` when it may. Every
+ * schedule surface asks this one rule and states its differences as options. Only the start is
+ * judged: a span may cross later blocked dates. Externals follow the company week and skip time off
+ * and closures.
+ */
+export function resolvePlacementBlockReason({
   resource,
   date,
-  timeOff,
-  companyWorkingDays,
+  effectiveWeek,
   ignoreWorkingDays,
-  closures,
-}: ResolveCreationBlockReasonInput): CreationBlockReason | null {
-  return resolveCalendarCreationBlockReason({
-    resource,
-    date,
-    timeOff,
-    calendarAllowsStart: resolveEffectiveWorkingDays(resource, companyWorkingDays).includes(
-      getWeekday(date)
-    ),
-    ignoreWorkingDays,
-    closures,
-  })
-}
-
-function resolveCalendarCreationBlockReason({
-  resource,
-  date,
   timeOff,
-  calendarAllowsStart,
-  ignoreWorkingDays,
   closures,
-}: ResolveCalendarCreationBlockReasonInput): CreationBlockReason | null {
-  if (!ignoreWorkingDays && !calendarAllowsStart) {
+}: ResolvePlacementBlockReasonInput): PlacementBlockReason | null {
+  if (!ignoreWorkingDays && !hasEffectiveWeekDay(effectiveWeek, getWeekday(date))) {
     return 'non-working'
   }
-  return (!isExternalResource(resource) && isOnTimeOff(resource.id, date, timeOff)) ||
-    isOnClosure(resource, date, closures)
-    ? 'time-off'
-    : null
-}
-
-/** Checks a placement against the computed working week, personal time off and closures. */
-export function resolveEffectiveWeekPlacementBlockReason({
-  resource,
-  date,
-  timeOff,
-  effectiveWeek,
-  ignoreWorkingDays,
-  closures,
-}: ResolveEffectiveWeekPlacementBlockReasonInput): CreationBlockReason | null {
-  const calendarAllowsStart = hasEffectiveWeekDay(effectiveWeek, getWeekday(date))
-  return resolveCalendarCreationBlockReason({
-    resource,
-    date,
-    timeOff,
-    calendarAllowsStart,
-    ignoreWorkingDays,
-    closures,
-  })
-}
-
-/** The per-row scheduler variant: its caller has already resolved the effective week once and
- * reuses it for capacity and every day-state instead of re-intersecting calendars per date. */
-export function isCreationStartBlockedForEffectiveWeek({
-  resource,
-  date,
-  timeOff,
-  effectiveWeek,
-  closures,
-}: IsCreationStartBlockedForEffectiveWeekInput): boolean {
-  return (
-    resolveEffectiveWeekPlacementBlockReason({
-      resource,
-      date,
-      timeOff,
-      effectiveWeek,
-      ignoreWorkingDays: false,
-      closures,
-    }) !== null
-  )
-}
-
-/** Whether the company and personal working-day calendars reject an existing allocation's
- * proposed start.
- * The allocation-level override intentionally bypasses both; time off is a separate conflict. */
-export function isAllocationMoveStartBlocked({
-  resource,
-  date,
-  companyWorkingDays,
-  ignoreWorkingDays,
-}: IsAllocationMoveStartBlockedInput): boolean {
-  return (
-    resolveCreationBlockReason({
-      resource,
-      date,
-      timeOff: NO_TIME_OFF,
-      companyWorkingDays,
-      ignoreWorkingDays,
-      closures: NO_CLOSURES,
-    }) !== null
-  )
-}
-
-/** Whether a schedule gesture may begin on this date. Spans may cross later blocked dates. */
-export function isCreationStartBlocked({
-  resource,
-  date,
-  timeOff,
-  companyWorkingDays,
-  closures,
-}: IsCreationStartBlockedInput): boolean {
-  return (
-    resolveCreationBlockReason({
-      resource,
-      date,
-      timeOff,
-      companyWorkingDays,
-      ignoreWorkingDays: false,
-      closures,
-    }) !== null
-  )
+  const isAbsent =
+    timeOff !== 'ignored' &&
+    !isExternalResource(resource) &&
+    isOnTimeOff(resource.id, date, timeOff)
+  const isClosed = closures !== 'ignored' && isOnClosure(resource, date, closures)
+  return isAbsent || isClosed ? 'time-off' : null
 }

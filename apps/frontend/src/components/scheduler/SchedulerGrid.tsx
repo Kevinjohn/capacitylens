@@ -12,9 +12,10 @@ import { LAYOUT } from './layout'
 import { SchedulerGridHeader } from './SchedulerGridHeader'
 import { useSchedulerViewport } from './useSchedulerViewport'
 import { isExternalResource } from '@capacitylens/shared/types/entities'
-import type { ID, ISODate } from '@capacitylens/shared/types/entities'
+import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
+import type { Closure, ID, ISODate } from '@capacitylens/shared/types/entities'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { isCreationStartBlocked } from './creationAvailability'
+import { resolvePlacementBlockReason } from './creationAvailability'
 import { listRenderableDateRanges } from '@/lib/renderableDateRanges'
 import { SchedulerGridRows } from './SchedulerGridRows'
 import type { SchedulerGridItem } from './SchedulerGridRows'
@@ -22,7 +23,6 @@ import type { GroupModel } from './schedulerModel'
 import type { DialogState } from './schedulerGridDialog'
 import { SchedulerGridActionsContext, SchedulerGridScrollContext } from './schedulerGridActions'
 import { useSchedulerGridPreferences, useSchedulerGridModel } from './useSchedulerGridModel'
-import type { Closure } from '@capacitylens/shared/types/entities'
 import { PersonScheduleSheet } from '@/components/person-schedule/PersonScheduleSheet'
 import { usePersonScheduleDrawer } from '@/components/person-schedule/usePersonScheduleDrawer'
 
@@ -133,12 +133,16 @@ function openDrawDialog({
   if (!resource) return
   const scopedData = resolveSharedScopedData(state.data, state.activeCompanyId)
   if (
-    isCreationStartBlocked({
+    resolvePlacementBlockReason({
       resource,
       date: startDate,
+      effectiveWeek: resolveEffectiveWorkingWeek(
+        resource,
+        listCompanyWorkingDays(state.data, state.activeCompanyId)
+      ),
+      ignoreWorkingDays: false,
       timeOff: listRenderableDateRanges(scopedData.timeOff),
-      companyWorkingDays: listCompanyWorkingDays(state.data, state.activeCompanyId),
-      closures: drawMode === 'timeOff' ? [] : listRenderableDateRanges(scopedData.closures),
+      closures: drawMode === 'timeOff' ? 'ignored' : listRenderableDateRanges(scopedData.closures),
     })
   ) {
     return

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, afterEach, beforeEach } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
 import { SchedulerGrid } from './SchedulerGrid'
@@ -95,5 +95,61 @@ describe('SchedulerGrid', () => {
     renderGrid()
 
     expect(screen.getByRole('button', { name: /Resources/i })).toBeInTheDocument()
+  })
+})
+
+describe('drawing on a lane', () => {
+  // Equal columns let a day number stand for its position.
+  beforeEach(() => useStore.getState().setMinimiseWeekends(false))
+  afterEach(() => useStore.getState().setMinimiseWeekends(true))
+
+  // The fixture's booking covers 1 and 2 June, so its drawn width gives the day width.
+  function readDayWidth() {
+    const { width } = screen.getByTestId('allocation-bar').style
+    return (Number.parseFloat(width) + LAYOUT.barInset * 2) / 2
+  }
+
+  /** Draws right to left, so the lane accepts the first day and the grid judges the last. */
+  function drawBack(from: number, to: number) {
+    const lane = document.querySelector('[data-resource-id="r1"]')
+    if (!lane) throw new Error('The fixture must render the r1 lane.')
+    const pointerAt = (day: number) => ({
+      button: 0,
+      pointerId: 1,
+      clientX: (day - 0.5) * readDayWidth(),
+    })
+    fireEvent.pointerDown(lane, pointerAt(from))
+    fireEvent.pointerMove(document, pointerAt(to))
+    fireEvent.pointerUp(document, pointerAt(to))
+  }
+
+  /** Opens and closes the form, so its lazy module is loaded and a wrong opening shows at once. */
+  async function openAndClose(day: number) {
+    drawBack(8, day)
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  }
+
+  it('opens the booking form for an open start, and not on a blocked one', async () => {
+    renderGrid()
+    await openAndClose(2)
+    for (const blocked of [
+      { day: 6, reason: 'a weekend' },
+      { day: 4, reason: 'time off' },
+      { day: 3, reason: 'a closure' },
+    ]) {
+      drawBack(8, blocked.day)
+      expect(screen.queryByRole('dialog'), blocked.reason).not.toBeInTheDocument()
+    }
+  })
+
+  it('ignores closures in Time off mode, but not the working week', async () => {
+    useStore.getState().setDrawMode('timeOff')
+    renderGrid()
+    // 3 June is a closure.
+    await openAndClose(3)
+    drawBack(8, 6)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

@@ -6,7 +6,7 @@ import { resolveRepeatPattern } from '@/lib/repeatingAllocations'
 import { parseText } from '@/lib/validation'
 import type { useStore } from '@/store/useStore'
 import { resolveEndDate, validateAllocationDraft } from './allocationDraft'
-import { resolveEffectiveWeekPlacementBlockReason } from './creationAvailability'
+import { resolvePlacementBlockReason } from './creationAvailability'
 import { listRenderableDateRanges } from '@/lib/renderableDateRanges'
 import { formatCapacityAdvisory } from '@/lib/capacity/advisoryCopy'
 import type { AllocationSaveAdvisory } from '@/store/types'
@@ -143,7 +143,7 @@ function isNewPlacementRejected({
     context.fail('resource', m.form_allocation_err_no_effective_working_days())
     return true
   }
-  const blocked = resolveEffectiveWeekPlacementBlockReason({
+  const blocked = resolvePlacementBlockReason({
     resource: selectedResource,
     date: draft.startDate,
     timeOff: listRenderableDateRanges(context.data.timeOff),
