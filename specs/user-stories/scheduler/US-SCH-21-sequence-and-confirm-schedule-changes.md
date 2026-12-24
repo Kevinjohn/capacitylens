@@ -31,22 +31,3 @@ flowchart TD
   Read -->|Read succeeds| Inspect["Check which changes took effect before submitting again"]
   Read -->|Read fails| Recovery["Use the planning refresh recovery"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Move["An allocation gesture submits through the planning store"] --> Cache["planningSessionSlice.send calls planningCache.execute"]
-  Cache -->|Attempt already active| Enqueue["Queue the intent and publish it in the writing phase"]
-  Enqueue --> Overlay["applyPendingVisualOverlay projects supported waiting and active intents"]
-  Cache -->|No active attempt| Start["runAttempt dispatches the current write"]
-  Start -->|Receipt accepted| Adv["Reconcile rows and chain matching queued row timestamps"]
-  Adv --> Drain["drainWriteQueue starts the next eligible intent"]
-  Drain --> Start
-  Start -->|Stale conflict or unconfirmed response| Stop["settleFailure rejects queued intents and re-reads planning"]
-  Stop --> Read["Publish confirmed rows or leave the read error for recovery"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) owns authorization, acknowledgement and read recovery. [Undo and Redo](../toolbar/US-TBR-06-undo-redo-buttons.md) owns history for acknowledged writes.
-
-**Code references:** [Schedule gestures](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts) · [Allocation actions](../../../apps/frontend/src/store/planningActions.ts#L372) · [Planning sender](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [Planning queue](../../../apps/frontend/src/data/planning/planningCache.ts#L631) · [Pending visual overlay](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)

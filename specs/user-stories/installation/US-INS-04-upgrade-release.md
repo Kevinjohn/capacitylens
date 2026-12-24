@@ -32,24 +32,3 @@ flowchart TD
   check -->|Success| start["Start service and check readiness"]
   start --> verify["Verify sign-in, reads, writes and backups before retiring recovery files"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  operator["Operator runs app:upgrade"] --> command["AppUpgrade.run invokes DbUpgrade.run with --no-schema-generate"]
-  command -->|Package failure| failed["Return failure; operator keeps service stopped"]
-  command -->|Fresh empty database| initialize["Lucid initializes shipped migrations without a pre-migration bundle"]
-  command -->|Existing database, pending or indeterminate migrations| backup["DbUpgrade creates and verifies a pre-migration bundle"]
-  command -->|Journal present, non-empty list and none pending| noPending["Skip pre-migration backup and retention prune"]
-  noPending --> journal["Check the migration journal against shipped migrations"]
-  initialize -->|Succeeded| journal
-  backup -->|Backup failure| failed
-  backup -->|Verified| migrate["Lucid runs the migration check and applies outstanding changes"]
-  migrate -->|Failure| failed
-  migrate -->|Success| journal
-  journal -->|Missing table or unrecorded migration| failed
-  journal -->|All shipped migrations recorded| ready["Command succeeds; operator may start service"]
-```
-
-**Code references:** [Upgrades guide](../../docs/self-hosting/upgrades.md#upgrade-to-a-new-tag) · [AppUpgrade](../../../apps/backend/commands/app_upgrade.ts#L8) · [SchemaIntegrityService](../../../apps/backend/app/services/schema_integrity_service.ts#L38) · [db:upgrade registration](../../../apps/backend/adonisrc.ts#L32) · [DbUpgrade.run v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/commands/db_upgrade.ts)

@@ -34,21 +34,3 @@ flowchart TD
   F -->|Healthy| G["Use the HTTPS application"]
   F -->|Failed| H["Investigate service, proxy or network health"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  A["Env.create validates CAPACITYLENS_TRUST_PROXY_HEADERS with parseProxyTrust"] --> B{"Is the value valid?"}
-  B -->|No| C["Throw the environment error during startup"]
-  B -->|Yes| D["trustedProxies selects deny-all, framework loopback, isPrivatePeer or the proxy-addr matcher"]
-  D --> I{"Is the API request signed in?"}
-  I -->|Yes| J["requestActorKey hashes the signed-in user ID"]
-  I -->|No| E{"Does HTTP trust the forwarding peer?"}
-  E -->|Yes| F["AdonisJS resolves the client address from the trusted forwarding chain"]
-  E -->|No| G["AdonisJS uses the direct peer address"]
-  F --> H["The limiter passes request.ip to requestClientKey"]
-  G --> H
-```
-
-**Code references:** [Environment validator](../../../apps/backend/start/env.ts) · [HTTP trust matcher](../../../apps/backend/config/app.ts) · [Public origin resolution](../../../apps/backend/config/public_origin.ts) · [Rate limiter](../../../apps/backend/start/limiter.ts) · [Compose environment and listener](../../../docker-compose.yml)

@@ -10,7 +10,7 @@ import {
   resetPlanningFixture,
   loginAsMember,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutationInput, otherCompanyId } from '#tests/helpers/planning/mutations'
+import { mutate, mutationInput, otherCompanyId } from '#tests/helpers/planning/mutations'
 import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('typed bulk writer company isolation', (group) => {
@@ -74,12 +74,7 @@ test.group('typed bulk writer company isolation', (group) => {
       const beforeOwn = await readState(companyId, true)
       const intent = scenario.intent(beforeOwn)
       const beforeOther = await readState(otherCompanyId, true)
-      const own = await signedInAs(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(mutationInput(intent) as never)
-        .send()
+      const own = await mutate(client, cookie, intent)
       own.assertStatus(200)
       assert.notDeepEqual(await readState(companyId, true), beforeOwn)
       assert.deepEqual(await readState(otherCompanyId, true), beforeOther)

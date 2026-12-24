@@ -8,11 +8,20 @@ import {
 } from '../../apps/backend/bin/node_version.ts'
 
 test('runtime boundaries reject unsupported versions before application startup', () => {
-  for (const version of ['20.19.0', '22.14.0', '23.9.0', 'invalid']) {
+  for (const version of [
+    '20.19.0',
+    '22.14.0',
+    '23.9.0',
+    '24.0.0',
+    '24.10.0',
+    '24.11.0',
+    '24.11.1-rc.1',
+    'invalid',
+  ]) {
     assert.equal(isSupportedNodeVersion(version), false, version)
     assert.throws(() => assertSupportedNodeVersion(version), /CapacityLens requires Node/)
   }
-  for (const version of ['24.0.0', '24.19.0', '24.21.0', '25.0.0', '26.0.0', '26.10.0']) {
+  for (const version of ['24.11.1', '24.12.0', '24.19.0', '25.0.0', '26.0.0', '26.10.0']) {
     assert.equal(isSupportedNodeVersion(version), true, version)
     assert.doesNotThrow(() => assertSupportedNodeVersion(version))
   }

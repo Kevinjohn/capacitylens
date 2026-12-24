@@ -29,22 +29,3 @@ flowchart TD
   time --> verify
   read --> verify
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  start["Server receives request"] -->|Malformed URL rejected before middleware| early["400 without application request ID"]
-  start -->|Reaches middleware| id["RequestLoggingMiddleware.handle calls request.id for X-Request-Id"]
-  id --> next["Run downstream middleware and matched handler"]
-  next -->|Password sign-in with a recorded outcome and logging on| auth["PasswordSignInService logs auth.sign_in"]
-  next -->|Reportable exception| error["HttpExceptionHandler.report attempts http.request.error independently of routine logging"]
-  error -->|Report fails| safe["Attempt http.request.report_failed without preventing the response"]
-  next -->|On completion, including failures| finish{"Routine logging enabled at completion?"}
-  auth --> finish
-  finish -->|No| skip["Skip routine completion log"]
-  finish -->|Yes| log["Log http.request.completed with request context and response status"]
-  log -->|Logger throws| fallback["Attempt bounded fallback logging without changing the result"]
-```
-
-**Code references:** [Exception reporting](../../../apps/backend/app/exceptions/handler.ts#L268) · [HTTP configuration](../../../apps/backend/config/app.ts) · [Server stack](../../../apps/backend/start/kernel.ts) · [Logging switch](../../../apps/backend/config/capacitylens.ts) · [RequestLoggingMiddleware](../../../apps/backend/app/middleware/request_logging_middleware.ts) · [PasswordSignInService](../../../apps/backend/app/services/auth/password_sign_in_service.ts) · [Response headers](../../../apps/backend/config/cors.ts)

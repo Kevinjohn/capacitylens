@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { ReactNode } from 'react'
 import { SchedulerGrid } from './SchedulerGrid'
@@ -95,6 +95,68 @@ describe('SchedulerGrid', () => {
     renderGrid()
 
     expect(screen.getByRole('button', { name: /Resources/i })).toBeInTheDocument()
+  })
+})
+
+describe('jumping to a person', () => {
+  // Bruce is the second row of the Design group, below its header and Alfred's row.
+  beforeEach(async () => {
+    await resetStoreWithData(
+      schedulerDataset({
+        resources: [
+          makeResource({ id: 'r0', companyId: ACC, disciplineId: 'd1', name: 'Alfred' }),
+          makeResource({ companyId: ACC, disciplineId: 'd1', name: 'Bruce' }),
+        ],
+        allocations: [],
+      }),
+      ACC
+    )
+  })
+  const BRUCE_TOP = LAYOUT.groupHeaderHeight + LAYOUT.identityBandHeight
+  const jumpTo = (id: string) => act(() => useStore.getState().jumpToResource(id))
+
+  it('scrolls to the same person on every jump, and not again in between', () => {
+    renderGrid()
+    const grid = screen.getByTestId('scheduler-grid')
+    jumpTo('r1')
+    expect(grid.scrollTop).toBe(BRUCE_TOP)
+    expect(useStore.getState().ui.scrollToResource).toBeNull()
+
+    // Collapsing and opening the group rebuilds the rows, which must not repeat the jump.
+    grid.scrollTop = 0
+    act(() => useStore.getState().toggleGroup('d1'))
+    act(() => useStore.getState().toggleGroup('d1'))
+    expect(grid.scrollTop).toBe(0)
+
+    jumpTo('r1')
+    expect(grid.scrollTop).toBe(BRUCE_TOP)
+  })
+
+  it('opens the collapsed group of the person', () => {
+    useStore.getState().toggleGroup('d1')
+    renderGrid()
+    expect(screen.queryByText('Bruce')).not.toBeInTheDocument()
+
+    jumpTo('r1')
+    expect(screen.getByText('Bruce')).toBeInTheDocument()
+    expect(screen.getByTestId('scheduler-grid').scrollTop).toBe(BRUCE_TOP)
+  })
+
+  it('waits for a row that is not in the list yet', () => {
+    renderGrid()
+    const grid = screen.getByTestId('scheduler-grid')
+    const resources = useStore.getState().data.resources
+    const setResources = (rows: typeof resources) =>
+      act(() => useStore.setState((state) => ({ data: { ...state.data, resources: rows } })))
+    setResources(resources.filter((resource) => resource.id !== 'r1'))
+
+    jumpTo('r1')
+    expect(grid.scrollTop).toBe(0)
+    expect(useStore.getState().ui.scrollToResource).toBe('r1')
+
+    setResources(resources)
+    expect(grid.scrollTop).toBe(BRUCE_TOP)
+    expect(useStore.getState().ui.scrollToResource).toBeNull()
   })
 })
 

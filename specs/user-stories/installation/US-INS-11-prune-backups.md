@@ -32,25 +32,3 @@ flowchart TD
   prune -->|Any item failed| report["Read failures and exit code 1; partial progress may have occurred"]
   check -->|Need a recovery point first| create["Create and verify a bundle before pruning"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  operator["DbBackup.run validates prune and forwards optional directory and keep"] --> package["backup.prune resolves root and effective keep count and acquires directory lock"]
-  package -->|Invalid count or root/lock refusal| refused["Return command failure without pruning"]
-  package --> select["Verify candidates; keep newest verified READY bundles; select eligible old or unfinished directories"]
-  select -->|Verification failed| untouched["Report failure and leave verification-failed bundle untouched"]
-  select -->|Delete selected old bundle| unpublish["Remove READY marker, then remove bundle directory"]
-  unpublish -->|Removal or sync fails| partial["Report failure; directory may be partial and selected recovery point unusable"]
-  unpublish -->|Removed| done["Continue and return counts"]
-  untouched --> result["Return partial result with exitCode 1 when failures exist"]
-  partial --> result
-  done --> result
-  schedule["BackupProvider after successful scheduled create"] --> cooperative["Request cooperative prune separately from bundle creation"]
-  cooperative -->|Retention failure| valid["Log failure; created backup remains successful"]
-```
-
-See [create and verify a recovery bundle](US-INS-05-create-backup.md) for manual create behavior and [upgrade](US-INS-04-upgrade-release.md) for pending-migration backup behavior.
-
-**Code references:** [Backup guide](../../docs/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles) · [BackupProvider](../../../apps/backend/providers/backup_provider.ts#L103) · [DbBackup.run v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/commands/db_backup.ts) · [app:upgrade](../../../apps/backend/commands/app_upgrade.ts#L8) · [pruneLockedArchive and prune checks v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/src/prune.ts) · [Package default retention v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/src/define_config.ts)

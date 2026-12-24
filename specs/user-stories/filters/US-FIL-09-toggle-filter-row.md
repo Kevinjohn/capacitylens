@@ -30,21 +30,3 @@ flowchart TD
   N3 -->|Active selection| SUMMARY["Review the selection and extra filter count"]
   SUMMARY -->|Clear filters| ALL["Return to unfiltered rows"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CHROME["SchedulerToolbarChrome renders Show filters with aria-expanded"] --> TOGGLE["SchedulerToolbarChrome toggles the local filtersOpen state, initially closed"]
-  TOGGLE --> OPEN{"SchedulerToolbar sees filtersOpen?"}
-  OPEN -->|No| HIDE["Unmount SchedulerToolbarFilters and keep useToolbarSearch and its timer mounted"]
-  HIDE -->|Active filters| SUMMARY["Show a compact summary and clear action"]
-  OPEN -->|Yes| SHOW["Mount SchedulerToolbarFilters using existing ui.filters"]
-  SHOW --> EDIT{"useCanEdit allows planning writes?"}
-  EDIT -->|Yes| DRAW["ViewFilters includes Work / Time off draw mode"]
-  EDIT -->|No| FILTERS["Filter controls remain available"]
-```
-
-These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. The row toggle changes component state only. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity. Discipline and activity controls depend on settings or active options and retained selections. Show unallocated requires a work lens.
-
-**Code references:** [SchedulerToolbarSections.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L53) · [useToolbarSearch.ts](../../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L23) · [SchedulerToolbar.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx#L78) · [SchedulerToolbarSections.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L148) · [SchedulerToolbarSections.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L189) · [filters.db.spec.ts](../../../e2e/filters.db.spec.ts#L119)

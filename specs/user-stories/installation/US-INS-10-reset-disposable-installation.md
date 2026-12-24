@@ -26,22 +26,3 @@ flowchart TD
   run -->|Success| switch["Point CAPACITYLENS_DB at new path and start service"]
   switch --> setup["Complete normal Owner and company setup"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  command["AppReset accepts newDatabasePath, --confirm-server-stopped and --disposable"] --> guard["InstallationResetService rejects production or missing disposable flag"]
-  guard -->|Refused| fail["Report refusal without reset"]
-  guard --> source["OperatorDatabase checks operator confirmation, configured SQLite pool and on-disk source; validate distinct unused destination and sidecars"]
-  source -->|Invalid| fail
-  source --> serialize["OperatorDatabase.run takes exclusive SQLite lock and closes managed connections; assert current schema"]
-  serialize -->|Lock or schema refused| fail
-  serialize --> reserve["Reserve destination; create verified bundle and archive original database/sidecars"]
-  reserve -->|Failure| retain["Preserve reported paths, including any verified bundle and partial destination"]
-  reserve -->|Archived| migrate["Spawn app:upgrade against new database with backup scheduling disabled"]
-  migrate -->|Failure| retain
-  migrate -->|Success| result["Return new database and recovery paths; operator switches service configuration"]
-```
-
-**Code references:** [Command](../../../apps/backend/commands/app_reset.ts#L8) · [InstallationResetService](../../../apps/backend/app/services/operator/installation_reset_service.ts#L48) · [OperatorDatabase in SQLite Backup v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/src/operator.ts#L65) · [Reset guide](../../docs/self-hosting/backups-and-restore.md#replace-an-installation)

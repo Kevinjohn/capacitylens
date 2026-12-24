@@ -32,26 +32,3 @@ flowchart TD
   show -->|Help → How CapacityLens works| reopen["Reopen and focus the guidance"]
   hidden -->|Help → How CapacityLens works| reopen
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  shell["AppShell calls useProductOrientation with user and company IDs"] --> subject["resolveProductOrientationSubject selects the identity"]
-  subject --> scope["Hook combines versioned browser preference with the planning snapshot's company dismissal when actor and company match"]
-  scope -->|Awaiting initial company planning metadata| wait["Keep guidance hidden while the initial planning read is pending"]
-  scope -->|Not dismissed| render["ProductOrientation renders the guidance"]
-  scope -->|Dismissed| hidden["Keep guidance hidden"]
-  help["HelpView offers How CapacityLens works"] --> show["Outlet showOrientation makes it visible and records the triggering button"]
-  show --> render
-  render -->|Initial mount, scope remount or explicit request| focus["ProductOrientation scrolls to and focuses its heading"]
-  render -->|Got it| dismiss["Write versioned browser preference and hide for the current mount"]
-  dismiss -->|Company and signed-in actor, not View as member| server["gettingStartedApi.dismissOrientation sends PUT /api/v1/companies/:companyId/orientation"]
-  server --> controller["ProductOrientationController.update uses withActor and checks planning:read"]
-  controller --> store["GettingStartedService.dismissOrientation inserts once for this actor and company"]
-  server -->|Failure| error["Keep hidden in this browser and show that the shared dismissal was not saved"]
-  dismiss -->|No company or View as member| local["Keep dismissal browser-local"]
-  dismiss --> restore["Try to focus the still-available Help button recorded for the same scope"]
-```
-
-**Code references:** [AppShell.tsx](../../../apps/frontend/src/components/AppShell.tsx#L76) · [AppShell.tsx](../../../apps/frontend/src/components/AppShell.tsx#L175) · [useProductOrientation.ts](../../../apps/frontend/src/components/useProductOrientation.ts#L10) · [ProductOrientation.tsx](../../../apps/frontend/src/components/ProductOrientation.tsx#L17) · [HelpView.tsx](../../../apps/frontend/src/components/HelpView.tsx#L34) · [productOrientation.ts](../../../apps/frontend/src/lib/productOrientation.ts#L9) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L116) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts#L328) · [gettingStartedApi.dismissOrientation](../../../apps/frontend/src/account/gettingStartedApi.ts) · [Getting Started route](../../../apps/backend/start/routes/getting_started.ts#L13) · [product_orientation_controller.ts](../../../apps/backend/app/controllers/product_orientation_controller.ts#L28) · [getting_started_service.ts](../../../apps/backend/app/services/getting_started_service.ts#L63)

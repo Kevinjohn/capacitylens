@@ -28,32 +28,3 @@ flowchart TD
   READY -->|No| NONE["No planning change"]
   READY -->|Yes| ACTION["Request the same step as from the Schedule toolbar"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  SHELL["useAppShellViewModel installs useGlobalShortcuts"] --> KEY["handleHistoryShortcut matches Meta or Ctrl and Z even with Alt or repeat"]
-  KEY --> GUARD{"Composition, native select, text entry, open modal dialog or dirty form?"}
-  GUARD -->|Yes| YIELD["Return before preventDefault"]
-  GUARD -->|No| DISPATCH["preventDefault; Shift selects redoSchedule, otherwise undoSchedule"]
-  DISPATCH --> STORE{"planningSessionSlice: Viewer, suspended, busy or empty stack?"}
-  STORE -->|Yes| NO["Return false without a request"]
-  STORE -->|No| CALL["stepScheduleHistory sends standard POST /planning/mutations intents"]
-  CALL -->|Acknowledged| DONE["runScheduleHistoryStep shows Change undone or redone"]
-  CALL -->|Refused or failed| ERROR["runScheduleHistoryStep surfaces notice unless already shown by planning state"]
-```
-
-The shortcut guard recognizes open modal dialogs and alert dialogs across portals. Closed and explicitly nonmodal elements are excluded. The request hands off to the [client schedule history runner](US-TBR-06-undo-redo-buttons.md#code-flow).
-
-**Code references:**
-
-- [useAppShellViewModel.ts](../../../apps/frontend/src/components/useAppShellViewModel.ts)
-- [globalShortcuts.ts](../../../apps/frontend/src/components/app-shell/globalShortcuts.ts)
-- [scheduleHistoryActions.ts](../../../apps/frontend/src/components/app-shell/scheduleHistoryActions.ts)
-- [scheduleHistory.ts](../../../apps/frontend/src/data/planning/scheduleHistory.ts)
-- [shortcutFilters.ts](../../../apps/frontend/src/lib/shortcutFilters.ts)
-- [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx)
-- [alert-dialog.tsx](../../../apps/frontend/src/components/ui/alert-dialog.tsx)
-- [AppShell.keyboard.test.tsx](../../../apps/frontend/src/components/AppShell.keyboard.test.tsx)
-- [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts)

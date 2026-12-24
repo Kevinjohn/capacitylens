@@ -29,23 +29,3 @@ flowchart TD
   N2 --> N3
   N3 --> N4
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  FILTERS["SchedulerToolbar uses buildFilterOptions on active scoped data"] --> READY{"Use disciplines enabled and discipline options exist?"}
-  READY -->|No| HIDDEN["EntityFilters omits Filter by discipline"]
-  READY -->|Yes| SELECT["FilterSelect shows disciplines in compareByDisciplineOrder order"]
-  SELECT --> PATCH["setToolbarFilters → setFilters with selected disciplineId or null for All disciplines"]
-  PATCH --> RESOLVE{"createAllocationFilters finds an active selected discipline with disciplines enabled?"}
-  HIDDEN --> RESOLVE
-  RESOLVE -->|Yes| MATCH["resourceVisible also requires the matching discipline"]
-  RESOLVE -->|No| PASS["resourceVisible skips the discipline check"]
-  MATCH --> MODEL["buildSchedulerModel retains eligible rows"]
-  PASS --> MODEL
-```
-
-These controls use in-memory schedule filters for any role that can open Schedule, including Viewer and view-as-member. A deleted discipline id can remain in the filter store while the model skips it. The toolbar commits the current draft search with the selection. See [How Schedule applies filters](US-FIL-01-search.md#how-schedule-applies-filters) for row visibility and capacity.
-
-**Code references:** [toolbarFilterOptions.ts](../../../apps/frontend/src/components/scheduler/toolbarFilterOptions.ts#L16) · [SchedulerToolbarSections.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx#L148) · [setToolbarFilters](../../../apps/frontend/src/components/scheduler/useToolbarSearch.ts#L41) · [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L92) · [schedulerModelFilters.ts](../../../apps/frontend/src/components/scheduler/schedulerModelFilters.ts#L81) · [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L208) · [filters.db.spec.ts](../../../e2e/filters.db.spec.ts#L55)

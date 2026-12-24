@@ -33,30 +33,3 @@ flowchart TD
   submit --> unknown["Outcome unclear: check which password works"]
   fields --> cancel["Cancel: close the dialog and clear its fields"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  form["AccountView opens SecuritySection PasswordDialog"] -->|Cancel| clear["Reset draft; an already dispatched request continues"]
-  form -->|Submit| validate["usePasswordChange checks the current length, new password policy and matching confirmation"]
-  validate -->|Invalid| error["Current dialog shows the field error"]
-  validate -->|Valid| request["authApi.changePassword"]
-  request --> guard["Auth route refuses own-account writes in View as member"]
-  guard -->|Allowed| current["PasswordController.update validates the request and reads the signed-in account through auth.use(web).getUserOrFail()"]
-  current -->|Verified| kit["AccountRequestService calls Account Kit to check the current password, set the new password and revoke all registered sign-ins"]
-  current -->|Refused| refused["Show refusal on Current password if the dialog still owns the request"]
-  guard -->|Refused| refused
-  kit -->|Common or account-context password refusal| newRefusal["Show refusal on New password if the dialog still owns the request"]
-  kit -->|Wrong current password or other refusal| refused
-  kit -->|Changed or committed with a follow-up warning| terminate["PasswordController terminates the browser session through the raw web guard"]
-  terminate --> response["Ordinary success or E_CREDENTIAL_UPDATE_COMMITTED"]
-  response -->|Dialog still current| completed["CompletedDialog shows the outcome and Go to sign in"]
-  response -->|Dialog dismissed while pending| reload["continueToSignIn navigates to the root to sign in with the new password"]
-  completed -->|Go to sign in or dismiss| reload
-  request -->|No response| unknown["Current dialog asks the person to check which password works"]
-```
-
-See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and account check. See [Check my signed-in identity](US-ACCOUNT-01-identity.md) for Account visibility.
-
-**Code references:** [AccountView.tsx](../../../apps/frontend/src/components/account/AccountView.tsx#L101) · [SecuritySection.tsx](../../../apps/frontend/src/components/settings/SecuritySection.tsx#L99) · [CompletedDialog](../../../apps/frontend/src/components/settings/SecuritySection.tsx#L64) · [useSecurityViewModel.ts](../../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L45) · [password_controller.ts](../../../apps/backend/app/controllers/password_controller.ts#L14) · [AccountRequestService.changePassword](../../../apps/backend/app/services/account_kit/account_request_service.ts#L37) · [auth.ts](../../../apps/backend/start/routes/auth.ts#L43) · [password_sessions.spec.ts](../../../apps/backend/tests/functional/auth/password_sessions.spec.ts#L178)

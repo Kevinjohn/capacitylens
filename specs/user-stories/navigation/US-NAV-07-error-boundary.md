@@ -28,16 +28,3 @@ flowchart TD
   human2 --> human3
   human3 --> human4
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  route["router catches route error"] --> routeError["RouteError resolves message"]
-  outside["ErrorBoundary catches outer React error"] --> resolve["Resolve caught error message"]
-  resolve --> fallback["ErrorFallback renders message or default copy"]
-  routeError --> fallback
-  fallback --> reload["reloadPage reloads document"]
-```
-
-**Code references:** [router.tsx](../../../apps/frontend/src/router.tsx); [ErrorBoundary.tsx](../../../apps/frontend/src/components/common/ErrorBoundary.tsx); [reloadPage.ts](../../../apps/frontend/src/lib/reloadPage.ts)

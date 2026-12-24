@@ -29,19 +29,3 @@ flowchart TD
   human2 -->|Warning or error| human4
   human2 -->|Close toast| CLOSE["Dismiss notice early"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  notice["setNotice publishes the current notice"] --> bridge["useNoticeBridge captures its identity"]
-  bridge --> tone{"showNoticeToast chooses tone"}
-  tone -->|info| timed["Base UI toast has a 4000 ms timeout"]
-  tone -->|warning or error| manual["Base UI toast has timeout 0 and stays until closed"]
-  timed --> done["Dismiss or auto-close calls clear"]
-  manual --> done
-  done --> guard["clear calls setNotice(null) only if the same notice is current"]
-  bridge -->|replacement or unmount| cleanup["Effect cleanup dismisses the previous toast ID from display"]
-```
-
-**Code references:** [setNotice](../../../apps/frontend/src/store/slices/runtimeSlice.ts) · [shellNotices.ts:8](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L8) · [shellNotices.ts:19](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L19) · [AppShell.tsx:49](../../../apps/frontend/src/components/AppShell.tsx#L49)

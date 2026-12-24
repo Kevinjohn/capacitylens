@@ -28,8 +28,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0)
       '@kevinjohn/adonisjs-code-conventions':
-        specifier: github:Kevinjohn/oss-adonisjs-code-conventions#6d15c950cf9166612ffb29611d97a39246c077ef
-        version: https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/6d15c950cf9166612ffb29611d97a39246c077ef
+        specifier: github:Kevinjohn/oss-adonisjs-code-conventions#a86780b2d60e16f902fb3891c608e07de869cb39
+        version: https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/a86780b2d60e16f902fb3891c608e07de869cb39
       '@playwright/test':
         specifier: ^1.64.1
         version: 1.64.1
@@ -1594,10 +1594,10 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-code-conventions@https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/6d15c950cf9166612ffb29611d97a39246c077ef':
-    resolution: {gitHosted: true, integrity: sha512-GVXRicAL2h+ylHV7D0N4xVAweuwL0/q2LWHD3vhqQw59Pjz4kYK0BQOy1ISoHAdoSttNiAnIf3XS/0w4H+gYEg==, tarball: https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/6d15c950cf9166612ffb29611d97a39246c077ef}
+  '@kevinjohn/adonisjs-code-conventions@https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/a86780b2d60e16f902fb3891c608e07de869cb39':
+    resolution: {gitHosted: true, integrity: sha512-OzNrnTpL2o9aqHboUzycG2aedwhfQVbCImeW7Ju2ONMFqioTgt631giBLhe3J4Q/PD68MhqgHG5Voofcb21Y1g==, tarball: https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/a86780b2d60e16f902fb3891c608e07de869cb39}
     version: 0.1.0
-    engines: {node: '>=22'}
+    engines: {node: '>=24.11.1'}
     hasBin: true
 
   '@kevinjohn/adonisjs-confirm-action-with-password@https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.2/kevinjohn-adonisjs-confirm-action-with-password-0.13.2.tgz':
@@ -6675,7 +6675,7 @@ snapshots:
       '@vinejs/vine': 4.4.0
       typescript: 5.9.3
 
-  '@kevinjohn/adonisjs-code-conventions@https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/6d15c950cf9166612ffb29611d97a39246c077ef': {}
+  '@kevinjohn/adonisjs-code-conventions@https://codeload.github.com/Kevinjohn/oss-adonisjs-code-conventions/tar.gz/a86780b2d60e16f902fb3891c608e07de869cb39': {}
 
   '@kevinjohn/adonisjs-confirm-action-with-password@https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.2/kevinjohn-adonisjs-confirm-action-with-password-0.13.2.tgz(05228a8ecf9d388e267b81b37ca6dc4c)':
     dependencies:

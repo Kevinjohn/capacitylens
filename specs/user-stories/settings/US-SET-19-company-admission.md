@@ -27,32 +27,3 @@ flowchart TD
   denied --> list
   decide -->|Request failed| error["Show action error"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  rows["AdmissionRequestsPanel has a row from the admission list"] --> submit["AdmissionRequestsPanel calls admissionDecision.mutateAsync with the selected user ID and decision"]
-  submit --> controller["AdmissionDecisionsController.store validates route and body and reads the effective authenticated actor"]
-  controller --> service["AdmissionDecisionService.decide supplies actor and subject IDs and rechecks the live web credential and confirmed account inside the Account Admission transaction"]
-  service --> rules["Account Admission checks actor admission; admissionAuthorize checks live invitation and active-subject management authority"]
-  rules -->|Allowed| save["Persist decision"]
-  rules -->|Forbidden or unknown target| refusal["Show decision refusal"]
-  rules -->|Invalid approval transition| conflict["Return E_ADMISSION_INVALID_TRANSITION; browser shows Account request rejected."]
-  conflict --> refresh
-  controller -->|Returned refusal| refusal
-  save -->|Approve| grant["AdmissionDecisionService runs AdmissionMembershipService.grantMembershipOnApproval in its own transaction"]
-  grant -->|Company exists, person admitted, no membership row| membership["Grant invited invitable role or Viewer, audit admission.completed with the approver, advance planning revision"]
-  grant -->|No company, not admitted or any membership row| refresh
-  grant -->|Grant failed| logged["Log ADMISSION_MEMBERSHIP_GRANT_FAILED; the approval stands and the person's next session read retries the grant, or, if the approver has since been deleted, logs ADMISSION_MEMBERSHIP_RETRY_APPROVER_DELETED and leaves the membership step"]
-  membership --> refresh
-  logged --> refresh
-  save -->|Decline| refresh["Invalidate the admission request lists, the exact shared team query and the member lists"]
-  refusal --> refresh
-  refresh --> rows
-  submit -->|Throws| error["Show action error"]
-```
-
-The read path is in [Review admission requests](../team/US-TEAM-16-review-admission-requests.md#code-flow). See [Account admission](../REFERENCE.md#account-admission) for route details.
-
-**Code references:** [Admission error messages](../../../apps/frontend/src/lib/errorMessage.ts#L75) · [TeamAccessView.tsx](../../../apps/frontend/src/components/team/TeamAccessView.tsx) · [AdmissionRequestsPanel.tsx](../../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx) · [Approve access on a member row](../../../apps/frontend/src/components/team/createMemberMutations.ts) · [admission_decisions_controller.ts](../../../apps/backend/app/controllers/admission_decisions_controller.ts) · [admission_decision_service.ts](../../../apps/backend/app/services/admission/admission_decision_service.ts) · [admission_membership_service.ts](../../../apps/backend/app/services/membership/admission_membership_service.ts) · [admission rule callbacks](../../../apps/backend/config/admission.ts) · [admission_rule_service.ts](../../../apps/backend/app/services/account_kit/admission_rule_service.ts) · [admission.spec.ts](../../../apps/backend/tests/functional/auth/admission.spec.ts)

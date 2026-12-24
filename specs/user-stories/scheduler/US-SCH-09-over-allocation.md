@@ -33,27 +33,3 @@ flowchart TD
   Absence -->|yes| Strong["Marker has a stronger red fill"]
   Absence -->|no| Ordinary["Show red marker"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Read["buildPlanningCapacity → buildCapacitySection derives capacity for tracked resources"] --> Day["Compute over and timeOffConflict independently"]
-  Day -->|measured modes| Measured["Measured excess beyond representation tolerance sets over; absence with excess sets timeOffConflict"]
-  Day -->|Blocks| Blocks["Overlapping allocation plus closure or time off sets timeOffConflict"]
-  Measured --> Model["schedulerRowCapacity and buildDayStates consume derived day flags"]
-  Blocks --> Model
-  Model -->|flag present| Marker["ScheduleSignals draws marker; hasTimeOff selects stronger fill for personal time off or closures"]
-  Model -->|no flag, date outside capacity section or external row| None["No marker"]
-```
-
-Capacity uses tracked bookings independently of bar display filters. A date outside the locally derived section can have no marker. Panning operates on the confirmed rows already held.
-
-**Code references:**
-
-- [planningCapacity.ts](../../../apps/frontend/src/store/planningCapacity.ts#L24)
-- [capacity.ts](../../../packages/shared/src/lib/capacity.ts#L182)
-- [primitives.ts](../../../packages/shared/src/lib/capacity/primitives.ts#L29)
-- [schedulerRowCapacity.ts](../../../apps/frontend/src/components/scheduler/schedulerRowCapacity.ts#L33)
-- [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)
-- [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L122)

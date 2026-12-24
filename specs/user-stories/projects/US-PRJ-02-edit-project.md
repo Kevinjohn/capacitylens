@@ -37,36 +37,3 @@ flowchart TD
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Open["ProjectList opens ProjectForm from Edit"] --> Action{"Form action"}
-  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
-  Action -->|Save| Prepare["useEditSubmit runs prepareProjectSave and checks opening updatedAt"]
-  Prepare -->|invalid, including an overlong projected Name| Field["Mark field; retain draft"]
-  Prepare -->|stale| Stale["Ask member to reopen the form"]
-  Prepare -->|current| Diff["updateProject → buildCatalogueUpdate"]
-  Diff -->|unchanged| Close
-  Diff -->|changes| Send["Send catalogue.update with opening updatedAt"]
-  Send --> Commit["CatalogueIntentService.save validates scoped fields and writes in planning transaction"]
-  Commit -->|refused or unconfirmed| Reply["useEditSubmit keeps the draft with error"]
-  Commit -->|accepted update| Done["Close after accepted receipt; show projected update"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts. Server restrictions preserve protected stored values during an ordinary allowed edit. The disabled quoted Name can fail `parseName` before that server check.
-
-**Code references:**
-
-- [ProjectList](../../../apps/frontend/src/components/projects/ProjectList.tsx#L152)
-- [ProjectForm](../../../apps/frontend/src/components/projects/ProjectForm.tsx#L46)
-- [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [FormButtons](../../../apps/frontend/src/components/common/FormButtons.tsx#L17)
-- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L248)
-- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L434)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-- [Restricted fields](../../../apps/backend/app/services/planning/restricted_fields.ts#L21)
-- [Private name fields](../../../apps/frontend/src/components/common/usePrivateNameFields.ts#L18)
-- [Neutral Internal display](../../../apps/frontend/src/lib/barColors.ts)

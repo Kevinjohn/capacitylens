@@ -26,20 +26,3 @@ flowchart TD
   list -->|Read failed| retry["Select Try again"]
   retry --> list
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  panel["ManagementPanels mounts InviteMemberPanel with invitation management access"] --> query["useInvitationList sends current search and page through the scoped query"]
-  query --> index["InvitationsController.index validates the request and checks live invitation management"]
-  index -->|Allowed| kit["InvitationService reads the company’s open Account Kit invitation pages"]
-  kit --> paginate["listPage filters by email, sorts, clamps the page and paginates"]
-  paginate --> response["InvitationTransformer returns row views and pagination metadata"]
-  response --> display["useInvitationList adopts the served page; InviteMemberPanel displays rows or the empty state"]
-  index -->|Refused| retry["Report the failure with Try again"]
-  query -->|Read failed| retry
-  retry --> query
-```
-
-**Code references:** [TeamAccessView.tsx](../../../apps/frontend/src/components/team/TeamAccessView.tsx) · [InviteMemberPanel.tsx](../../../apps/frontend/src/components/team/InviteMemberPanel.tsx) · [useInvitationList.ts](../../../apps/frontend/src/components/team/useInvitationList.ts) · [InvitationsController.index](../../../apps/backend/app/controllers/invitations_controller.ts) · [InvitationService.listPage](../../../apps/backend/app/services/admission/invitation_service.ts)

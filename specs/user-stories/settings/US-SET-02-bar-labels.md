@@ -15,6 +15,8 @@ As a company member, I want to choose allocation bar labels so that schedule bar
 | Show client name  | Switch  | On by default; this device only. |
 | Show project name | Switch  | On by default; this device only. |
 
+The switches do not change the accessible name a Viewer hears, which always includes the project and client.
+
 ## User flow
 
 ```mermaid
@@ -22,17 +24,3 @@ flowchart TD
 A["Open Settings: Allocation labels on this device"] --> B["Choose whether to show client and project names"]
 B --> C["Schedule bars use those labels in this browser"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  initial["readRuntimeInitialState reads barLabelPrefs with both labels enabled by default"] --> controls["SettingsAppearanceSection renders Client and Project switches"]
-  controls --> action["setBarLabelPref receives preference key and value"]
-  action --> storage["writeStoredBarLabelPrefs attempts device persistence before store publication"]
-  storage --> bar["buildBarLabels assembles the visible and editor label from enabled available Client and Project, then Activity"]
-  scope["AllocationBar reads current projected bar names"] --> bar
-  scope --> aria["Read-only accessible label uses independently built viewerLabel"]
-```
-
-**Code references:** [displayPrefs.ts:140](../../../apps/frontend/src/lib/displayPrefs.ts#L140) · [runtimeSlice.ts:69](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L69) · [runtimeSlice.ts:164](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L116) · [SettingsAppearanceSection.tsx:28](../../../apps/frontend/src/components/settings/SettingsAppearanceSection.tsx#L28) · [AllocationBar.tsx:172](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L172) · [AllocationBar.tsx:211](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L211)

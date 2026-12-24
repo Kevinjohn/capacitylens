@@ -20,23 +20,3 @@ flowchart TD
   replace --> undo["Undo and Redo are unavailable"]
   import -->|Unchanged| same["Keep the available history"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  submit["useServerImport sends the reviewed document, revision and proof"] --> tx["ImportsController.store checks the current Owner and consumes proof in the apply transaction"]
-  tx --> check["applyCompanyImport checks base revision, destination and portable fingerprint"]
-  check -->|Stale or invalid destination| refused["Roll back the proof spend and keep history"]
-  check -->|Unchanged| noop["Commit proof spend and return existing revision without changing history"]
-  noop --> resume["runSuspendedReplacement resumes writes without a replacement refresh"]
-  check -->|Changed| commit["Replace rows, write audit and advance planning revision"]
-  commit --> refresh["runSuspendedReplacement requests a fresh planning read"]
-  submit -->|Commit uncertain| refresh
-  refresh -->|Read accepted| cache["acceptRead sees the higher revision and planningSessionSlice clears its local schedule history"]
-  refresh -->|Read failed| reload["Keep writes suspended and require reload"]
-```
-
-See [Preview and replace company data](US-DAT-02-import-json.md#code-flow) for the dispatch, refusal and recovery branches.
-
-**Code references:** [useServerImport.ts](../../../apps/frontend/src/components/import-export/useServerImport.ts#L46) · [imports_controller.ts](../../../apps/backend/app/controllers/imports_controller.ts#L23) · [company_import_service.ts](../../../apps/backend/app/services/company_import_service.ts#L143) · [suspendedReplacement.ts](../../../apps/frontend/src/store/suspendedReplacement.ts#L101) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [import_apply.spec.ts](../../../apps/backend/tests/functional/import_apply.spec.ts#L261) · [import_apply.spec.ts](../../../apps/backend/tests/functional/import_apply.spec.ts#L327)

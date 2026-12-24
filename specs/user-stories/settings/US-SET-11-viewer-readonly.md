@@ -21,15 +21,3 @@ flowchart TD
   list --> read["Review the permissions available to Viewer"]
   read --> hide["Select Hide all permissions"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  view["AccountView renders CurrentAccessSection with the effective grant"] -->|See all permissions| list["PermissionList maps grants to status icons and screen-reader text"]
-  list -->|Hide all permissions| view
-```
-
-See [Check company access](../team/US-TEAM-01-check-access.md#code-flow) for the grant and pending-permission branches.
-
-**Code references:** [AccountView.tsx](../../../apps/frontend/src/components/account/AccountView.tsx#L93) · [CurrentAccessSection.tsx](../../../apps/frontend/src/components/account/CurrentAccessSection.tsx#L53) · [PermissionList](../../../apps/frontend/src/components/account/CurrentAccessSection.tsx#L30)
