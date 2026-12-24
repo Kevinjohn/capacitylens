@@ -20,7 +20,7 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 | Type     | Select     | Prefilled with the saved type; options Holiday, Sick, Unpaid or Other                                                                                                                          |
 | Note     | Text input | Optional, up to 1,000 characters. Effective Owners and Admins receive the current value and can clear it. Editor saves preserve the stored note.                                               |
 
-- **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled. A dispatched request can still settle.
+- **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - If you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**.
 - An accepted Save changes this entry only. Start and End are inclusive calendar dates. Working days, other time off and closures leave them as entered. An edit that ends before the current company week can leave the forward list.
 - When both dates form a valid range, the form shows the inclusive calendar-day count beneath them and updates it as the dates change.
@@ -41,44 +41,3 @@ flowchart TD
   Check -->|refused| Error["See error and keep the draft"]
   Check -->|unconfirmed| Unknown["Check whether the entry changed"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Row["TimeOffList date-specific Edit for planning writers"] --> Form["TimeOffForm captures opening row and prefills draft"]
-  Form -->|Edit start date| Align["TimeOffForm uses createDateRangeStartChange to advance only an earlier valid end"]
-  Align --> Form
-  Form -->|Escape or outside| Dirty{"Draft dirty?"}
-  Dirty -->|yes| Warn["Show unsaved-changes warning and keep form open"]
-  Dirty -->|no| Close
-  Form -->|Cancel| Close["Dismiss form"]
-  Form --> Prep["useEditSubmit runs prepareTimeOffSave"]
-  Prep -->|invalid| Field["Field error, draft stays open"]
-  Prep -->|valid| Stale{"Opening row still current?"}
-  Stale -->|no| Reopen["Stale error; close and reopen to edit"]
-  Stale -->|yes| Diff["updateTimeOff → buildTimeOffUpdate"]
-  Diff -->|no diff| Close
-  Diff -->|changes| Send["timeOff.update with expectedUpdatedAt"]
-  Send --> Commit["The planning transaction checks live write access; writeEntity checks the opening row timestamp and fields"]
-  Commit -->|accepted receipt| Close
-  Commit -->|known refusal| Error["Form error; release pending guard; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read may show edited row; no replay"]
-```
-
-An Editor patch omits the protected note. Owners and Admins can change or clear it. Repeat controls are absent on edit. The opening `updatedAt` is a version precondition. Start and End are stored as company calendar dates and display in company date style. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces shared write recovery.
-
-**Code references:** [Start-date change](../../../apps/frontend/src/components/common/fields/createDateRangeStartChange.ts) ·
-
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L120)
-- [TimeOffForm.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L69)
-- [TimeOffForm.tsx](../../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L101)
-- [timeOffFormSubmission.ts](../../../apps/frontend/src/components/time-off/timeOffFormSubmission.ts#L151)
-- [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L480)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L258)
-- [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L76)
-- [restricted_fields.ts](../../../apps/backend/app/services/planning/restricted_fields.ts#L30)
-- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L117)

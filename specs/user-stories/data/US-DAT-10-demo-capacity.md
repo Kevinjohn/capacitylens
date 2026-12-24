@@ -28,22 +28,3 @@ flowchart TD
   enough -->|No| horizon["Try another week or change the horizon"]
   horizon --> compare
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  options["EntityFilters sends projectId through setToolbarFilters"] --> rows["buildSchedulerModel computes project matches"]
-  rows --> toggle["ViewFilters sends showUnmatched through the same filter setter"]
-  toggle --> dim["SchedulerGridRow dims eligible unmatched rows"]
-  dim --> reset["clearFilters restores the empty schedule filters"]
-  reset --> navigate["Open Overview through US-CAP-01 access and company date checks"]
-  navigate -->|Ready| view["CapacityOverviewView supplies its own horizon and tentative setting"]
-  navigate -->|Waiting or failed| gate["Follow the loading or refusal path in US-CAP-01"]
-  view --> model["buildCapacityOverviewModel calculates each period across all work"]
-  model --> filter["applyAvailabilityFilter retains people with free time and placeholders with demand"]
-  filter -->|Empty| none["Show No people match this view"]
-  filter -->|Rows| ledger["Display the filtered ledger for comparison"]
-```
-
-**Code references:** [Project selection](../filters/US-FIL-04-filter-project.md#code-flow) · [Unmatched rows](../filters/US-FIL-10-show-unallocated.md#code-flow) · [Clear filters](../filters/US-FIL-06-clear-filters.md#code-flow) · [Overview access and results](../capacity-overview/US-CAP-01-review-four-week-capacity.md#code-flow) · [Period and availability rules](../../../apps/frontend/src/components/capacity-overview/capacityOverviewModel.ts)

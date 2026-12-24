@@ -4,7 +4,7 @@
  *
  * **Runtime requirement:** `crypto.randomUUID` needs a *secure context* in the browser
  * (HTTPS or localhost) and an implementation of crypto.randomUUID.
- * The private workspace package supports Node 24 or newer; a browser must provide the API in a secure context.
+ * The private workspace package supports Node 24.11.1 or newer; a browser must provide the API in a secure context.
  *
  * @throws {Error} a clear message if `crypto.randomUUID` is unavailable, rather than a cryptic
  * native `TypeError`. We deliberately do **not** fall back to `Math.random`: entity creation

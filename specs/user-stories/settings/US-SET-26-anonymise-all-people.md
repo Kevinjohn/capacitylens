@@ -40,31 +40,3 @@ flowchart TD
   closed -->|Open the warning again| recover
   closed -->|Leave the page| reload
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  section["CompanyAnonymiseSection checks company:anonymise and opens warning"] -->|Cancel| close["Dismiss warning"]
-  section -->|Anonymise all people| proof["PasswordConfirmationDialog requests company anonymise proof with empty intent"]
-  proof -->|Cancel| section
-  proof -->|Refused| inline["Show proof error"]
-  proof -->|confirmationId| suspend["runSuspendedReplacement checks readiness and suspends planning writes"]
-  suspend -->|Blocked| notice["Show notice without sending"]
-  suspend -->|Ready| send["Send company anonymisation request"]
-  send --> endpoint["CompanyAnonymisationsController checks live Owner and consumes proof in the transaction"]
-  endpoint -->|Refused| resume["Roll back and show error; resume writes"]
-  endpoint -->|Proof checked and spent| scrub["AnonymisationService.anonymiseResources scrubs every resource kind and dependent notes"]
-  scrub --> commit["Record audit and advance revision"]
-  commit -->|HTTP 204, same company| done["Show People anonymised with Reload"]
-  done -->|Reload or dismiss| reload["Reload the entire page"]
-  commit -->|HTTP 204, company changed| reload
-  send -->|HTTP 408, 5xx or lost reply| unknown["Keep planning suspended"]
-  unknown -->|Current company and operation| recover["Offer Reload and post a dismissible error notification"]
-  unknown -->|Context departed| reload
-  recover -->|Reload selected or section unmounted| reload
-```
-
-See [password proof issuance](../data/US-DAT-08-preview-exact-import.md#code-flow) for the shared authorization callback and [Anonymise an archived resource](../resources/US-RES-16-anonymise-resource.md) for the individual action.
-
-**Code references:** [CompanyAnonymiseSection.tsx](../../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L62) · [Warning and password controls](../../../apps/frontend/src/components/settings/CompanyAnonymiseSection.tsx#L135) · [Shell error notifications](../../../apps/frontend/src/components/app-shell/shellNotices.ts#L19) · [company_anonymisations_controller.ts](../../../apps/backend/app/controllers/company_anonymisations_controller.ts#L26) · [anonymisation_service.ts](../../../apps/backend/app/services/anonymisation_service.ts#L32) · [suspendedReplacement.ts](../../../apps/frontend/src/store/suspendedReplacement.ts#L79) · [anonymise.spec.ts](../../../apps/backend/tests/functional/anonymise.spec.ts#L248)

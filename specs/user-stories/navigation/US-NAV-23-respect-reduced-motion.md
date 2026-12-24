@@ -19,14 +19,3 @@ flowchart TD
   preference["Enable reduced motion in the operating system"] --> app["Use CapacityLens with reduced animation and transition movement"]
   unset["Leave the operating-system preference off"] --> normal["CapacityLens uses its normal motion styles"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  os["Browser evaluates prefers-reduced-motion: reduce"] -->|Matches| rule["index.css applies reduced-motion media query to all elements and pseudo-elements"]
-  rule --> durations["Set animation and transition duration to 0.01ms; set animation iteration count to 1"]
-  os -->|Does not match| defaults["Use ordinary component animation and transition styles"]
-```
-
-**Code references:** [Reduced-motion media query](../../../apps/frontend/src/index.css#L511)

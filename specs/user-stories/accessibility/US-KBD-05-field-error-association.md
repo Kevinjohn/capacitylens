@@ -31,23 +31,3 @@ flowchart TD
   CORRECT -->|Form checks again on submit| SAVE["The next validation determines the result"]
   SUBMIT -->|Generic save failure| ALERT["Read the form-level alert"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  FORM["AllocationDialog, TimeOffForm, ClosureForm, ResourceForm or ExternalForm validates draft"] --> FAIL["useFieldError.fail stores message and optional field key"]
-  SAVE["useEditSubmit catches a generic save failure"] --> FAIL
-  FAIL --> FIELD{"Error identifies a field?"}
-  FIELD -->|Yes, a matching control is present| CONTROL["Control sets aria-invalid and refers to FieldError ID"]
-  FIELD -->|Yes, no matching control| UNMATCHED["Show FieldError. useFieldErrorFocus finds no associated control"]
-  FIELD -->|No| ALERT["FieldError is a form-level alert"]
-  CONTROL -->|Form wired to focus hook| FOCUS["useFieldErrorFocus finds and scrolls to associated target"]
-  ALERT -->|Form wired to focus hook| FOCUS
-  FORM -->|Allocation, Time off or Company closure edit| CLEAR["FormDialog invokes the form’s onEdit clear"]
-  FORM -->|Resource or External field edit| KEEP["Field setters retain current error state"]
-```
-
-Allocation preflight uses the `startDate` key, while both date layouts check `dates`. A fixed-assignee create has no Assignee picker to receive a `resource` error. The focus hook can target the alert when the field key is null. The accessibility browser test checks the association between an invalid control and its error.
-
-**Code references:** [Time off focus and clear](../../../apps/frontend/src/components/time-off/TimeOffForm.tsx#L170) · [Company closure focus and clear](../../../apps/frontend/src/components/time-off/ClosureForm.tsx#L95) · [ResourceForm.tsx:197](../../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ExternalForm.tsx:63](../../../apps/frontend/src/components/external/ExternalForm.tsx#L63) · [useEditSubmit.ts:64](../../../apps/frontend/src/hooks/useEditSubmit.ts#L64) · [Start and resource failures](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L142) · [Assignee fields](../../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L67) · [Date error key](../../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L73) · [allocationSubmit.ts:227](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L227) · [useAllocationDialogState.ts](../../../apps/frontend/src/components/scheduler/useAllocationDialogState.ts) · [AllocationScheduleFields.tsx:272](../../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L272) · [textFields.tsx:60](../../../apps/frontend/src/components/common/fields/textFields.tsx#L60) · [useFieldError.ts:18](../../../apps/frontend/src/hooks/useFieldError.ts#L18) · [useFieldError.ts:34](../../../apps/frontend/src/hooks/useFieldError.ts#L34) · [a11y.db.spec.ts](../../../e2e/a11y.db.spec.ts#L314)

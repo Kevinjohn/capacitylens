@@ -41,34 +41,3 @@ flowchart TD
   human1 -->|Tab then activate Skip to content| SKIP["Move to the main page content"]
   human4 -->|Destination disallowed| SCHEDULE["Return to Schedule"]
 ```
-
-## Code flow
-
-This trace starts after authentication. See [US-NAV-18](US-NAV-18-not-found-route.md#code-flow) for the signed-out and unmatched URL paths.
-
-```mermaid
-flowchart TD
-  facts["useVisibleRoutes reads role, permission status and company settings"] --> visible["listVisibleRoutes filters the route catalogue"]
-  visible --> nav["GatedSidebar renders navigation links; CommandPalette receives the same visible routes"]
-  nav --> match["Link selection matches a router route"]
-  direct["Direct URL or bookmark"] --> SLASH{"Safe trailing-slash page request?"}
-  SLASH -->|Yes| REDIRECT["SpaFallbackController redirects and preserves query"]
-  REDIRECT --> match
-  SLASH -->|Ordinary page| match
-  match -->|Ordinary child| child["AppShell Outlet renders the child"]
-  match -->|Schedule or Time off| date["CompanyDateRoute waits for a company date, or leaves content absent after initial read failure"]
-  match -->|Overview or Diagnostics| perm{"Route checks permission"}
-  perm -->|checking| progress["Route loading status"]
-  perm -->|Overview allowed| date
-  perm -->|Diagnostics allowed| child
-  perm -->|denied| schedule["Navigate replaces URL with Schedule"]
-  match -->|Disciplines| flag{"Disciplines enabled?"}
-  flag -->|yes| child
-  flag -->|no| schedule
-  match -->|unmatched| missing["Top-level NotFound after the outer auth gate"]
-  schedule --> date
-  date -->|Company date present| child
-  nav -->|Skip to content| focus["GatedSidebar anchor targets focusable main"]
-```
-
-**Code references:** [AppShell.tsx](../../../apps/frontend/src/components/AppShell.tsx) · [router.tsx:96](../../../apps/frontend/src/router.tsx#L96) · [useVisibleRoutes.ts:37](../../../apps/frontend/src/components/useVisibleRoutes.ts#L37) · [navLinks.ts:173](../../../apps/frontend/src/lib/navLinks.ts#L173) · [SpaFallbackController](../../../apps/backend/app/controllers/spa_fallback_controller.ts#L13) · [Palette page actions](../../../apps/frontend/src/components/buildPaletteItems.ts#L97) · [CommandPalette.tsx:49](../../../apps/frontend/src/components/CommandPalette.tsx#L49) · [router.tsx:106](../../../apps/frontend/src/router.tsx#L106) · [router.tsx:228](../../../apps/frontend/src/router.tsx#L228)

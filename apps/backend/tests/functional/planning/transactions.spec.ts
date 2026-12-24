@@ -19,6 +19,7 @@ import {
   loginAsMember,
   signIn,
 } from '#tests/helpers/planning/functional_helpers'
+import { mutate } from '#tests/helpers/planning/mutations'
 import { signedInAs, withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { firstError } from '#tests/helpers/http_errors'
 
@@ -123,19 +124,11 @@ db.exec('COMMIT')`,
     }
     knex.on('query', count)
     try {
-      const updated = await signedInAs(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json({
-          mutationId: randomUUID(),
-          intent: {
-            operation: 'allocation.update',
-            id: stored.id,
-            changes: { note: `${stored.note ?? ''} revised` },
-          },
-        })
-        .send()
+      const updated = await mutate(client, cookie, {
+        operation: 'allocation.update',
+        id: stored.id,
+        changes: { note: `${stored.note ?? ''} revised` },
+      })
       updated.assertStatus(200)
     } finally {
       knex.off('query', count)
@@ -214,20 +207,11 @@ db.exec('COMMIT')`,
     const { cookie } = await loginAsMember()
     const before = await readState(companyId, true)
     const allocation = newAllocation(before)
-    const mutationId = randomUUID()
     await db.rawQuery(
       "CREATE TEMP TRIGGER planning_audit_failure BEFORE INSERT ON audit_entries WHEN NEW.entity = 'planning' BEGIN SELECT RAISE(ABORT, 'test audit failure'); END"
     )
     try {
-      const failed = await signedInAs(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json({
-          mutationId,
-          intent: { operation: 'allocation.create', allocation },
-        })
-        .send()
+      const failed = await mutate(client, cookie, { operation: 'allocation.create', allocation })
       failed.assertStatus(500)
     } finally {
       await db.rawQuery('DROP TRIGGER planning_audit_failure')
@@ -249,12 +233,7 @@ db.exec('COMMIT')`,
     const allocations = [newAllocation(data), newAllocation(data)]
     const replies = await Promise.all(
       allocations.map((allocation) =>
-        signedInAs(client.visit('api.planning_mutations.store', { companyId }), cookie)
-          .json({
-            mutationId: randomUUID(),
-            intent: { operation: 'allocation.create', allocation },
-          })
-          .send()
+        mutate(client, cookie, { operation: 'allocation.create', allocation })
       )
     )
     assert.deepEqual(replies.map((reply) => reply.status()).sort(), [200, 200])

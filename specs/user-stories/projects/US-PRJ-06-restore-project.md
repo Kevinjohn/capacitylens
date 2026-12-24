@@ -34,38 +34,3 @@ flowchart TD
   Try -->|refused| Refusal["See the outcome of the shared write flow"]
   Try -->|unconfirmed| Unknown["Check whether Restore took effect"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Entry["ProjectList mounts ArchivedEntitySection"] --> Role{"Effective archive access"}
-  Role -->|Owner, Admin or Editor| Gate{"useArchiveRecovery: ready planning context for real identity with planning:write?"}
-  Gate -->|yes| Recovery["Read planning/archive for the current company and planning revision"]
-  Gate -->|no| Absent
-  Role -->|Viewer or view as member| Absent["Archived section absent"]
-  Recovery -->|failed| Inline["Render inline alert"]
-  Recovery -->|role-projected rows| Rows["ArchivedList renders returned rows; ArchivedRows searches names and pages 25"]
-  Rows -->|No search matches| NOMATCH["ClientPagedListContent shows Nothing matches and Clear search"]
-  Rows -->|hidden by ancestor, or parent link on direct archive| Parent["Available parent link navigates to its page with the archived row fragment"]
-  Rows -->|directly archived, Restore clicked| Lock["useExclusiveOperation prevents a second restore. Rows hide when planning leaves ready"]
-  Lock --> Send["useLifecycleOperations.restore queues the change"]
-  Send -->|company changed| Skip["Skip dispatch"]
-  Send -->|same current company| Writer["Send catalogue.restore; transitionLifecycle checks scope, any supplied row timestamp and archive status, then clears archivedAt"]
-  Writer -->|accepted receipt| Applied["Planning cache applies the eligible active projection"]
-  Applied --> Refresh["invalidateInactiveReads requests archive reload"]
-  Writer -->|write rejects| Error["Planning cache owns reconciliation. useLifecycleOperations raises an error notice"]
-```
-
-[Archived records](../REFERENCE.md#archived-records) traces the archive read gate and role projection. A directly archived row can still be hidden by another archived dependency after restore. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers write authority, archive refusal and canonical refresh.
-
-**Code references:**
-
-- [ProjectList](../../../apps/frontend/src/components/projects/ProjectList.tsx#L104)
-- [ArchivedEntitySection](../../../apps/frontend/src/components/common/ArchivedEntitySection.tsx#L376)
-- [Archive gate](../../../apps/frontend/src/hooks/useArchiveRecovery.ts#L13)
-- [useLifecycleOperations](../../../apps/frontend/src/hooks/useLifecycleOperations.ts#L53)
-- [Catalogue lifecycle writer](../../../apps/backend/app/services/planning/planning_writer_service.ts#L79)
-- [Archive recovery tests](../../../apps/backend/tests/functional/planning/archive_recovery.spec.ts#L359)
-- [Archived records](../REFERENCE.md#archived-records)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

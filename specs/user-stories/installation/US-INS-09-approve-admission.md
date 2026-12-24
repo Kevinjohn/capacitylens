@@ -29,23 +29,3 @@ flowchart TD
   signIn -->|No membership| join["Select Join company"]
   join --> link["Owner/Admin links member to a scheduled person if needed"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  operator["ApproveAdmission.run passes the positional email as { email } into applyOperatorDecision"] --> required["requireApproval checks approval configuration"]
-  required -->|Disabled| error["Command reports refusal"]
-  required -->|Enabled| lock["lockSubject normalizes and locks subject; resolve existing user"]
-  lock -->|Invalid email or unknown account| error
-  lock --> transition["applyTransition({ kind: 'operator' }) records approval"]
-  transition -->|Already approved or transition refused| error
-  transition -->|Accepted| cleanup["Delete stale bootstrap approvals and capture notification inside the transaction"]
-  cleanup --> commit["Commit operator decision, then notify and report the result"]
-  commit --> noMembership["No company membership or resource link is created"]
-  noMembership --> next["Later admission still checks domain and verification; then company access or Join company"]
-```
-
-For the person's subsequent access, see [limited access and joining](../account/US-ACCOUNT-09-limited-access.md) and [member-to-resource linking](../team/US-TEAM-07-link-resource.md).
-
-**Code references:** [Admission configuration](../../../apps/backend/config/admission.ts#L1) · [Operator approval test](../../../apps/backend/tests/functional/startup_checks.spec.ts#L118-L154) · [ApproveAdmission.run v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/commands/approve.ts) · [Sign-in guide](../../docs/sign-in/index.md#join-through-an-invitation) · [applyOperatorDecision and lockSubject v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/operator.ts) · [applyTransition v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/src/decisions.ts)

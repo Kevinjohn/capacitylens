@@ -29,29 +29,3 @@ flowchart TD
   C -->|Result uncertain| F["Check the schedule before trying again"]
   C -->|Refresh failed| G["Reload before making more changes"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  settings["useExampleData checks members:manage, no active qualifying rows, and planning.exampleDataAvailable === true"] -->|False or pending| hidden["Leave Add example data hidden"]
-  settings -->|True| button["Settings or Getting started shows the offer"]
-  button --> dialog["requestAdd opens ExampleDataConfirmation"]
-  dialog -->|No| close["Close without sending"]
-  dialog -->|Add example data| suspend["runSuspendedReplacement checks planning readiness and suspends writes"]
-  suspend -->|Blocked| blocked["Show planning notice without dispatch"]
-  suspend -->|Ready| post["companyDataRequests.addExampleData calls ExampleDataController.store"]
-  post --> tx["Check members:manage and recheck company contents, including archived records and all bookings"]
-  tx -->|Refused or incompatible data| refusal["Show error and release planning suspension"]
-  tx -->|Eligible| seed["buildExampleCompany uses fixedToday or the resolved calendar date and company week start"]
-  seed --> write["Insert example rows, record exampleData audit and advance revision in the transaction"]
-  write -->|HTTP 201| canonical["Refresh planning with a fresh authoritative read"]
-  post -->|Commit uncertain| canonical
-  post -->|Company context changed before reply| silent["reportExampleData skips the notice"]
-  canonical -->|Company context changed during refresh| silent
-  canonical -->|Confirmed commit and read succeeded| done["Release suspension and show added notice"]
-  canonical -->|Uncertain commit and read succeeded| feedback["Release suspension and show failure notice"]
-  canonical -->|Read failed| reload["Keep suspension and ask for reload"]
-```
-
-**Code references:** [Eligibility and request](../../../apps/frontend/src/components/settings/useExampleData.ts) · [Confirmation](../../../apps/frontend/src/components/settings/ExampleDataConfirmation.tsx) · [First booking](../../../apps/frontend/src/components/GettingStarted.tsx) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L160) · [example_company.ts](../../../apps/backend/app/services/example_company.ts#L246) · [StateRepositoryService allocation query](../../../apps/backend/app/services/state_repository_service.ts#L84) · [Allocation model](../../../apps/backend/app/models/allocation.ts#L10) · [example_data_controller.ts](../../../apps/backend/app/controllers/example_data_controller.ts#L8) · [example_data_service.ts](../../../apps/backend/app/services/example_data_service.ts#L53) · [Eligibility tests](../../../apps/backend/tests/functional/planning/example_data_availability.spec.ts) · [Active and archived data on POST](../../../apps/backend/tests/functional/data_routes.spec.ts#L416-L466) · [suspendedReplacement.ts](../../../apps/frontend/src/store/suspendedReplacement.ts#L54)

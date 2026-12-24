@@ -1,11 +1,11 @@
-const supportedRange = 'Node >=24.0.0'
+const supportedRange = 'Node >=24.11.1'
 
 /** Preserve the supported native-server runtime range at every deployed entry point. */
 export function isSupportedNodeVersion(version: string) {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version)
   if (!match) return false
-  const major = Number(match[1])
-  return major >= 24
+  const [major, minor, patch] = match.slice(1).map(Number)
+  return major > 24 || (major === 24 && (minor > 11 || (minor === 11 && patch >= 1)))
 }
 
 /** Refuse unsupported Node before importing providers or opening application data. */

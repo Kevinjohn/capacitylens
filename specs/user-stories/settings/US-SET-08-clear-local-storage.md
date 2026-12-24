@@ -10,7 +10,7 @@ As a company member, I want to keep display preferences on my device so that the
 
 ## Acceptance criteria
 
-- Device display preferences stay outside company exports. Scheduling records are never browser-persisted as a failed-read fallback; Settings has no clear-storage action.
+- Device display preferences stay outside company exports. Scheduling records are never browser-persisted as a failed-read fallback; Settings has no clear-storage action. If browser storage is unavailable, a display choice still applies for the session but is not remembered.
 
 ## User flow
 
@@ -20,20 +20,3 @@ A["Open Settings: My display"] --> B["Adjust this browser's display choices"]
 B --> C["Views use the choices on this device"]
 C --> D["Company data and exports are unaffected"]
 ```
-
-## Code flow
-
-The company settings mutation follows the [shared write path](../REFERENCE.md#company-setting-writes), outside these device preferences.
-
-```mermaid
-flowchart TD
-  view["SettingsView renders My display using useDisplayPreferences"] --> source{"Which device preference changed?"}
-  source -->|Appearance| theme["setTheme calls writeStoredTheme and applyThemeToDom, then updates store"]
-  source -->|Bar labels or utilisation| maps["setBarLabelPref or setUtilisationPref writes the corresponding map, then publishes it"]
-  source -->|Minimise weekends| weekends["setMinimiseWeekends attempts persistence before publishing the display flag"]
-  theme --> storage["Storage errors only lose persistence; in-memory changes still apply"]
-  maps --> storage
-  weekends --> storage
-```
-
-**Code references:** [SettingsView.tsx:89](../../../apps/frontend/src/components/settings/SettingsView.tsx#L89) · [runtimeSlice.ts:151](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L86) · [displayPrefs.ts:37](../../../apps/frontend/src/lib/displayPrefs.ts#L37) · [theme.ts:25](../../../apps/frontend/src/lib/theme.ts#L25) · [DECISIONS.md](../../decisions.md#data-and-company-separation)

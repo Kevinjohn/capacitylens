@@ -31,22 +31,3 @@ flowchart TD
   NUDGE -->|Acknowledged| CHECK["Updated bar can receive focus; days-mode cap can be announced"]
   NUDGE -->|Refused or unconfirmed| ERROR["View the outcome when shown. Refreshed data can return silently after a conflict"]
 ```
-
-## Code flow
-
-The keyboard gesture joins [Edit an allocation](../allocation/US-ALL-02-edit.md#code-flow) at `updateAllocation`. [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers the shared receipt and read recovery.
-
-```mermaid
-flowchart TD
-  lane["ResourceLane renders bars; the layer is inert in Time off mode"] --> key["Work mode: dispatchBarKeyboardAction ignores repeated keydown"]
-  lane -->|Native focus under the sticky header| visible["AllocationBar scrolls the focused bar into view, then opens its popover"]
-  key -->|Escape with open popover and no drag| hide["closePopoverOnEscape hides the popover, including for Viewers"]
-  key -->|Editing allowed, Enter or Space| open["activateBarFromKeyboard calls onEdit when supplied"]
-  key -->|Editing allowed, Left or Right without Ctrl or Meta| calc["nudgeAllocation calls resolveBookingLanding for a move, Alt start resize or Shift end resize"]
-  calc -->|Blocked or unchanged| skip["No write; show the applicable warning"]
-  calc -->|Changed and valid| save["saveKeyboardGesture calls updateAllocation with dates and rescaled hours for Days-mode resize"]
-  save -->|Changed| focus["Report a cap if needed; restore focus if still mounted in the same company; announce capacity once settled"]
-  save -->|Refused or unconfirmed| failure["Shared planning recovery handles conflicts and 403. Other rejections can raise a caller notice"]
-```
-
-**Code references:** [ResourceLane.tsx:34](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34) · [AllocationBar.tsx:28](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L28) · [AllocationBar.tsx:113](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L113) · [AllocationBar.tsx:153](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L153) · [useAllocationGesture.ts:373](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L373) · [useAllocationGesture.ts:283](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L283) · [useAllocationGesture.ts:312](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L312)

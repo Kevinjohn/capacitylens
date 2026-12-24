@@ -24,14 +24,3 @@ Unavailable: the feature was removed.
 flowchart TD
     A["Member sign-in tracking"] --> B["Unavailable"]
 ```
-
-## Code flow
-
-The member sign-in tracking route, service and client helpers were removed.
-
-```mermaid
-flowchart TD
-  screen["MembersSection renders the five-column member table"] --> done["No sign-in tracking toggle or confirmation column"]
-```
-
-**Code references:** [MembersSection.tsx](../../../apps/frontend/src/components/team/MembersSection.tsx)

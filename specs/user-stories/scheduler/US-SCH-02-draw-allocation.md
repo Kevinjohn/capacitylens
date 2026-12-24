@@ -28,33 +28,3 @@ flowchart TD
   B -->|blocked or cancelled| None["No form opens"]
   B -->|eligible| Form["Open New allocation for that resource. Hours and external work show the drawn dates. Tracked Days and Blocks calculate the end from the working-day count"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Grid["SchedulerGridRow supplies onDraw for planning writers"] --> Down["beginGesture checks the left pointer button, draw callback and creationBlocked"]
-  Down -->|blocked or no callback| None["No drawing or form"]
-  Down --> Preview["GestureLayers shows selected span"]
-  Preview -->|Escape, pointer cancel or lane layout changes| None
-  Preview --> Up["finishGesture rechecks pointer-down day and returns click date or sorted inclusive span"]
-  Up -->|blocked| None
-  Up --> Open["openDrawDialog checks the proposed first Work date"]
-  Open -->|blocked or missing resource| None
-  Open -->|allowed| Dialog["SchedulerDialog seeds AllocationDialog with sorted dates"]
-  Dialog -->|Hours or external| LITERAL["Keep literal Start and End"]
-  Dialog -->|Tracked Days or Blocks| COUNT["buildAllocationDialogSeed counts working days. Form computes End from Days over"]
-```
-
-This flow ends at the seeded `AllocationDialog`. [US-ALL-01](../allocation/US-ALL-01-create.md) traces Save, field and server refusal, and dismissal.
-
-**Code references:**
-
-- [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L174)
-- [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L210)
-- [useResourceLaneInteraction.ts](../../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L60)
-- [useResourceLaneInteraction.ts](../../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L79)
-- [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L138)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L119)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L42)
-- [scheduler.db.spec.ts](../../../e2e/scheduler.db.spec.ts#L207)

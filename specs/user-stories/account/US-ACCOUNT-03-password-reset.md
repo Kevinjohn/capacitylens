@@ -45,30 +45,3 @@ flowchart TD
   set --> invalid["Read the invalid or expired link error on the same form"]
   set --> unknown["Outcome unclear: try the new password before asking for another link"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  signIn["SignInScreen offers Forgot password? when reset email is available"] --> request["ForgotPassword validates and submits through authApi.requestPasswordReset"]
-  request --> issue["POST /api/v1/auth/password-reset/requests reaches PasswordResetRequestsController.store; validate email, check mail configuration and delegate to Account Kit"]
-  issue -->|Accepted, including logged delivery failure| neutral["Show neutral acknowledgement"]
-  issue -->|Refused or unavailable| deliveryError["Show request error"]
-  request -->|No response| deliveryError
-  url["Emailed reset URL opens ResetPassword, also past a limited screen or company setup"] --> inspect["useResetLinkInspection calls POST /api/v1/auth/password-reset/preview; PasswordResetsController.show inspects without spending the link"]
-  inspect -->|valid| link["Show the empty form"]
-  inspect -->|Not valid, 400 or 422, or no token| invalid["LinkStatus shows the invalid link and Go to sign in"]
-  inspect -->|Other failure or no response| unavailable["LinkStatus offers Try again, which inspects again"]
-  unavailable --> inspect
-  link -->|Valid submit| apply["authApi.resetPassword sends token and new password with PUT /api/v1/auth/password-reset"]
-  link -->|Invalid draft| field["Show field or link error"]
-  apply --> kit["PasswordResetsController.update validates token and newPassword, then calls AccountRequestService to reset through Account Kit and end existing sessions; first-time address confirmation can also claim its live invitations"]
-  kit -->|Success| done["Show completion"]
-  kit -->|Invalid token or other ordinary refusal| field
-  kit -->|408 or 5xx, including committed warning| unknown["Ask the person to try the new password before seeking another link"]
-  apply -->|No response| unknown
-```
-
-The inspection does not spend the link; only submission does. See [Password-reset availability](../settings/US-SET-13-password-reset-links.md) for the sign-in affordance.
-
-**Code references:** [SignInScreen.tsx](../../../apps/frontend/src/auth/SignInScreen.tsx#L98) · [ForgotPassword.tsx](../../../apps/frontend/src/auth/ForgotPassword.tsx#L17) · [password_reset_requests_controller.ts](../../../apps/backend/app/controllers/password_reset_requests_controller.ts#L16) · [Reset preview and update routes](../../../apps/backend/start/routes/auth.ts#L20) · [useResetLinkInspection](../../../apps/frontend/src/auth/ResetPassword.tsx#L50) · [ResetPassword route token](../../../apps/frontend/src/auth/ResetPassword.tsx#L231) · [Reset route precedence](../../../apps/frontend/src/auth/AuthProvider.tsx#L376) · [password_resets_controller.ts](../../../apps/backend/app/controllers/password_resets_controller.ts#L12) · [AccountRequestService.resetPassword](../../../apps/backend/app/services/account_kit/account_request_service.ts#L71) · [Invitation effects callback](../../../apps/backend/providers/package_callbacks_provider.ts#L89) · [recovery.spec.ts](../../../apps/backend/tests/functional/auth/recovery.spec.ts#L109)

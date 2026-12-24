@@ -1,8 +1,9 @@
-import type { ApiRequest } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
+import { PRESET_COLORS } from '@capacitylens/shared/lib/color'
+import type { AppData } from '@capacitylens/shared/types/entities'
 import { readState } from '#tests/helpers/state_fixture'
 import {
   companyId,
@@ -11,7 +12,7 @@ import {
   resetPlanningFixture,
   loginAsMember,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
+import { mutate, replyBody } from '#tests/helpers/planning/mutations'
 import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('planning request rule boundaries', (group) => {
@@ -20,698 +21,573 @@ test.group('planning request rule boundaries', (group) => {
     await resetPlanningFixture()
   })
 
-  test('refuses private clients and projects without a usable code name atomically', async ({
+  const presetColor = PRESET_COLORS[0]!
+
+  // Valid changes committed before a refusal, so it has rows, audits and a revision to leave alone.
+  const renameActivity = () => [
+    {
+      operation: 'catalogue.update',
+      entity: { entity: 'activities', id: 't-wires', changes: { name: 'Survey work' } },
+    },
+  ]
+  const createPrivateClient = () => [
+    {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'clients',
+        id: randomUUID(),
+        fields: {
+          name: 'Private client',
+          color: presetColor,
+          isPrivate: true,
+          codeName: 'Nightwing',
+        },
+      },
+    },
+  ]
+  const createAllocation = (data: AppData) => [
+    { operation: 'allocation.create', allocation: newAllocation(data) },
+  ]
+  /** The row `createAllocation` made: the seed books nothing on that day. */
+  const findCreatedAllocationId = (data: AppData) =>
+    data.allocations.find((row) => row.startDate === '2026-11-02')!.id
+  const buildTimeOff = (resourceId: string) => ({
+    id: randomUUID(),
+    resourceId,
+    startDate: '2026-11-09',
+    endDate: '2026-11-09',
+    type: 'holiday',
+  })
+  const createTimeOff = () => [{ operation: 'timeOff.create', timeOff: buildTimeOff('r-alex') }]
+  const createPersonWithTimeOff = () => {
+    const id = randomUUID()
+    return [
+      {
+        operation: 'resource.create',
+        id,
+        fields: {
+          kind: 'person',
+          name: 'Test resource',
+          avatarUrl: null,
+          jobTitle: 'Designer',
+          disciplineId: null,
+          employmentType: 'permanent',
+          engagement: 'studio',
+          workingHoursPerDay: 8,
+          workingDays: [1, 2, 3, 4, 5],
+          halfDays: [],
+          projectId: null,
+          color: presetColor,
+          isFavourite: null,
+          firstAvailableDate: null,
+          lastAvailableDate: null,
+        },
+      },
+      { operation: 'timeOff.create', timeOff: buildTimeOff(id) },
+    ]
+  }
+  const createClosure = () => [
+    {
+      operation: 'closure.create',
+      id: randomUUID(),
+      fields: { name: 'Winter break', startDate: '2026-12-24', endDate: '2026-12-25' },
+    },
+  ]
+
+  interface Refusal {
+    /** What is refused, as the test report names it. */
+    name: string
+    /** The valid changes committed first; an activity is renamed when the rule needs none. */
+    given?: (data: AppData) => object[]
+    /** The refused change, built from the stored rows. */
+    intent: (data: AppData) => object
+    status: number
+    code: 'E_VALIDATION_ERROR' | 'E_VALIDATION_REFUSAL'
+    /** The message of each reported error, in order. */
+    messages: string[]
+  }
+
+  const refusals: Refusal[] = [
+    {
+      name: 'a private client without a usable code name',
+      intent: () => ({
+        operation: 'catalogue.create',
+        entity: {
+          entity: 'clients',
+          id: randomUUID(),
+          fields: {
+            name: 'Invalid private client',
+            color: presetColor,
+            isPrivate: true,
+            codeName: '""',
+          },
+        },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['A private client or project requires a code name.'],
+    },
+    {
+      name: 'a private project without a usable code name',
+      given: createPrivateClient,
+      intent: (data) => ({
+        operation: 'catalogue.create',
+        entity: {
+          entity: 'projects',
+          id: randomUUID(),
+          fields: {
+            name: 'Invalid private project',
+            color: presetColor,
+            clientId: data.clients.find((row) => row.codeName === 'Nightwing')!.id,
+            isPrivate: true,
+            codeName: '""',
+          },
+        },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['A private client or project requires a code name.'],
+    },
+    {
+      name: 'a client colour outside the presets',
+      intent: () => ({
+        operation: 'catalogue.create',
+        entity: {
+          entity: 'clients',
+          id: randomUUID(),
+          fields: {
+            name: 'Invalid colour',
+            color: '#7cd9e4',
+          },
+        },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['The color must be a preset color.'],
+    },
+    {
+      name: "an activity moved away from its phase's project",
+      intent: () => ({
+        operation: 'catalogue.update',
+        entity: { entity: 'activities', id: 't-wires', changes: { projectId: 'p-brand' } },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['Activity phase must belong to the activity’s project.'],
+    },
+    {
+      name: 'a project activity without a project',
+      intent: () => ({
+        operation: 'catalogue.update',
+        entity: { entity: 'activities', id: 't-wires', changes: { projectId: null } },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['A project-specific activity must be assigned to a project.'],
+    },
+    {
+      name: 'an internal activity with a project',
+      intent: () => ({
+        operation: 'catalogue.create',
+        entity: {
+          entity: 'activities',
+          id: randomUUID(),
+          fields: {
+            name: 'Internal project activity',
+            kind: 'internal',
+            projectId: 'p-brand',
+            phaseId: null,
+          },
+        },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['An internal or all-projects activity cannot belong to a project.'],
+    },
+    {
+      name: 'a person without working days',
+      intent: () => ({ operation: 'resource.update', id: 'r-alex', changes: { workingDays: [] } }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['The workingDays field must have at least 1 items'],
+    },
+    {
+      name: 'a half day outside the working days',
+      intent: () => ({
+        operation: 'resource.update',
+        id: 'r-alex',
+        changes: { workingDays: [1, 2], halfDays: [3] },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['Half days must be included in working days.'],
+    },
+    {
+      name: 'a repeated half day',
+      intent: () => ({ operation: 'resource.update', id: 'r-alex', changes: { halfDays: [1, 1] } }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['Weekdays must be distinct values from 0 to 6.'],
+    },
+    {
+      name: 'zero working hours',
+      intent: () => ({
+        operation: 'resource.update',
+        id: 'r-alex',
+        changes: { workingHoursPerDay: 0 },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['Working hours must be greater than zero.'],
+    },
+    {
+      name: 'a supplementary placeholder',
+      intent: () => ({
+        operation: 'resource.update',
+        id: 'r-ph-designer',
+        changes: { engagement: 'supplementary' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['engagement must be studio for a placeholder.'],
+    },
+    {
+      name: 'a placeholder with its own working days',
+      intent: () => ({
+        operation: 'resource.update',
+        id: 'r-ph-designer',
+        changes: { workingDays: [0, 6], halfDays: [6] },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ["workingDays must match this resource kind's defaults."],
+    },
+    {
+      name: 'a change of resource kind to placeholder',
+      intent: () => ({
+        operation: 'resource.update',
+        id: 'r-alex',
+        changes: { kind: 'placeholder' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['At least one writable field is required.'],
+    },
+    {
+      name: 'a change of resource kind to external with a loaded allocation',
+      intent: (data) => ({
+        operation: 'resource.update',
+        id: data.resources.find(
+          (resource) =>
+            resource.kind === 'person' &&
+            data.allocations.some(
+              (row) => row.resourceId === resource.id && row.hoursPerDay !== 0
+            ) &&
+            !data.timeOff.some((row) => row.resourceId === resource.id)
+        )!.id,
+        changes: { kind: 'external' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['At least one writable field is required.'],
+    },
+    {
+      name: 'a change of resource kind to external with time off',
+      given: createPersonWithTimeOff,
+      intent: (data) => ({
+        operation: 'resource.update',
+        id: data.resources.find(
+          (resource) =>
+            resource.kind === 'person' &&
+            data.timeOff.some((row) => row.resourceId === resource.id) &&
+            !data.allocations.some((row) => row.resourceId === resource.id)
+        )!.id,
+        changes: { kind: 'external' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['At least one writable field is required.'],
+    },
+    {
+      name: 'a new allocation over 24 hours a day',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), hoursPerDay: 25 },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['The hoursPerDay field must not be greater than 24'],
+    },
+    {
+      name: 'a new allocation that ends before it starts',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), startDate: '2026-11-06', endDate: '2026-11-02' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['The end date must be on or after the start date.'],
+    },
+    {
+      name: 'a new allocation with blank dates',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), startDate: '', endDate: '' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: [
+        'The startDate field must be a datetime value',
+        'The endDate field must be a datetime value',
+      ],
+    },
+    {
+      name: 'a new allocation under a taken id',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), id: findCreatedAllocationId(data) },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['The record already exists.'],
+    },
+    {
+      name: 'a loaded allocation for an external party',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), resourceId: 'r-ext-northstar' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['An external party’s allocation can’t carry hours.'],
+    },
+    {
+      name: 'a new allocation for an unknown resource',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), resourceId: randomUUID() },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['Allocation must reference an existing resource and activity in this company.'],
+    },
+    {
+      name: 'a new allocation for an unknown activity',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), activityId: randomUUID() },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['Allocation must reference an existing resource and activity in this company.'],
+    },
+    {
+      name: 'a placeholder allocated outside its own project',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.create',
+        allocation: { ...newAllocation(data), resourceId: 'r-ph-designer', activityId: 't-brand' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['A placeholder can only be assigned to activities from its bound project.'],
+    },
+    {
+      name: 'an allocation edit over 24 hours a day',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.update',
+        id: findCreatedAllocationId(data),
+        changes: { hoursPerDay: 99 },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['The hoursPerDay field must not be greater than 24'],
+    },
+    {
+      name: 'an allocation edit that ends before it starts',
+      given: createAllocation,
+      intent: (data) => ({
+        operation: 'allocation.update',
+        id: findCreatedAllocationId(data),
+        changes: { endDate: '2026-11-01' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['End date cannot be before the start date.'],
+    },
+    {
+      name: 'time off that ends before it starts',
+      given: createTimeOff,
+      intent: () => ({
+        operation: 'timeOff.create',
+        timeOff: { ...buildTimeOff('r-alex'), startDate: '2026-11-06', endDate: '2026-11-02' },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['The end date must be on or after the start date.'],
+    },
+    {
+      name: 'time off for an external party',
+      given: createTimeOff,
+      intent: () => ({ operation: 'timeOff.create', timeOff: buildTimeOff('r-ext-northstar') }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['Time off can’t be recorded for an external party.'],
+    },
+    {
+      name: 'time off for an unknown resource',
+      given: createTimeOff,
+      intent: () => ({ operation: 'timeOff.create', timeOff: buildTimeOff('missing-resource') }),
+      status: 422,
+      code: 'E_VALIDATION_REFUSAL',
+      messages: ['Time off must reference an existing resource in this company.'],
+    },
+    {
+      name: 'a company week without working days',
+      intent: () => ({ operation: 'settings.update', changes: { workingDays: [] } }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['Working days must contain a working day.'],
+    },
+    {
+      name: 'a company week with an unknown weekday',
+      intent: () => ({ operation: 'settings.update', changes: { workingDays: [1, 9] } }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['Weekdays must be distinct values from 0 to 6.'],
+    },
+    {
+      name: 'a company colour outside the presets',
+      intent: () => ({ operation: 'settings.update', changes: { color: '#7cd9e4' } }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['The color must be a preset color.'],
+    },
+    {
+      name: 'a blank closure name',
+      given: createClosure,
+      intent: (data) => ({
+        operation: 'closure.update',
+        id: data.closures[0]!.id,
+        changes: {
+          name: '  ',
+        },
+      }),
+      status: 422,
+      code: 'E_VALIDATION_ERROR',
+      messages: ['Text is required.'],
+    },
+  ]
+
+  for (const { name, given = renameActivity, intent, status, code, messages } of refusals) {
+    test(`refuses ${name}`, async ({ client, assert, cleanup }) => {
+      configureAuth(cleanup)
+      const { cookie } = await loginAsMember()
+      const changes = given(await readState(companyId, true))
+      for (const [index, change] of changes.entries()) {
+        const committed = await mutate(client, cookie, change)
+        committed.assertStatus(200)
+        assert.equal(replyBody(committed).revision, index + 1)
+      }
+      const before = await readState(companyId, true)
+      const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
+      const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
+
+      const refused = await mutate(client, cookie, intent(before))
+
+      refused.assertStatus(status)
+      assert.deepEqual(
+        refused.body().errors.map((error: { code: string; message: string }) => ({
+          code: error.code,
+          message: error.message,
+        })),
+        messages.map((message) => ({ code, message }))
+      )
+      assert.deepEqual(await readState(companyId, true), before)
+      assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
+      assert.deepEqual(
+        await db.from('planning_mutations').where('company_id', companyId),
+        mutationsBefore
+      )
+      const snapshot = await signedInAs(
+        client.visit('api.planning.show', { companyId }),
+        cookie
+      ).send()
+      assert.equal(replyBody(snapshot).revision, changes.length)
+    })
+  }
+
+  test('accepts private clients and projects with a code name and trims a padded preset colour', async ({
     client,
     assert,
     cleanup,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
-    const initial = await readState(companyId, true)
     const clientId = randomUUID()
-    const validClient = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'clients',
-            id: clientId,
-            fields: {
-              name: 'Private client',
-              color: initial.clients[0]!.color,
-              isPrivate: true,
-              codeName: 'Nightwing',
-            },
-          },
-        })
-      )
-      .send()
-    validClient.assertStatus(200)
-    assert.equal(replyBody(validClient).revision, 1)
-    const validProject = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'projects',
-            id: randomUUID(),
-            fields: {
-              name: 'Private project',
-              color: initial.clients[0]!.color,
-              clientId,
-              isPrivate: true,
-              codeName: 'Bluebird',
-            },
-          },
-        })
-      )
-      .send()
-    validProject.assertStatus(200)
-    assert.equal(replyBody(validProject).revision, 2)
-    const paddedPreset = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'clients',
-            id: randomUUID(),
-            fields: { name: 'Padded preset', color: '  #E02727  ' },
-          },
-        })
-      )
-      .send()
-    paddedPreset.assertStatus(200)
-    assert.equal(replyBody(paddedPreset).revision, 3)
-    const before = await readState(companyId, true)
-    assert.equal(before.clients.find((row) => row.name === 'Padded preset')?.color, '#E02727')
-    const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
-    const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
-
-    for (const entity of ['clients', 'projects'] as const) {
-      const fields =
-        entity === 'clients'
-          ? {
-              name: 'Invalid private client',
-              color: before.clients[0]!.color,
-              isPrivate: true,
-              codeName: '""',
-            }
-          : {
-              name: 'Invalid private project',
-              color: before.clients[0]!.color,
-              clientId,
-              isPrivate: true,
-              codeName: '""',
-            }
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(
-          mutationInput({
-            operation: 'catalogue.create',
-            entity: { entity, id: randomUUID(), fields },
-          })
-        )
-        .send()
-      refused.assertStatus(422)
-      assert.isNotEmpty(validationErrors(refused))
+    const requests = [
+      {
+        entity: 'clients',
+        id: clientId,
+        fields: {
+          name: 'Private client',
+          color: presetColor,
+          isPrivate: true,
+          codeName: 'Nightwing',
+        },
+      },
+      {
+        entity: 'projects',
+        id: randomUUID(),
+        fields: {
+          name: 'Private project',
+          color: presetColor,
+          clientId,
+          isPrivate: true,
+          codeName: 'Bluebird',
+        },
+      },
+      {
+        entity: 'clients',
+        id: randomUUID(),
+        fields: { name: 'Padded preset', color: '  #E02727  ' },
+      },
+    ]
+    for (const [index, entity] of requests.entries()) {
+      const created = await mutate(client, cookie, { operation: 'catalogue.create', entity })
+      created.assertStatus(200)
+      assert.equal(replyBody(created).revision, index + 1)
     }
-
-    for (const color of ['#7cd9e4']) {
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(
-          mutationInput({
-            operation: 'catalogue.create',
-            entity: {
-              entity: 'clients',
-              id: randomUUID(),
-              fields: { name: 'Invalid colour', color },
-            },
-          })
-        )
-        .send()
-      refused.assertStatus(422)
-      assert.isNotEmpty(validationErrors(refused))
-    }
-
-    assert.deepEqual(await readState(companyId, true), before)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      mutationsBefore
-    )
-    const snapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(snapshot).revision, 3)
+    const after = await readState(companyId, true)
+    assert.equal(after.clients.find((row) => row.name === 'Padded preset')?.color, '#E02727')
   })
 
-  test('rejects incoherent activity project and phase requests at the route boundary', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
+  test('a resource edit advances its stored timestamp', async ({ client, assert, cleanup }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
-    const initial = await readState(companyId, true)
-    const activity = initial.activities.find((row) => row.phaseId !== null)!
-    const otherProject = initial.projects.find((row) => row.id !== activity.projectId)!
-    const valid = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: { entity: 'activities', id: activity.id, changes: { name: 'Survey work' } },
-        })
-      )
-      .send()
-    valid.assertStatus(200)
-    assert.equal(replyBody(valid).revision, 1)
-    const before = await readState(companyId, true)
-    const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
-    const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
-
-    const wrongProject = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'activities',
-            id: activity.id,
-            changes: { projectId: otherProject.id },
-          },
-        })
-      )
-      .send()
-    wrongProject.assertStatus(422)
-    assert.isNotEmpty(validationErrors(wrongProject))
-
-    const unassignedProjectActivity = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.update',
-          entity: {
-            entity: 'activities',
-            id: activity.id,
-            changes: { projectId: null },
-          },
-        })
-      )
-      .send()
-    unassignedProjectActivity.assertStatus(422)
-    assert.isNotEmpty(validationErrors(unassignedProjectActivity))
-
-    const wrongKind = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'activities',
-            id: randomUUID(),
-            fields: {
-              name: 'Internal project activity',
-              kind: 'internal',
-              projectId: otherProject.id,
-              phaseId: null,
-            },
-          },
-        })
-      )
-      .send()
-    wrongKind.assertStatus(422)
-    assert.isNotEmpty(validationErrors(wrongKind))
-    assert.deepEqual(await readState(companyId, true), before)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      mutationsBefore
-    )
-    const snapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(snapshot).revision, 1)
-  })
-
-  test('rejects invalid person and placeholder working patterns and placeholder engagement', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
-    configureAuth(cleanup)
-    const { cookie } = await loginAsMember()
-    const before = await readState(companyId, true)
-    const person = before.resources.find((row) => row.kind === 'person')!
-    const placeholder = before.resources.find((row) => row.kind === 'placeholder')!
     const priorUpdatedAt = '2098-01-01T00:00:00.000Z'
     await db
       .from('resources')
-      .where({ id: person.id, company_id: companyId })
+      .where({ id: 'r-alex', company_id: companyId })
       .update({ updated_at: priorUpdatedAt })
-    const valid = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: person.id,
-          changes: { jobTitle: 'Lead' },
-        })
-      )
-      .send()
-    valid.assertStatus(200)
-    assert.equal(replyBody(valid).revision, 1)
-    const canonicalBeforeRefusals = await readState(companyId, true)
-    const updatedPerson = canonicalBeforeRefusals.resources.find((row) => row.id === person.id)!
-    assert.isAbove(Date.parse(updatedPerson.updatedAt), Date.parse(priorUpdatedAt))
-    const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
-    const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
-
-    // Request validation and the planning rules both refuse with 422.
-    const invalidCases = [
-      { id: person.id, changes: { workingDays: [] } },
-      { id: person.id, changes: { workingDays: [1, 2], halfDays: [3] } },
-      { id: person.id, changes: { halfDays: [1, 1] } },
-      { id: person.id, changes: { workingHoursPerDay: 0 } },
-      { id: placeholder.id, changes: { engagement: 'supplementary' } },
-      { id: placeholder.id, changes: { workingDays: [0, 6], halfDays: [6] } },
-    ]
-    for (const { id, changes } of invalidCases) {
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(mutationInput({ operation: 'resource.update', id, changes }))
-        .send()
-      refused.assertStatus(422)
-      assert.isNotEmpty(validationErrors(refused))
-    }
-
-    const changedKind = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: person.id,
-          changes: { kind: 'placeholder' },
-        })
-      )
-      .send()
-    changedKind.assertStatus(422)
-    assert.isNotEmpty(validationErrors(changedKind))
-
-    assert.deepEqual(await readState(companyId, true), canonicalBeforeRefusals)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      mutationsBefore
-    )
-    const snapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(snapshot).revision, 1)
-  })
-
-  test('refuses converting a resource with loaded allocation or time off to external atomically', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
-    configureAuth(cleanup)
-    const { cookie } = await loginAsMember()
-    const initial = await readState(companyId, true)
-    const allocatedPerson = initial.resources.find(
-      (resource) =>
-        resource.kind === 'person' &&
-        initial.allocations.some(
-          (allocation) => allocation.resourceId === resource.id && allocation.hoursPerDay !== 0
-        ) &&
-        !initial.timeOff.some((entry) => entry.resourceId === resource.id)
-    )
-    assert.isDefined(allocatedPerson)
-    const initialAudits = await db.from('audit_entries').where('company_id', companyId)
-    const initialMutations = await db.from('planning_mutations').where('company_id', companyId)
-
-    const allocationRefusal = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: allocatedPerson!.id,
-          changes: { kind: 'external' },
-        })
-      )
-      .send()
-    allocationRefusal.assertStatus(422)
-    assert.isNotEmpty(validationErrors(allocationRefusal))
-    assert.deepEqual(await readState(companyId, true), initial)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), initialAudits)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      initialMutations
-    )
-    const initialSnapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(initialSnapshot).revision, 0)
-
-    const timeOffOnlyPersonId = randomUUID()
-    const timeOffOnlyPerson = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.create',
-          id: timeOffOnlyPersonId,
-          fields: {
-            kind: 'person',
-            name: 'Test resource',
-            avatarUrl: allocatedPerson!.avatarUrl,
-            jobTitle: 'Designer',
-            disciplineId: allocatedPerson!.disciplineId,
-            employmentType: 'permanent',
-            engagement: 'studio',
-            workingHoursPerDay: 8,
-            workingDays: [1, 2, 3, 4, 5],
-            halfDays: [],
-            projectId: null,
-            color: allocatedPerson!.color,
-            isFavourite: null,
-            firstAvailableDate: null,
-            lastAvailableDate: null,
-          },
-        })
-      )
-      .send()
-    timeOffOnlyPerson.assertStatus(200)
-    assert.equal(replyBody(timeOffOnlyPerson).revision, 1)
-    const createdTimeOff = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'timeOff.create',
-          timeOff: {
-            id: randomUUID(),
-            resourceId: timeOffOnlyPersonId,
-            startDate: '2026-11-09',
-            endDate: '2026-11-09',
-            type: 'holiday',
-          },
-        })
-      )
-      .send()
-    createdTimeOff.assertStatus(200)
-    assert.equal(replyBody(createdTimeOff).revision, 2)
-    const beforeTimeOffRefusal = await readState(companyId, true)
-    assert.equal(
-      beforeTimeOffRefusal.allocations.some(
-        (allocation) => allocation.resourceId === timeOffOnlyPersonId
-      ),
-      false
-    )
-    assert.equal(
-      beforeTimeOffRefusal.timeOff.some((entry) => entry.resourceId === timeOffOnlyPersonId),
-      true
-    )
-    const timeOffAudits = await db.from('audit_entries').where('company_id', companyId)
-    const timeOffMutations = await db.from('planning_mutations').where('company_id', companyId)
-
-    const timeOffRefusal = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'resource.update',
-          id: timeOffOnlyPersonId,
-          changes: { kind: 'external' },
-        })
-      )
-      .send()
-    timeOffRefusal.assertStatus(422)
-    assert.isNotEmpty(validationErrors(timeOffRefusal))
-    assert.deepEqual(await readState(companyId, true), beforeTimeOffRefusal)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), timeOffAudits)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      timeOffMutations
-    )
-    const timeOffSnapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(timeOffSnapshot).revision, 2)
-  })
-
-  test('rejects invalid allocation hours, dates, external work and external time off atomically', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
-    configureAuth(cleanup)
-    const { cookie } = await loginAsMember()
-    const before = await readState(companyId, true)
-    const baseAllocation = newAllocation(before)
-    const external = before.resources.find((row) => row.kind === 'external')!
-    const placeholder = before.resources.find((row) => row.kind === 'placeholder')!
-    const otherProjectActivity = before.activities.find(
-      (row) => row.kind === 'project' && row.projectId !== placeholder.projectId
-    )
-    assert.isDefined(otherProjectActivity)
-    const validAllocation = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'allocation.create', allocation: baseAllocation }))
-      .send()
-    validAllocation.assertStatus(200)
-    assert.equal(replyBody(validAllocation).revision, 1)
-    const validTimeOff = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'timeOff.create',
-          timeOff: {
-            id: randomUUID(),
-            resourceId: baseAllocation.resourceId,
-            startDate: '2026-11-09',
-            endDate: '2026-11-09',
-            type: 'holiday',
-          },
-        })
-      )
-      .send()
-    validTimeOff.assertStatus(200)
-    assert.equal(replyBody(validTimeOff).revision, 2)
-    const canonicalBeforeRefusals = await readState(companyId, true)
-    const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
-    const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
-
-    // Request validation and the planning rules both refuse a malformed allocation with 422.
-    const invalidAllocations = [
-      { ...baseAllocation, hoursPerDay: 25 },
-      { ...baseAllocation, startDate: '2026-11-06', endDate: '2026-11-02' },
-      { ...baseAllocation, startDate: '', endDate: '' },
-      { ...baseAllocation, resourceId: external.id },
-      { ...baseAllocation, resourceId: randomUUID() },
-      { ...baseAllocation, activityId: randomUUID() },
-      { ...baseAllocation, resourceId: placeholder.id, activityId: otherProjectActivity!.id },
-    ]
-    for (const allocation of invalidAllocations) {
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(mutationInput({ operation: 'allocation.create', allocation }))
-        .send()
-      refused.assertStatus(422)
-      assert.isNotEmpty(validationErrors(refused))
-    }
-
-    const storedAllocation = canonicalBeforeRefusals.allocations.find(
-      (row) => row.id === baseAllocation.id
-    )!
-    const excessiveUpdate = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.update',
-          id: storedAllocation.id,
-          changes: { hoursPerDay: 99 },
-        })
-      )
-      .send()
-    excessiveUpdate.assertStatus(422)
-    assert.isNotEmpty(validationErrors(excessiveUpdate))
-
-    const refusedUpdate = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'allocation.update',
-          id: storedAllocation.id,
-          changes: { endDate: '2026-11-01' },
-        })
-      )
-      .send()
-    refusedUpdate.assertStatus(422)
-    assert.isNotEmpty(validationErrors(refusedUpdate))
-
-    const invalidTimeOff = [
-      {
-        id: randomUUID(),
-        resourceId: baseAllocation.resourceId,
-        startDate: '2026-11-06',
-        endDate: '2026-11-02',
-        type: 'holiday',
-      },
-      {
-        id: randomUUID(),
-        resourceId: external.id,
-        startDate: '2026-11-02',
-        endDate: '2026-11-02',
-        type: 'holiday',
-      },
-      {
-        id: randomUUID(),
-        resourceId: 'missing-resource',
-        startDate: '2026-11-02',
-        endDate: '2026-11-02',
-        type: 'holiday',
-      },
-    ]
-    // The reversed range is refused by request validation, the others by planning rules; all 422.
-    for (const timeOff of invalidTimeOff) {
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(mutationInput({ operation: 'timeOff.create', timeOff }))
-        .send()
-      refused.assertStatus(422)
-      assert.isNotEmpty(validationErrors(refused))
-    }
-
-    assert.deepEqual(await readState(companyId, true), canonicalBeforeRefusals)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      mutationsBefore
-    )
-    const snapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(snapshot).revision, 2)
-  })
-
-  test('refuses empty company working days without changing settings', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
-    configureAuth(cleanup)
-    const { cookie } = await loginAsMember()
-    const before = await readState(companyId, true)
-    const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
-    const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
-
-    const invalidSettings = [{ workingDays: [] }, { workingDays: [1, 9] }, { color: '#7cd9e4' }]
-    for (const changes of invalidSettings) {
-      const refused = await signedInAs<ApiRequest>(
-        client.visit('api.planning_mutations.store', { companyId }),
-        cookie
-      )
-        .json(mutationInput({ operation: 'settings.update', changes }))
-        .send()
-      refused.assertStatus(422)
-      assert.isNotEmpty(validationErrors(refused))
-    }
-
-    assert.deepEqual(await readState(companyId, true), before)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      mutationsBefore
-    )
-    const snapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(snapshot).revision, 0)
-  })
-
-  test('refuses blank closure names without changing the stored closure', async ({
-    client,
-    assert,
-    cleanup,
-  }) => {
-    configureAuth(cleanup)
-    const { cookie } = await loginAsMember()
-    const created = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'closure.create',
-          id: randomUUID(),
-          fields: { name: 'Winter break', startDate: '2026-12-24', endDate: '2026-12-25' },
-        })
-      )
-      .send()
-    created.assertStatus(200)
-    const before = await readState(companyId, true)
-    const closure = before.closures[0]!
-    const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
-    const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
-
-    const refusedUpdate = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'closure.update',
-          id: closure.id,
-          changes: { name: '  ' },
-        })
-      )
-      .send()
-    refusedUpdate.assertStatus(422)
-    assert.isNotEmpty(validationErrors(refusedUpdate))
-    assert.deepEqual(await readState(companyId, true), before)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
-    assert.deepEqual(
-      await db.from('planning_mutations').where('company_id', companyId),
-      mutationsBefore
-    )
-    const snapshot = await signedInAs(
-      client.visit('api.planning.show', { companyId }),
-      cookie
-    ).send()
-    assert.equal(replyBody(snapshot).revision, 1)
+    const updated = await mutate(client, cookie, {
+      operation: 'resource.update',
+      id: 'r-alex',
+      changes: { jobTitle: 'Lead' },
+    })
+    updated.assertStatus(200)
+    assert.equal(replyBody(updated).revision, 1)
+    const after = await readState(companyId, true)
+    const person = after.resources.find((row) => row.id === 'r-alex')!
+    assert.isAbove(Date.parse(person.updatedAt), Date.parse(priorUpdatedAt))
   })
 
   test('ignores a display name sent on a write', async ({ client, assert, cleanup }) => {
@@ -720,21 +596,14 @@ test.group('planning request rule boundaries', (group) => {
     const initial = await readState(companyId, true)
     const color = initial.clients.find((row) => row.companyId === companyId)!.color
     const id = randomUUID()
-    const created = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(
-        mutationInput({
-          operation: 'catalogue.create',
-          entity: {
-            entity: 'clients',
-            id,
-            fields: { name: 'Daily Planet', color, displayName: 'Injected' },
-          },
-        })
-      )
-      .send()
+    const created = await mutate(client, cookie, {
+      operation: 'catalogue.create',
+      entity: {
+        entity: 'clients',
+        id,
+        fields: { name: 'Daily Planet', color, displayName: 'Injected' },
+      },
+    })
     created.assertStatus(200)
     const read = await signedInAs(client.visit('api.planning.show', { companyId }), cookie).send()
     read.assertStatus(200)

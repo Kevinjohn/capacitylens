@@ -33,20 +33,3 @@ flowchart TD
   setup -->|Link unavailable| recover["Follow setup recovery"]
   setup -->|Accepted| company["First Owner creates the company"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  compose["Compose resolves the image version and public URL"] -->|Missing required value| stop["Stop before service startup"]
-  compose -->|Configured| volumes["Mount database and backup volumes and start the application container"]
-  volumes --> entry["runContainerEntrypoint takes the non-demo path"]
-  entry --> upgrade["runStep runs AppUpgrade before the server"]
-  upgrade -->|Failed| fail["Exit with failure without starting the web server"]
-  upgrade -->|Succeeded| serve["runServer starts bin/server.js on port 8787"]
-  serve --> health["HealthChecksController.ready returns the health report"]
-  health -->|503| inspect["Operator checks the service and storage"]
-  health -->|200 on first install| setup["Hand off to admission:bootstrap and browser setup"]
-```
-
-**Code references:** [Image version](../../../.github/workflows/docker.yml) · [Service environment and volumes](../../../docker-compose.yml) · [runContainerEntrypoint](../../../scripts/release/docker/container-entrypoint.mjs#L107) · [AppUpgrade](../../../apps/backend/commands/app_upgrade.ts) · [Readiness](../../../apps/backend/app/controllers/health_checks_controller.ts) · [Bootstrap and first setup](US-INS-01-install-one-agency.md#code-flow) · [Recover setup](US-INS-24-recover-bootstrap.md)

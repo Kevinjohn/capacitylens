@@ -29,24 +29,3 @@ flowchart TD
   Unknown -->|retry if needed| Try
   Unknown -->|Cancel or Escape| Close
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  PAGE["DisciplineRoute enables page. DisciplineList DeleteButton opens ConfirmDialog"] --> CHOICE{"Confirmation action"}
-  CHOICE -->|Cancel before confirmation| CLOSE["Dismiss dialog"]
-  CHOICE -->|Delete| SEND["ConfirmRemoveDialog → deleteDiscipline → sendPlanningIntent catalogue.delete"]
-  SEND -->|Local write guard or row missing| CLOSE
-  SEND -->|Dispatched| SERVER{"mutatePlanning checks planning authorization, expectedUpdatedAt and scoped discipline"}
-  SERVER -->|refused or unconfirmed| ERROR["Show notice. Return the open confirmation to idle"]
-  ERROR -->|Retry| SEND
-  ERROR -->|Cancel or Escape| CLOSE
-  SERVER -->|Accepted| DELETE["deleteRows clears disciplineId and bumps updatedAt on linked resources, then hard-deletes discipline"]
-  DELETE --> COMMIT["Commit revision and audit. acceptReceipt updates planning and ConfirmRemoveDialog closes"]
-  COMMIT --> LIST["Resource rows regroup using active discipline data"]
-```
-
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. The route uses Use disciplines. The dialog blocks dismissal while the delete is pending. A settled failure restores Cancel and Escape. A missing locally owned discipline can short-circuit deletion and close the confirmation.
-
-**Code references:** [DisciplineList.tsx](../../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L18) · [DisciplineForm.tsx](../../../apps/frontend/src/components/disciplines/DisciplineForm.tsx#L44) · [router.tsx](../../../apps/frontend/src/router.tsx#L106) · [ConfirmRemoveDialog.tsx](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22) · [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx#L225) · [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L232) · [planning_writer_service.ts](../../../apps/backend/app/services/planning/planning_writer_service.ts#L125) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L160) · [sendPlanningIntent](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L154) · [Planning transport](../../../apps/frontend/src/data/planning/planningTransport.ts#L40) · [Planning route](../../../apps/backend/start/routes/planning.ts#L17) · [Mutation controller](../../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Company write authority](../../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../../apps/frontend/src/data/planning/planningCache.ts#L491)

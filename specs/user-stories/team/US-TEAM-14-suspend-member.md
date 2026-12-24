@@ -27,25 +27,3 @@ flowchart TD
   request -->|Refused| error["Read the refusal"]
   request -->|Outcome unclear| reconcile["Read the warning and wait for access reconciliation"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  row["MemberRow offers Suspend to a manageable active target"] --> dialog["MemberConfirmations shows confirmation; Cancel sends nothing"]
-  dialog -->|Confirm| mutation["useMembersOrchestration dispatches changeStatus to suspended"]
-  mutation --> api["the injected memberStatus.update mutation sends companyId, userId and status"]
-  api --> controller["MemberStatusController validates and runs MemberMutationRequestService"]
-  controller --> check["Require live members:manage; MemberMutationService checks target, self and Owner"]
-  check -->|Refused| error["Show refusal"]
-  check -->|Allowed| access["Access Control sets membership suspended in transaction"]
-  access -->|Status changed| revoke["Account Kit revokes all target sessions"]
-  access -->|Already in requested status| same["Return current status without effects"]
-  same --> closeStreams
-  revoke --> side["Advance planning revision and write audit"]
-  side --> closeStreams["After the transaction, MemberStatusController closes the member’s company planning event streams"]
-  closeStreams --> done["Show success notice and reload member directory"]
-  api -->|Unknown outcome| recover["Warn and reconcile authoritative access before retry"]
-```
-
-**Code references:** [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx#L166) · [MemberConfirmations.tsx](../../../apps/frontend/src/components/team/MemberConfirmations.tsx#L87) · [useMembersOrchestration confirmation dispatch](../../../apps/frontend/src/components/team/useMembersOrchestration.ts) · [createMemberMutations.createStatusMutation](../../../apps/frontend/src/components/team/createMemberMutations.ts) · [MemberStatusController.update](../../../apps/backend/app/controllers/member_status_controller.ts#L25) · [MemberMutationRequestService.run](../../../apps/backend/app/services/membership/member_mutation_request_service.ts#L38) · [MemberMutationService.changeStatus](../../../apps/backend/app/services/membership/member_mutation_service.ts#L83) · [Member administration coverage](../../../apps/backend/tests/functional/membership/member_administration.spec.ts#L312)

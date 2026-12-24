@@ -28,36 +28,3 @@ flowchart TD
   Field -->|Save with valid value| Result["Use the allocation Save flow"]
   Result -->|saved| Popover["Read Task in the popover or hear it in the bar's accessible name"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Form["initAllocationForm seeds a blank create Task or saved edit value"] --> Flag{"AllocationScheduleFields sees showTaskFieldInSchedule?"}
-  Flag -->|enabled| Text["Task input may be entered or cleared"]
-  Flag -->|disabled| Retain["Input absent; draft retains saved value"]
-  Text --> Parse["parseAllocationIntentDraft → parseOptionalTask"]
-  Retain --> Parse
-  Parse -->|invalid| Field["Task field error"]
-  Parse -->|valid| Diff["Draft carries normalized Task text or null for an empty value"]
-  Diff -->|unchanged edit| Close["Close without dispatch"]
-  Diff -->|create or changed edit| Commit["Scoped planning mutation authorizes and validates before persistence"]
-  Commit -->|accepted receipt| Display["AllocationBar includes Task in its accessible name and popover when enabled; PersonScheduleEntry shows it in the read-only work list"]
-  Commit -->|refused| Error["Form error; stale refusal refreshes"]
-  Commit -->|lost or invalid reply| Unknown["Canonical read lets the user check the value without replay"]
-```
-
-Save follows the [create](US-ALL-01-create.md) or [edit](US-ALL-02-edit.md) validation and placement path. Cancel discards the unsent Task change.
-
-**Code references:**
-
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-
-- [AllocationScheduleFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationScheduleFields.tsx#L46)
-- [allocationDialogDraft.ts](../../../apps/frontend/src/components/scheduler/allocationDialogDraft.ts#L145)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L82)
-- [allocationSubmit.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L93)
-- [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L208)
-- [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L82)
-- [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L466)
-- [allocationSubmit.test.ts](../../../apps/frontend/src/components/scheduler/allocationSubmit.test.ts#L204)

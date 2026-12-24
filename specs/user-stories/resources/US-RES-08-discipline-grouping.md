@@ -32,32 +32,3 @@ flowchart TD
   D -->|unchanged edit| Z
   D -->|create blocked| Hold["Keep the form open"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  OPEN["ResourceList opens ResourceForm for a person or enabled placeholder"] --> DRAFT["ResourceFields checks Use disciplines and active options before rendering SelectField"]
-  DRAFT --> ACTION{"Form action"}
-  ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| LOCAL{"useResourceSubmit → useEditSubmit → prepareResourceSave"}
-  LOCAL -->|Invalid draft| DRAFTERR["Show field error and keep draft"]
-  LOCAL -->|Prepared| BASIS{"useEditSubmit checks opening row for edits"}
-  BASIS -->|stale| STALE["Keep draft and ask to reopen"]
-  BASIS -->|current edit or create| PAYLOAD{"saveResource chooses add or update"}
-  PAYLOAD -->|New with selection or blank| CREATE["buildResourceCreate sends disciplineId or null"]
-  PAYLOAD -->|Changed assignment| UPDATE["buildResourceUpdate sends changed disciplineId with opening updatedAt"]
-  PAYLOAD -->|Unchanged edit| CLOSE
-  CREATE -->|blocked| KEEP["Keep draft open"]
-  CREATE -->|ready to send| SERVER{"sendPlanningIntent sends typed resource intent"}
-  UPDATE --> SERVER
-  SERVER -->|Refused or unconfirmed| ERROR["Report the write problem if the form is still open"]
-  SERVER -->|Valid current receipt| COMMIT["acceptReceipt reconciles rows through the shared receipt fast path or fallback read. Form can close"]
-  COMMIT --> GROUP{"buildResourceGroups sees disciplines enabled and assignment resolves?"}
-  GROUP -->|Yes| BAND["buildDisciplineGroups places resource in the corresponding band"]
-  GROUP -->|No| FALLBACK["Use unassigned, resource or engagement grouping as applicable"]
-```
-
-Owner, Admin and Editor can write planning data. Viewer and view-as-member lack write authority. An unchanged edit yields no intent. Save and the editors are disabled while saving. Footer Cancel remains enabled and a dispatched save can still finish. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, form acknowledgement and subsequent write readiness. The picker offers discipline ids. None is a blank placeholder on an unassigned draft, and there is no clear item for an existing assignment. A hidden control preserves the opening assignment. The API accepts a nullable discipline id and validates scoped references on write.
-
-**Code references:** [ResourceList.tsx](../../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [ResourceListContent.tsx](../../../apps/frontend/src/components/resources/ResourceListContent.tsx#L26) · [ResourceForm.tsx](../../../apps/frontend/src/components/resources/ResourceForm.tsx#L197) · [ResourceForm.tsx](../../../apps/frontend/src/components/resources/ResourceForm.tsx#L58) · [useResourceFormState.ts](../../../apps/frontend/src/components/resources/useResourceFormState.ts#L48) · [useResourceSubmit.ts](../../../apps/frontend/src/components/resources/useResourceSubmit.ts#L184) · [useResourceSubmit.ts](../../../apps/frontend/src/components/resources/useResourceSubmit.ts#L116) · [useResourceSubmit.ts](../../../apps/frontend/src/components/resources/useResourceSubmit.ts#L155) · [entity_rules.ts](../../../apps/backend/app/services/planning/entity_rules.ts#L129) · [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L265) · [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L283) · [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L298) · [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L338) · [sendPlanningIntent](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [Planning transport](../../../apps/frontend/src/data/planning/planningTransport.ts#L40) · [Planning mutation route](../../../apps/backend/start/routes/planning.ts#L17) · [Mutation controller](../../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../../apps/backend/app/services/planning_service.ts#L190) · [Company write authority](../../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../../apps/frontend/src/data/planning/planningCache.ts#L495) · [selectors.ts](../../../apps/frontend/src/store/selectors.ts#L147) · [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L132) · [Planning entity validation](../../../apps/backend/app/services/planning/entity_validation/domain.ts)

@@ -31,31 +31,3 @@ flowchart TD
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Open["DisciplineList opens DisciplineForm from Add discipline or the empty-state action"] --> Action{"Form action"}
-  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
-  Action -->|Save| Prepare["useEditSubmit prepares and validates draft"]
-  Prepare -->|invalid| Field["Show field error; keep draft"]
-  Prepare -->|valid| Send["addDiscipline → buildCatalogueCreate → catalogue.create"]
-  Send -->|blocked| OpenForm["Keep form open"]
-  Send --> Commit["CatalogueIntentService.save checks scoped fields and writes via the planning transaction"]
-  Commit -->|accepted receipt| Done["Close form; render current projection"]
-  Commit -->|refused or unconfirmed| Error["Show error through useEditSubmit"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. A blocked create keeps the form open. An already dispatched write can still settle if the form unmounts. Use disciplines gates the page. The server assigns one past the highest order returned, as traced in [US-DIS-04](US-DIS-04-sort-order.md).
-
-**Code references:**
-
-- [DisciplineList](../../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L34)
-- [DisciplineForm](../../../apps/frontend/src/components/disciplines/DisciplineForm.tsx#L21)
-- [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [FormButtons](../../../apps/frontend/src/components/common/FormButtons.tsx#L17)
-- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L229)
-- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L412)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

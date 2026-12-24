@@ -31,39 +31,3 @@ flowchart TD
   Result -->|Expired modes exceed one batch| Later["Allow scheduled maintenance or run another pass"]
   Run -->|Malformed rows skipped or other failure| Review["Review status and logs; a committed part may remain"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Schedule["MaintenanceProvider runs a prune pass at startup and hourly outside tests"] --> Service["StorageMaintenanceService.exec invokes masquerade:prune"]
-  Manual["Operator invokes registered masquerade:prune with optional --batch-size"] --> Validate["PruneCommand defaults batchSize to 100 and validates 1..1000"]
-  Service --> Validate
-  Validate -->|Invalid| Refuse["Ace reports invalid arguments"]
-  Validate -->|Valid| Config["Resolve CapacityLens config and shared Lucid control store"]
-  Config -->|Unavailable| Error["Command reports prune phase, committed progress and safe cause; scheduled caller logs failure"]
-  Config -->|Available| Events["pruneMasquerade deletes events older than now minus 365 days, up to 100 batches"]
-  Events -->|Retention failure| Error
-  Events -->|Retention not drained| Warn["Report remaining events for another pass"]
-  Events -->|Retention drained| Expiry["Read one batch of expired active modes"]
-  Warn --> Expiry
-  Expiry -->|Read batch succeeds| Iterate{"More candidates in this batch?"}
-  Expiry -->|Read batch failed| Error
-  Iterate -->|Yes| Current["Validate candidate and read its current row"]
-  Current -->|Moved or renewed| Iterate
-  Current -->|Malformed, revision exhausted or update time in future| Skip["Record first skipped failure and continue"]
-  Skip --> Iterate
-  Current -->|Store read error| Error
-  Current -->|Current row still expired| CAS["Compare-and-set idle row and expired event"]
-  CAS -->|Conflict; skip this row| Iterate
-  CAS -->|Committed; increment count| Iterate
-  CAS -->|Failure or uncertain commit| Error
-  Iterate -->|No; recorded skipped failure| Error
-  Iterate -->|No; completed cleanly| Counts["Return committed counts"]
-  Counts -->|Manual command| Print["Print expired and deleted counts"]
-  Counts -->|Scheduled command| Exit["Return exit status; maintenance logs failure and retries next pass if needed"]
-```
-
-CapacityLens applies a 365-day event policy in [masquerade.ts](../../../apps/backend/config/masquerade.ts#L39) and invokes this same command in the [maintenance provider](../../../apps/backend/providers/maintenance_provider.ts#L37). The app configuration sets the shared Lucid store in [masquerade.ts](../../../apps/backend/config/masquerade.ts#L20), while the [native authority](../../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) names this installation’s namespace.
-
-**Code references:** [Application command registration](../../../apps/backend/adonisrc.ts#L38) · [Maintenance provider](../../../apps/backend/providers/maintenance_provider.ts#L37) · [StorageMaintenanceService.pruneExpiredMasquerades](../../../apps/backend/app/services/storage_maintenance_service.ts#L58) · [Masquerade store](../../../apps/backend/config/masquerade.ts#L20) · [Event retention](../../../apps/backend/config/masquerade.ts#L39) · [Masquerade authority](../../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) · [Masquerade prune v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/prune.ts) · [Prune transitions v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/src/prune.ts)

@@ -36,37 +36,3 @@ flowchart TD
   UNKNOWN -->|Read succeeds| READY
   READY -->|Unconfirmed notice remains| VERIFY["Verify the earlier change in the current data"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  READ["Planning cache refresh observes read failure"] --> AUTH{"Scope lost?"}
-  AUTH -->|401| LOSE["loseScope clears planning context and signals auth loss"]
-  AUTH -->|Other current failure| PHASE["Record failed phase or writing.readError"]
-  SEND["Planning cache settles a write"] --> RESULT{"Write result"}
-  RESULT -->|401| LOSE
-  RESULT -->|Stale revision| CONFLICT["markRefused, cancel queued writes and refresh can clear the refused last-write"]
-  CONFLICT -->|Canonical read succeeds| READY
-  CONFLICT -->|Canonical read fails| PHASE
-  RESULT -->|Other definite refusal| REFUSE["markRefused. Refused history steps refresh"]
-  RESULT -->|Lost or invalid receipt, reused identity| UNKNOWN["settleUnconfirmed cancels queued writes and reads without replay"]
-  RESULT -->|Valid receipt| ACK{"Current contiguous receipt has no company upsert and current company date?"}
-  ACK -->|Yes| FAST["Apply rows; abort older read; ready without another read"]
-  FAST --> READY["Planning is ready"]
-  ACK -->|No| FALLBACK["Apply rows only on matching base; refresh planning"]
-  FALLBACK -->|Read fails| PHASE
-  FALLBACK -->|Read succeeds| READY
-  REFUSE --> NOTICE{"readPlanningProblem classifies recorded read error or lastWrite"}
-  UNKNOWN --> NOTICE
-  PHASE --> NOTICE
-  READY --> NOTICE
-  NOTICE -->|403 from either operation| REFUSED["GatedMain renders change-refused Alert"]
-  NOTICE -->|Other failed read| UNAVAILABLE["GatedMain renders unavailable Alert"]
-  NOTICE -->|Unconfirmed and no current error| CHECK["GatedMain renders check-your-change Alert"]
-  NOTICE -->|None| NONE["No planning Alert. Caller can show other errors"]
-```
-
-See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for the separate cache readiness and receipt outcomes.
-
-**Code references:** [Refresh failure and 401 scope loss](../../../apps/frontend/src/data/planning/planningCache.ts) · [acceptReceipt reconciliation](../../../apps/frontend/src/data/planning/planningCache.ts#L495) · [settleFailure](../../../apps/frontend/src/data/planning/planningCache.ts#L520) · [isShownByPlanningState](../../../apps/frontend/src/data/planning/planningNotices.ts#L4) · [planningNotices.ts:30](../../../apps/frontend/src/data/planning/planningNotices.ts#L30) · [planningReadiness.ts:6](../../../apps/frontend/src/data/planning/planningReadiness.ts#L6) · [AppShell.tsx:161](../../../apps/frontend/src/components/AppShell.tsx#L161)

@@ -29,26 +29,3 @@ flowchart TD
   inspect -->|Other failure| trace["Investigate the response using its request ID"]
   inspect -->|Within budget| done["Continue using the service"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  boot["start/env validates production settings"] -->|Invalid| stop["Stop startup"]
-  boot -->|Valid| routes{"Which route reaches the limiter?"}
-  routes -->|Health| bypass["HealthChecksController runs outside both limits"]
-  routes -->|Ordinary API| normal["throttle reads readApiLimit"]
-  routes -->|Import, export, anonymisation or example data| heavy["heavyThrottle reads readHeavyApiLimit"]
-  normal --> enabled{"Budget enabled?"}
-  heavy --> enabled
-  enabled -->|No| off["limiter.noLimit passes through"]
-  enabled -->|Yes| key["buildThrottle calls resolveLimiterKey"]
-  key -->|Raw web user| user["requestActorKey hashes the signed-in user ID"]
-  key -->|Signed out| addr["requestClientKey hashes request.ip"]
-  user --> count["Apply the route budget for one minute"]
-  addr --> count
-  count -->|Allowed| next["Continue through remaining route checks"]
-  count -->|Exceeded| refuse["Return 429 with retry and limit headers"]
-```
-
-**Code references:** [Environment](../../../apps/backend/start/env.ts) · [Limiters](../../../apps/backend/start/limiter.ts) · [Calculation and keys](../../../apps/backend/app/services/auth/request_limit.ts) · [Planning](../../../apps/backend/start/routes/planning.ts) · [Import](../../../apps/backend/start/routes/import.ts) · [Export](../../../apps/backend/start/routes/export.ts) · [Anonymisation](../../../apps/backend/start/routes/anonymise.ts) · [Example data](../../../apps/backend/start/routes/example_data.ts) · [Health](../../../apps/backend/start/routes/health.ts) · [Exposed headers](../../../apps/backend/config/cors.ts)

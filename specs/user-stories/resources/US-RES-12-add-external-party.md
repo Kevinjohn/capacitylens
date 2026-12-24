@@ -33,27 +33,3 @@ flowchart TD
   DONE -->|Planning refresh still outstanding| WAIT["Wait for the current planning read before another edit"]
   SAVE -->|Create blocked| OPENFORM["Form stays open"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  ENTRY["ExternalResourceSection AddButton or empty action opens ExternalForm"] --> ACTION{"Form action"}
-  ACTION -->|Cancel| CLOSE["Close form"]
-  ACTION -->|Save| FORM["useEditSubmit calls prepare: ExternalForm prepareSave parses Company and Descriptor and builds the external patch"]
-  FORM -->|Invalid draft| FIELD["Keep draft and show field error"]
-  FORM -->|Prepared| CREATE{"addResource → buildResourceCreate"}
-  CREATE -->|Blocked| HOLD["Keep form open"]
-  CREATE -->|Prepared| SEND["sendPlanningIntent sends resource.create"]
-  SEND --> WRITE["ResourceIntentService.save → writeEntity. Validate external fields and fixed capacity defaults, then insert the scoped resource"]
-  WRITE -->|Valid current receipt| ACCEPT["acceptReceipt reconciles rows through the shared receipt fast path or fallback read. useEditSubmit can close"]
-  SEND -->|Refused or unconfirmed| ERROR["useEditSubmit shows form error if still open"]
-  SEND -->|Context departed| DROP["Current company does not receive old receipt rows"]
-```
-
-The patch supplies neutral grey and fixed external-kind defaults. The server validates the external kind. See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for server checks, receipt handling and when writing becomes available again.
-
-**Code references:** [Company feature gate](../../../apps/frontend/src/components/resources/ResourceListContent.tsx#L26) · [ResourceList.tsx](../../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [ExternalResourceSection.tsx](../../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L21) · [ExternalForm.tsx](../../../apps/frontend/src/components/external/ExternalForm.tsx#L76) · [Cancel button](../../../apps/frontend/src/components/common/FormButtons.tsx#L17) · [useEditSubmit.ts](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44) · [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L265) · [planningIntents.ts](../../../apps/frontend/src/data/planning/planningIntents.ts#L298)
-
-- [ResourceIntentService.save](../../../apps/backend/app/services/planning/handlers/resource_intent_service.ts#L21)
-- [EntityWriteService.writeEntity](../../../apps/backend/app/services/planning/entity_write_service.ts#L110)

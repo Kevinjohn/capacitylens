@@ -33,35 +33,3 @@ flowchart TD
   Unknown -->|retry if needed| Send
   Unknown -->|Cancel or Escape| Closed
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Row["TimeOffList Delete for planning writers"] --> Prompt["ConfirmRemoveDialog renders ConfirmDialog for selected entry"]
-  Prompt -->|Cancel or Escape before confirming| Close["Dismiss prompt"]
-  Prompt -->|confirm| Send["Confirm action awaits deleteTimeOff"]
-  Send -->|row already missing locally or viewer guard| Close
-  Send -->|row still owned and write allowed| Commit["timeOff.delete checks live write access and expectedUpdatedAt; deletes the row"]
-  Commit -->|accepted receipt| Close
-  Commit -->|known refusal| Error["Show error notice. Return the open confirmation to idle"]
-  Commit -->|lost or invalid reply| Uncertain["Canonical read can remove row; request still reports error"]
-  Uncertain --> Error
-  Error -->|confirm again| Send
-  Error -->|Cancel or Escape| Close
-```
-
-An eligible Undo restores that individual row, except for a note the person could not see. The dialog blocks dismissal while the delete is pending. A settled failure restores Cancel and Escape.
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) traces write authority and response recovery.
-
-**Code references:**
-
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-
-- [TimeOffList.tsx](../../../apps/frontend/src/components/time-off/TimeOffList.tsx#L199)
-- [dialogs.tsx](../../../apps/frontend/src/components/common/dialogs.tsx#L225)
-- [ConfirmRemoveDialog.tsx](../../../apps/frontend/src/components/common/ConfirmRemoveDialog.tsx#L22)
-- [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L493)
-- [time_off_intent_service.ts](../../../apps/backend/app/services/planning/handlers/time_off_intent_service.ts#L77)
-- [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L178)
