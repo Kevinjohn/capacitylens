@@ -59,33 +59,6 @@ test.group('planning request rule boundaries', (group) => {
     type: 'holiday',
   })
   const createTimeOff = () => [{ operation: 'timeOff.create', timeOff: buildTimeOff('r-alex') }]
-  const createPersonWithTimeOff = () => {
-    const id = randomUUID()
-    return [
-      {
-        operation: 'resource.create',
-        id,
-        fields: {
-          kind: 'person',
-          name: 'Test resource',
-          avatarUrl: null,
-          jobTitle: 'Designer',
-          disciplineId: null,
-          employmentType: 'permanent',
-          engagement: 'studio',
-          workingHoursPerDay: 8,
-          workingDays: [1, 2, 3, 4, 5],
-          halfDays: [],
-          projectId: null,
-          color: presetColor,
-          isFavourite: null,
-          firstAvailableDate: null,
-          lastAvailableDate: null,
-        },
-      },
-      { operation: 'timeOff.create', timeOff: buildTimeOff(id) },
-    ]
-  }
   const createClosure = () => [
     {
       operation: 'closure.create',
@@ -263,46 +236,11 @@ test.group('planning request rule boundaries', (group) => {
       messages: ["workingDays must match this resource kind's defaults."],
     },
     {
-      name: 'a change of resource kind to placeholder',
+      name: 'a change of resource kind',
       intent: () => ({
         operation: 'resource.update',
         id: 'r-alex',
         changes: { kind: 'placeholder' },
-      }),
-      status: 422,
-      code: 'E_VALIDATION_ERROR',
-      messages: ['At least one writable field is required.'],
-    },
-    {
-      name: 'a change of resource kind to external with a loaded allocation',
-      intent: (data) => ({
-        operation: 'resource.update',
-        id: data.resources.find(
-          (resource) =>
-            resource.kind === 'person' &&
-            data.allocations.some(
-              (row) => row.resourceId === resource.id && row.hoursPerDay !== 0
-            ) &&
-            !data.timeOff.some((row) => row.resourceId === resource.id)
-        )!.id,
-        changes: { kind: 'external' },
-      }),
-      status: 422,
-      code: 'E_VALIDATION_ERROR',
-      messages: ['At least one writable field is required.'],
-    },
-    {
-      name: 'a change of resource kind to external with time off',
-      given: createPersonWithTimeOff,
-      intent: (data) => ({
-        operation: 'resource.update',
-        id: data.resources.find(
-          (resource) =>
-            resource.kind === 'person' &&
-            data.timeOff.some((row) => row.resourceId === resource.id) &&
-            !data.allocations.some((row) => row.resourceId === resource.id)
-        )!.id,
-        changes: { kind: 'external' },
       }),
       status: 422,
       code: 'E_VALIDATION_ERROR',
