@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as companyTransition from '@/auth/companyTransition'
+import { masqueradeModel } from '@/auth/masqueradeModelInstance'
 import { m } from '@/i18n'
 import { MasqueradeBanner } from './MasqueradeBanner'
 
@@ -12,7 +13,7 @@ describe('MasqueradeBanner', () => {
 
   it('disables the End now button while ending and re-enables it if ending fails', async () => {
     let resolveEnd!: (ended: boolean) => void
-    const endMasquerade = vi.spyOn(companyTransition, 'endMasquerade').mockImplementation(
+    const endMasquerade = vi.spyOn(masqueradeModel, 'end').mockImplementation(
       () =>
         new Promise((resolve) => {
           resolveEnd = resolve

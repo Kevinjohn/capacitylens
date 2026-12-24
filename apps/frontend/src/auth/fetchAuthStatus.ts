@@ -4,7 +4,8 @@ import { isTransportFailure } from '@/api/fetchApi'
 import { m } from '@/i18n'
 import type { AuthStatusResult } from './authStatus'
 import { parseAuthUser } from './validateAuthUser'
-import { adoptMasqueradeStatus, captureMasqueradeStatusCheck } from './companyTransition'
+import { adoptMasqueradeStatus } from './companyTransition'
+import { masqueradeModel } from './masqueradeModelInstance'
 import type { masqueradeApi } from './masqueradeApi'
 import { parseMasqueradeBootstrapStatus } from './masqueradeStatusParser'
 import { rejectInvalidResponse, readAuthResponse, parsePassResult } from './authResponse'
@@ -65,7 +66,7 @@ export async function fetchBootstrapAuthStatus(
     ...(seedCompanyDirectory ? {} : { includeCompanies: '0' as const }),
   }
   try {
-    projectionIsCurrent = await captureMasqueradeStatusCheck()
+    projectionIsCurrent = masqueradeModel.captureStatusReconciliation()
     reply = await requestApi('api.bootstrap.show', Object.keys(query).length > 0 ? { query } : {})
   } catch (error) {
     console.warn('AuthProvider: /api/v1/bootstrap check failed', error)

@@ -3,7 +3,8 @@ import type { buildMasqueradeBannerContent } from './masqueradeBannerContent'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
 import { m } from '@/i18n'
-import { endMasquerade, reconcileMasqueradeStatus } from '@/auth/companyTransition'
+import { reconcileMasqueradeStatus } from '@/auth/companyTransition'
+import { masqueradeModel } from '@/auth/masqueradeModelInstance'
 
 const masqueradeButtonClassName =
   'border-white/70 bg-transparent text-white hover:bg-white/15 hover:text-white'
@@ -61,7 +62,7 @@ export function MasqueradeBanner({
   const handleEnd = async () => {
     if (ending) return
     setEnding(true)
-    const ended = await endMasquerade('explicit')
+    const ended = await masqueradeModel.end('explicit')
     if (!ended) setEnding(false)
   }
 

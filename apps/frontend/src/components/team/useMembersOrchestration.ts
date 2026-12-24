@@ -19,7 +19,7 @@ import { useTeamDirectory } from './useTeamDirectory'
 import { useMemberInvites } from './useMemberInvites'
 import { useMemberResourceLinkRequests } from './useMemberResourceLinkRequest'
 import { createMemberMutations } from './createMemberMutations'
-import { startMasquerade } from '@/auth/companyTransition'
+import { masqueradeModel } from '@/auth/masqueradeModelInstance'
 import { STATUS_FOR_ACTION } from './memberConfirmationCopy'
 import type { MemberConfirmation, MemberConfirmationAction } from './memberConfirmationCopy'
 import { useResourceListModel } from '@/components/resources/useResourceListModel'
@@ -258,7 +258,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     viewState.setMemberConfirmation(null)
     switch (pending.kind) {
       case 'masquerade':
-        if (activeCompanyId) void startMasquerade(activeCompanyId, pending.member.userId)
+        if (activeCompanyId) void masqueradeModel.start(activeCompanyId, pending.member.userId)
         return
       case 'suspend':
       case 'restore':

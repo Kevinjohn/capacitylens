@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { useNavigate } from 'react-router'
 import { clearJoinedCompanyHandoff, readJoinedCompanyHandoff } from '@/lib/joinedCompanyHandoff'
-import { transitionCompany } from '@/auth/companyTransition'
+import { masqueradeModel } from '@/auth/masqueradeModelInstance'
 import type { StoreState } from '@/store/types'
 
 interface CompanyEntryInput {
@@ -54,7 +54,7 @@ export function useCompanyEntry({
         handoffConsumed.current = true
       } else if (companySummaries.some((company) => company.id === joinedCompanyId)) {
         handoffConsumed.current = true
-        void transitionCompany(joinedCompanyId)
+        void masqueradeModel.transitionCompany(joinedCompanyId)
         return
       }
     }
@@ -64,6 +64,6 @@ export function useCompanyEntry({
     const soleCompany = companySummaries[0]
     if (!soleCompany || soleCompany.roleStatus === 'unavailable') return
     autoEntered.current = true
-    void transitionCompany(soleCompany.id)
+    void masqueradeModel.transitionCompany(soleCompany.id)
   }, [companySummaries, companySummariesComplete, activeCompanyId, hydrated, joinedCompanyId])
 }

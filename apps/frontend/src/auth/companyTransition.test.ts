@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  transitionCompany: vi.fn(),
-  start: vi.fn(),
   adoptStatus: vi.fn(),
   captureStatusReconciliation: vi.fn(),
   status: vi.fn(),
-  end: vi.fn(),
   activeCompanyId: 'a-studio' as string | null,
 }))
 
@@ -24,23 +21,17 @@ vi.mock('./masqueradeApi', () => ({
 
 vi.mock('./masqueradeModelInstance', () => ({
   masqueradeModel: {
-    transitionCompany: mocks.transitionCompany,
-    start: mocks.start,
     adoptStatus: mocks.adoptStatus,
     captureStatusReconciliation: mocks.captureStatusReconciliation,
-    end: mocks.end,
   },
 }))
 
 describe('company transition boundary', () => {
   beforeEach(() => {
     vi.resetModules()
-    mocks.transitionCompany.mockReset()
-    mocks.start.mockReset()
     mocks.adoptStatus.mockReset()
     mocks.captureStatusReconciliation.mockReset()
     mocks.status.mockReset()
-    mocks.end.mockReset()
     mocks.activeCompanyId = 'a-studio'
   })
 
@@ -53,30 +44,6 @@ describe('company transition boundary', () => {
     ).resolves.toBe(false)
     expect(isCurrent).toHaveBeenCalledOnce()
     expect(mocks.adoptStatus).not.toHaveBeenCalled()
-  })
-
-  it('delegates company changes to the masquerade transition boundary', async () => {
-    mocks.transitionCompany.mockResolvedValue(true)
-    const boundary = await import('./companyTransition')
-
-    await expect(boundary.transitionCompany('a-loft')).resolves.toBe(true)
-    expect(mocks.transitionCompany).toHaveBeenCalledWith('a-loft')
-  })
-
-  it('delegates company clearing through the same boundary', async () => {
-    mocks.transitionCompany.mockResolvedValue(false)
-    const boundary = await import('./companyTransition')
-
-    await expect(boundary.transitionCompany(null)).resolves.toBe(false)
-    expect(mocks.transitionCompany).toHaveBeenCalledWith(null)
-  })
-
-  it('starts masquerade through the same model boundary', async () => {
-    mocks.start.mockResolvedValue(true)
-    const boundary = await import('./companyTransition')
-
-    await expect(boundary.startMasquerade('a-studio', 'u-viewer')).resolves.toBe(true)
-    expect(mocks.start).toHaveBeenCalledWith('a-studio', 'u-viewer')
   })
 
   it('adopts server status through the model boundary', async () => {
@@ -106,13 +73,5 @@ describe('company transition boundary', () => {
 
     await expect(reconciliation).resolves.toBeUndefined()
     expect(mocks.adoptStatus).not.toHaveBeenCalled()
-  })
-
-  it('ends masquerade through the model boundary', async () => {
-    mocks.end.mockResolvedValue(true)
-    const boundary = await import('./companyTransition')
-
-    await expect(boundary.endMasquerade('explicit')).resolves.toBe(true)
-    expect(mocks.end).toHaveBeenCalledWith('explicit')
   })
 })
