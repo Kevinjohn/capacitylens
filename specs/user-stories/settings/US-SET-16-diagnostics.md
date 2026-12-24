@@ -27,30 +27,3 @@ B --> C{"Clipboard copy succeeds?"}
 C -->|yes| D["Paste the support report where needed"]
 C -->|no| E["Read the clipboard error and retry when available"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  visibility["Shared route access exposes Diagnostics in Help and buildPageItems palette"] --> route["DiagnosticsRoute checks useDiagnosticsAccessDecision"]
-  route -->|Pending| loading["Show loading"]
-  route -->|Denied| redirect["Replace route with the root"]
-  route -->|Allowed| page["DiagnosticsView calls useDiagnosticsViewModel"]
-  page --> initial["Show a checking state and a disabled copy action"]
-  page --> request["Run one diagnostics query scoped to signed-in identity, company and View as member generation"]
-  request --> gate["Diagnostics routes require account admission and sensitive() blocks view-as reads"]
-  gate -->|Allowed| authorize["DiagnosticsController checks live Owner or Admin via withActor(signIn)"]
-  gate -->|Refused| fallback
-  authorize -->|Allowed| response["Read permitted server facts"]
-  authorize -->|Refused| fallback["Report server observations unavailable"]
-  request -->|Unreachable| fallback
-  response -->|Read succeeds| format["readDiagnostics and formatDiagnostics build the allowlisted report"]
-  response -->|Database or migration-record check fails| partial["Use flat 503 server report with reachable server and unavailable database"]
-  partial --> format
-  fallback --> format
-  format --> copy["Enable Copy diagnostics; copy the displayed report with navigator.clipboard.writeText"]
-  copy -->|Success| copied["Show copied status"]
-  copy -->|Unavailable or failed| retry["Show copy failure and retain the control"]
-```
-
-**Code references:** [HelpView.tsx](../../../apps/frontend/src/components/HelpView.tsx#L56) · [navLinks.ts](../../../apps/frontend/src/lib/navLinks.ts#L158) · [buildPaletteItems.ts](../../../apps/frontend/src/components/buildPaletteItems.ts#L97) · [router.tsx](../../../apps/frontend/src/router.tsx#L130) · [DiagnosticsView.tsx](../../../apps/frontend/src/components/diagnostics/DiagnosticsView.tsx#L8) · [useDiagnosticsViewModel.ts](../../../apps/frontend/src/components/diagnostics/useDiagnosticsViewModel.ts#L12) · [diagnostics.ts](../../../apps/backend/start/routes/diagnostics.ts#L11) · [diagnostics_controller.ts](../../../apps/backend/app/controllers/diagnostics_controller.ts#L11) · [serverDiagnostics.ts](../../../apps/frontend/src/data/serverDiagnostics.ts#L16) · [buildInfo.ts](../../../apps/frontend/src/data/buildInfo.ts#L160)

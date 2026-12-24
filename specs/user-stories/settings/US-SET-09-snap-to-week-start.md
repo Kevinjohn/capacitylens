@@ -21,23 +21,3 @@ flowchart TD
   B --> C["The visible range aligns to the company week start"]
   A -->|Allocation drag| D["View can remain midweek until another eligible scroll"]
 ```
-
-## Code flow
-
-Date navigation follows its own company-week path, described in [US-TBR-08](../toolbar/US-TBR-08-week-start-snap.md#code-flow).
-
-```mermaid
-flowchart TD
-  pref["readStoredWeekSnapOverride supplies the default-on test override"] --> scroll["useViewportScrolling observes scroll and publishes offsets"]
-  scroll --> changed{"Horizontal movement without an allocation drag?"}
-  changed -->|no| leave["Leave week snap untouched"]
-  changed -->|yes, outside an allocation drag| edge["Update left edge index"]
-  edge --> enabled{"Week snapping enabled?"}
-  enabled -->|no| leave
-  enabled -->|yes| idle["Reset WEEK_SNAP_IDLE_MS timer"]
-  idle --> target["If node still exists and no drag is active, resolveWeekStartSnapTarget"]
-  target -->|valid offset| move["setScrollLeft applies the current left-edge week start offset"]
-  target -->|no target| leave
-```
-
-**Code references:** [displayPrefs.ts:212](../../../apps/frontend/src/lib/displayPrefs.ts#L212) · [runtimeSlice.ts](../../../apps/frontend/src/store/slices/runtimeSlice.ts) · [useSchedulerViewport.ts:275](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L275) · [resolveWeekStartSnapTarget.ts:25](../../../apps/frontend/src/components/scheduler/resolveWeekStartSnapTarget.ts#L25)

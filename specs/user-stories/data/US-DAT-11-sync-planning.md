@@ -30,26 +30,3 @@ flowchart TD
   refresh -->|Read fails| recovery["Follow planning read recovery"]
   refresh -->|Newer data read| updated["See the updated schedule and cleared schedule history"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  mount["PlanningRefreshLifecycle starts subscribePlanningEvents"] --> stream{"Matching active company context with EventSource and inactive masquerade?"}
-  stream -->|No or context departs| close["Close the active stream; session revalidation remains available"]
-  stream -->|Yes| open["Connect to company planning events"]
-  open --> authorize["PlanningEventsController.show checks planning read access and subscribes before reading the initial revision"]
-  authorize -->|Access refused or stream limit| refusal["Return refusal or service unavailable; no stream data"]
-  authorize -->|Allowed| initial["Emit initial revision and buffered newer events"]
-  commit["PlanningRevisionService registers publication on transaction commit"] --> publish["PlanningEventsService publishes the company revision"]
-  publish --> event["Client parses revision and keeps highest announced value"]
-  initial --> event
-  event -->|Busy| defer["Wait for ready store update"]
-  defer --> event
-  event -->|Already current or attempted this revision| skip["No additional refresh"]
-  event -->|Ready and behind| read["refreshPlanning requests a quiet fresh read"]
-  read -->|Accepted remote advance| clear["acceptRead triggers local history clear"]
-  read -->|Failed| recovery["Hand off to planning read recovery"]
-```
-
-**Code references:** [planningRefresh.ts](../../../apps/frontend/src/store/planningRefresh.ts) · [planningEvents.ts](../../../apps/frontend/src/data/planning/planningEvents.ts) · [PlanningEventsController.show](../../../apps/backend/app/controllers/planning_events_controller.ts) · [PlanningRevisionService](../../../apps/backend/app/services/planning_revision_service.ts) · [PlanningEventsService](../../../apps/backend/app/services/planning/planning_events_service.ts) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx)

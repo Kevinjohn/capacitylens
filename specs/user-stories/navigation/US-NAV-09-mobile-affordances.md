@@ -33,25 +33,3 @@ flowchart TD
   HIDE -->|Rotate back without dismissing| HINT
   HINT -->|Got it| DISMISS["Dismiss for this tab if storage is available, or until the screen unmounts"]
 ```
-
-## Code flow
-
-The desktop open preference is a separate path in [US-NAV-22](US-NAV-22-desktop-sidebar-toggle.md#code-flow).
-
-```mermaid
-flowchart TD
-  provider["SidebarProvider reads useIsMobile and initializes openMobile false"] --> trigger["GatedMain renders MobileSidebarTrigger at narrow widths"]
-  trigger --> action["SidebarTrigger calls toggleSidebar"]
-  shortcut["US-NAV-22 shortcut passes the keyboard guard"] --> action
-  action --> state["Mobile branch changes openMobile"]
-  state --> sheet["MobileSidebar renders controlled Sheet"]
-  sheet -->|dismiss| close["Sheet onOpenChange updates openMobile"]
-  sheet -->|select link| nav["AppSidebar closeOnMobile sets openMobile false as NavLink navigates"]
-  app["GatedApp or AppEntryGate recovery mounts RotateHint"] --> media{"Portrait phone media query and no session dismissal?"}
-  media -->|Yes| hint["Render FormDialog"]
-  media -->|No| hidden["Keep prompt hidden"]
-  hint -->|Got it or close| store["Try sessionStorage dismissal and set mounted state"]
-  hint -->|Rotate to landscape| hidden
-```
-
-**Code references:** [RotateHint.tsx:15](../../../apps/frontend/src/components/RotateHint.tsx#L15) · [AppEntryGate.tsx:24](../../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [AppShell.tsx:27](../../../apps/frontend/src/components/AppShell.tsx#L27) · [AppShell.tsx:156](../../../apps/frontend/src/components/AppShell.tsx#L156) · [sidebar.tsx:73](../../../apps/frontend/src/components/ui/sidebar.tsx#L73) · [sidebar.tsx:246](../../../apps/frontend/src/components/ui/sidebar.tsx#L246) · [sidebar.tsx:371](../../../apps/frontend/src/components/ui/sidebar.tsx#L371) · [AppSidebar.tsx:36](../../../apps/frontend/src/components/AppSidebar.tsx#L36)

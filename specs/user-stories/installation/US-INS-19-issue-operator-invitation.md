@@ -44,26 +44,3 @@ flowchart TD
   ACCOUNT --> CHECK["Complete verification or approval as required"]
   SCOPED --> CHECK
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CLI["InviteAccount.run calls AccountKit.operator.invite"] --> ISSUE["issueOperatorInvitation validates delivery, email, role length and scope"]
-  ISSUE -->|Already registered or invalid| ERROR["Report command failure"]
-  ISSUE --> STORE["storeInvitation replaces pending row for email and scope with inviterId null"]
-  STORE -->|Print flag| FOLLOW["Print the acceptance link"]
-  STORE -->|Default delivery| NOTIFY{"Mail configured?"}
-  NOTIFY -->|Yes| MAIL["Attempt email and report any committed follow-up failure"]
-  NOTIFY -->|No| MISS["invitationProvision finds no request capture slot and logs the missed delivery"]
-  STORE -->|Recipient presents valid proof| CALLBACK["PackageCallbacksProvider records evidence without inviter approval"]
-  CALLBACK --> SCOPE{"Scoped invitation?"}
-  SCOPE -->|No| ACCOUNT["No membership inserted"]
-  SCOPE -->|Yes| MEMBER["Access Control checks canonical stored scope, readiness and non-Owner role in acceptance transaction"]
-  MEMBER -->|Refusal| ROLLBACK["Acceptance cannot commit"]
-  MEMBER -->|Valid| INSERT["Insert membership and run product membership effects"]
-  ACCOUNT --> ADMIT["Product admission gate still evaluates requirements"]
-  INSERT --> ADMIT
-```
-
-**Code references:** [InvitationLinkCapture.record](../../../apps/backend/app/services/admission/invitation_link_capture.ts) · [InviteAccount.run](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/invite.ts) · [issueOperatorInvitation](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/src/operator.ts) · [Invitation delivery](../../../apps/backend/config/account_kit.ts#L56-L68) · [Invitation lifetime](../../../apps/backend/config/account_kit.ts#L98) · [Product admission policy](../../../apps/backend/config/admission.ts#L28-L30) · [Access Control acceptance callbacks](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/src/account_kit_callbacks.ts) · [Membership acceptance](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.5/src/memberships.ts)

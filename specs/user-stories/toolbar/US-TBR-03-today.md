@@ -30,20 +30,3 @@ flowchart TD
   HOLD -->|Company date later loads| AGAIN["Choose Today again to recenter"]
   PALETTE["Choose Go to date in the palette"] --> DATE["Move to the configured week containing the typed date at the same zoom"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  TOOL["ToolbarDateNavigation invokes goToToday"] --> TODAY{"schedulerSlice has planning.today?"}
-  PAL["buildPaletteItems Today action navigates to Schedule"] --> TODAY
-  TODAY -->|No| NONE["Return unchanged without scheduling a later recenter"]
-  TODAY -->|Yes| RECENTER["recenterOn sets focus to configured start of the selected week and increments recenter token"]
-  DATE["buildPaletteItems Go to date navigates to Schedule and calls goToDate for valid ISO query"] --> RECENTER
-  RECENTER --> VIEW["useViewportAlignment scrolls to focus, including same-date re-centre"]
-  VIEW --> KEEP["SchedulerGrid uses the existing zoom"]
-```
-
-See [Command palette](../navigation/US-NAV-08-command-palette.md) for entering a date.
-
-**Code references:** [buildPaletteItems.ts:70](../../../apps/frontend/src/components/buildPaletteItems.ts#L70) · [schedulerSlice.ts:150](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L150) · [useSchedulerViewport.ts:175](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts#L175) · [CompanyDateRoute](../../../apps/frontend/src/router.tsx#L96) · [ToolbarDateNavigation.tsx](../../../apps/frontend/src/components/scheduler/ToolbarDateNavigation.tsx), [SchedulerToolbar.tsx](../../../apps/frontend/src/components/scheduler/SchedulerToolbar.tsx), [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts), [useSchedulerViewport.ts](../../../apps/frontend/src/components/scheduler/useSchedulerViewport.ts)

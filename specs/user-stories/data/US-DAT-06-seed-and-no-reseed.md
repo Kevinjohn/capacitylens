@@ -32,34 +32,3 @@ flowchart TD
   company --> refresh["Refresh retains planning changes in this launch"]
   company --> restart["Restart creates fresh planning data; browser preferences can persist"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  launch{"How is the demo started?"} -->|Installed checkout| local["dev-demo invokes runDevelopmentStack"]
-  launch -->|Published image| container["runContainerEntrypoint calls buildDemoEnvironment"]
-  container -->|Persistent database configured| early
-  container -->|Disposable path| migration["Run migrations, demo:prepare and demo:seed against disposable SQLite"]
-  migration -->|Success| startup["Print URL and sign-in; start built server"]
-  migration -->|Failure| containerCleanup["Entrypoint removes its temporary demo directory in finally"]
-  startup -->|Server exits| containerCleanup
-  startup --> data
-  local --> ports["Check API and web ports"]
-  ports -->|In use| early["Exit with a startup error"]
-  ports -->|Free| storage["Allocate a fresh temporary .demo.db path and set the demo environment with mail and backups disabled"]
-  storage --> setup["Build shared package; migrate; run demo:prepare then demo:seed with disposable-path checks"]
-  setup --> seed["Prepare admitted dev identity and seed 37-person company graph, Owner grant, revision and company.initialized audit"]
-  seed --> api["Start API and wait for /health/ready"]
-  api --> web["Start web server and wait for proxied /health/ready"]
-  web --> ready["Print demo URL and development Owner sign-in"]
-  ready --> data["Use the normal server-backed planning path for this run"]
-  setup -->|Preparation failed| stop["Shutdown attempts to terminate this invocation's process trees"]
-  api -->|Probe failed| stop
-  web -->|Probe failed| stop
-  data -->|Exit| stop
-  stop -->|Process exit verified| cleanup["Remove this invocation's disposable storage"]
-  stop -->|Exit unverified| retain["Report and retain its storage"]
-```
-
-**Code references:** [Docker demo instructions](../../docs/self-hosting/install-with-docker.md#install-with-docker) · [Container entrypoint](../../../scripts/release/docker/container-entrypoint.mjs) · [Disposable demo storage](../../../scripts/dev/disposableDemoStorage.mjs) · [37-person demo studio](../../../apps/backend/app/services/seed/demo_studio.ts) · [Display preferences](../../../apps/frontend/src/lib/displayPrefs.ts) · [dev-fullstack.mjs](../../../scripts/dev/dev-fullstack.mjs#L38) · [dev-fullstack.mjs](../../../scripts/dev/dev-fullstack.mjs#L61) · [dev-fullstack.mjs](../../../scripts/dev/dev-fullstack.mjs#L124) · [demo_prepare.ts](../../../apps/backend/commands/demo_prepare.ts#L12) · [demo_seed.ts](../../../apps/backend/commands/demo_seed.ts#L12) · [disposable_demo_service.ts](../../../apps/backend/app/services/disposable_demo_service.ts#L52) · [initial_company_access_service.ts](../../../apps/backend/app/services/initial_company_access_service.ts#L17) · [disposable_demo.spec.ts](../../../apps/backend/tests/functional/auth/disposable_demo.spec.ts#L109)

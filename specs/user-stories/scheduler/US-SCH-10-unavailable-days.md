@@ -25,30 +25,3 @@ flowchart TD
   B -->|yes| Fine["Shade unavailable days, including outside personal date bounds. Half-shade otherwise available personal half days"]
   B -->|no| Coarse["Omit daily shading and keep separate time-off blocks"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Read["buildPlanningCapacity → buildCapacitySection derives day availability"] --> State["buildDayStates combines derived capacity with the effective calendar and absence"]
-  State -->|blocked or tracked availability zero| Unavailable["Set unavailable"]
-  State -->|tracked, available and half day| Half["Set partialCapacity"]
-  State -->|ordinary available day| None["No tint"]
-  Unavailable --> Geometry{"Column geometry enables perDayColumns?"}
-  Half --> Geometry
-  Geometry -->|yes| Layers["CalendarLayers renders full or bottom-half tint"]
-  Geometry -->|no| Coarse["Skip daily tint; keep separate absence block"]
-  State --> DRAW["Lane drawing uses creationBlocked. Work submission separately checks personal date bounds"]
-```
-
-Fine-column tint starts at the 18 px base width. The local calendar and absence check supplies `creationBlocked`. External rows use the company calendar and have no personal absence or closure shading. Pointer-down draw eligibility uses `creationBlocked`, which checks the effective calendar, time off and closures. It can open a form on a grey day outside personal date bounds. Work form submission separately checks placement.
-
-**Code references:**
-
-- [planningCapacity.ts](../../../apps/frontend/src/store/planningCapacity.ts#L24)
-- [schedulerRowCapacity.ts](../../../apps/frontend/src/components/scheduler/schedulerRowCapacity.ts#L33)
-- [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L120)
-- [schedulerConfig.ts](../../../apps/frontend/src/lib/schedulerConfig.ts#L20)
-- [columnGeometry.ts](../../../apps/frontend/src/components/scheduler/columnGeometry.ts#L232)
-- [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L52)
-- [availability.ts](../../../packages/shared/src/lib/capacity/availability.ts#L113)

@@ -28,24 +28,3 @@ flowchart TD
   unpack -->|Failure| retry["Discard the incomplete copy and retry"]
   unpack -->|Success| next["Configure the new service or follow the upgrade procedure"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  build["Release tarballs builds the app and deploys production dependencies per architecture"] --> pack["buildReleaseArchive stages the runtime and templates"]
-  pack --> digest["Write the tarball and its SHA-256 file"]
-  digest --> smoke["Verify digest, extract, check files and run Ace help"]
-  smoke -->|Failure| halt["No publication from this run"]
-  smoke -->|Untagged smoke build| halt
-  smoke -->|Release tag| gate["require-release-validation checks the tag run"]
-  gate -->|Failed| halt
-  gate -->|Passed| sums["Combine and check SHA256SUMS.txt"]
-  sums -->|Failed| halt
-  sums -->|Passed| publish["Attach both archives and the checksum list to the release"]
-  publish --> verify["Operator selects the matching file and checks its digest"]
-  verify -->|Mismatch or missing| stop["Leave the service untouched"]
-  verify -->|Match| extract["Extract and hand off to installation or upgrade"]
-```
-
-**Code references:** [Build and publication](../../../.github/workflows/release-tarballs.yml) · [releaseArchiveName and buildReleaseArchive](../../../scripts/release/build-release-archive.mjs) · [Release validation](../../../scripts/release/require-release-validation.mjs) · [First start](US-INS-01-install-one-agency.md#code-flow) · [Upgrade](US-INS-04-upgrade-release.md#code-flow)

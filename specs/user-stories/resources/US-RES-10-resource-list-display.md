@@ -49,28 +49,3 @@ flowchart TD
   ROLE -->|Yes| EDIT["Eligible rows show edit and archive actions. People and externals can be favourited"]
   ROLE -->|No| READ["Read the roster and shared ordering"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  LIST["ResourceList → useResourceListModel reads useActiveScopedData and company settings"] --> GROUP["hasResourceEngagementGrouping → partitionResources → createResourceComparator orders Studio before Supplementary when grouped, then favourites and displayed name with ID tie-break"]
-  GROUP --> PEOPLE{"PeopleSections sees active Supplementary grouping?"}
-  PEOPLE -->|Yes| SPLIT["Show Studio and Supplementary sections"]
-  PEOPLE -->|No| COMBINED["Render people rows together"]
-  GROUP --> KINDS["ResourceListContent renders independent PlaceholderSection and ExternalResourceSection lists when each setting allows"]
-  ROWS --> PAGED["ResourceRows searches display name and job title or enabled discipline; ExternalResourceSection searches name and job title; each useClientPagedList resets page 1 and slices 25 rows"]
-  KINDS --> PAGED
-  PAGED -->|No search matches| NOMATCH["ClientPagedListContent shows Nothing matches and Clear search restores input focus"]
-  PAGED -->|Rows match| FOOTER["ClientPagedListContent shows page range and controls only when another page is needed"]
-  COMBINED --> EMPTY{"Any visible people?"}
-  EMPTY -->|yes| ROWS["Render available rows or section-specific empty message"]
-  EMPTY -->|no| NOPEOPLE["ResourceRows renders No resources yet"]
-  NOPEOPLE -->|all enabled kinds empty and writer| ACTION["Offer Add your first resource"]
-  SPLIT --> ROWS
-  KINDS --> ROWS
-```
-
-Viewer and view-as-member can read the same roster and ordering. Edit authority gates row mutations and empty-state create actions. `ResourceRows` passes content to `EntityRows`, which renders the resolved name, placeholder badge and available job title or discipline metadata. External rows show their company and descriptor. People and external rows rank favourites before display name within the applicable section. Placeholder sorting does not use favourites.
-
-**Code references:** [ResourceList.tsx](../../../apps/frontend/src/components/resources/ResourceList.tsx#L22) · [ResourceListContent.tsx](../../../apps/frontend/src/components/resources/ResourceListContent.tsx#L26) · [ResourceListContent.tsx](../../../apps/frontend/src/components/resources/ResourceListContent.tsx#L66) · [ResourceListContent.tsx](../../../apps/frontend/src/components/resources/ResourceListContent.tsx#L163) · [useResourceListModel.ts](../../../apps/frontend/src/components/resources/useResourceListModel.ts#L16) · [ClientPagedListContent](../../../apps/frontend/src/components/common/ClientPagedListContent.tsx) · [useClientPagedList](../../../apps/frontend/src/components/common/useClientPagedList.ts) · [selectors.ts](../../../apps/frontend/src/store/selectors.ts#L57) · [resourceGrouping.ts](../../../apps/frontend/src/lib/resourceGrouping.ts#L117) · [ExternalResourceSection.tsx](../../../apps/frontend/src/components/resources/ExternalResourceSection.tsx#L21)

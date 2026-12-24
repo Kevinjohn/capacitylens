@@ -29,33 +29,3 @@ flowchart TD
   Rows --> History["Past closures remain out of this forward list"]
   Rows -->|Later refresh fails| Stale["See the existing list with the shell error"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Route["/timeoff route"] --> DateGate{"CompanyDateRoute has company Today?"}
-  DateGate -->|no, read pending| Loading["Hold page behind ContentLoadingState"]
-  DateGate -->|no, planning read failed| Shell["Return null; shell displays planning error"]
-  DateGate -->|yes| Page["TimeOffList renders CompanyClosureSection"]
-  Page --> Data["useActiveScopedData reads the active company's role-projected closures"]
-  Data --> Week["CompanyClosureSection derives company week start from Today and company week-start setting"]
-  Week --> Project["buildClosureList keeps endDate >= weekStart; sorts by startDate, endDate and id"]
-  Project -->|empty| Empty["Render No company closures planned."]
-  Project -->|rows| PageRows["Filter closure names and page the ordered results"]
-  PageRows --> Render["Render closure name and formatted inclusive date range"]
-  Page --> Add["AddButton uses planning write access for Add closure"]
-  Render --> Actions["EntityRows exposes write actions only to planning writers"]
-```
-
-The section renders the current role-projected planning data; it does not fetch independently. Planning-read authorization and projection are covered by [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes). The list boundary uses the company Today and week-start setting, not the browser date.
-
-**Code references:**
-
-- [router.tsx](../../../apps/frontend/src/router.tsx#L185)
-- [CompanyDateRoute](../../../apps/frontend/src/router.tsx#L96)
-- [CompanyClosureSection.tsx](../../../apps/frontend/src/components/time-off/CompanyClosureSection.tsx#L57)
-- [timeOffView.ts](../../../apps/frontend/src/components/time-off/timeOffView.ts#L24)
-- [useActiveScopedData](../../../apps/frontend/src/store/useScopedData.ts)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)
-- [CompanyClosureSection.test.tsx](../../../apps/frontend/src/components/time-off/CompanyClosureSection.test.tsx#L25)

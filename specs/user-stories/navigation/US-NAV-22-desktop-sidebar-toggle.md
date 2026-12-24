@@ -23,23 +23,3 @@ flowchart TD
   trigger["Use sidebar button or Cmd/Ctrl+B"] -->|allowed context| toggle["Sidebar expands or collapses"]
   trigger -->|text entry, IME composition, or modal dialog| yielded["Shortcut stays with that context"]
 ```
-
-## Code flow
-
-The keyboard guard checks the dialog and alert-dialog roles across portals. Closed and explicitly nonmodal elements are excluded. See [US-NAV-09](US-NAV-09-mobile-affordances.md#code-flow) for the mobile sheet.
-
-```mermaid
-flowchart TD
-  pref["readRuntimeInitialState chooses stored sidebarOpen or small-viewport closed / larger-viewport open"] --> provider["GatedApp passes controlled open and setSidebarOpen to SidebarProvider"]
-  provider --> button["SidebarTrigger shows the current Expand or Collapse label"]
-  button -->|click| toggle{"toggleSidebar at a mobile width?"}
-  key["useSidebarKeyboardShortcut receives Cmd or Ctrl with lowercase b"] --> guard{"Text entry, composition or an open modal dialog?"}
-  guard -->|yes| skip["Leave the keyboard event to its context"]
-  guard -->|no| toggle
-  toggle -->|yes| mobile["Change openMobile and update the sidebar sheet in US-NAV-09"]
-  toggle -->|no| state["SidebarProvider onOpenChange invokes setSidebarOpen"]
-  state --> persist["writeStoredSidebarOpen persists best-effort and runtime publishes the new state"]
-  persist --> provider
-```
-
-**Code references:** [FormDialog](../../../apps/frontend/src/components/common/dialogs.tsx#L55) · [PersonScheduleSheet](../../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L24) · [AlertDialog content](../../../apps/frontend/src/components/ui/alert-dialog.tsx#L61) · [Sheet content](../../../apps/frontend/src/components/ui/sidebar.tsx#L248) · [Palette content](../../../apps/frontend/src/components/CommandPalette.tsx#L179) · [AppSidebar.tsx:76](../../../apps/frontend/src/components/AppSidebar.tsx#L76) · [AppShell.tsx:83](../../../apps/frontend/src/components/AppShell.tsx#L83) · [sidebar.tsx:76](../../../apps/frontend/src/components/ui/sidebar.tsx#L76) · [sidebar.tsx:123](../../../apps/frontend/src/components/ui/sidebar.tsx#L123) · [shortcutFilters.ts:18](../../../apps/frontend/src/lib/shortcutFilters.ts#L18) · [readRuntimeInitialState](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L67) · [setSidebarOpen](../../../apps/frontend/src/store/slices/runtimeSlice.ts#L122) · [Desktop sidebar defaults and storage](../../../apps/frontend/src/lib/displayPrefs.ts#L163)

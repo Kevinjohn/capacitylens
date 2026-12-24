@@ -24,18 +24,3 @@ Unavailable: the screen was removed.
 flowchart TD
 A["Dedicated selected-company planning recovery screen"] --> B["Unavailable"]
 ```
-
-## Code flow
-
-The dedicated company-load recovery screen was removed. See [US-NAV-04](US-NAV-04-persist-error-banner.md#code-flow) for the current notice paths.
-
-```mermaid
-flowchart TD
-  read["Planning cache refresh receives a read failure"] --> scope{"Authentication scope lost?"}
-  scope -->|401| clear["loseScope clears planning state"]
-  scope -->|other current failure| problem["readPlanningProblem classifies the recorded error"]
-  problem -->|403 read error| refused["GatedMain renders refusal Alert"]
-  problem -->|other failed read| unavailable["GatedMain renders unavailable Alert"]
-```
-
-**Code references:** [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [planningNotices.ts:12](../../../apps/frontend/src/data/planning/planningNotices.ts#L12) · [AppShell.tsx:161](../../../apps/frontend/src/components/AppShell.tsx#L161) · [AppEntryGate.tsx:24](../../../apps/frontend/src/components/AppEntryGate.tsx#L24)

@@ -41,34 +41,3 @@ flowchart TD
     Submit -->|Outcome unclear| Uncertain["Read the warning, wait for the directory, then revoke any unexpected new invitation before trying again"]
     Saved --> Later["Resend the invitation later"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  panel["InviteMemberPanel opens Invite someone dialog"] -->|Cancel| close["Close the dialog"]
-  panel -->|Submit| validate["useMemberInvites trims and checks email syntax and length"]
-  validate -->|Invalid| error["Show invite field error"]
-  validate -->|Valid| request["invitationCreation.mutateAsync calls InvitationsController.store"]
-  request --> auth["Validate and normalise request; requireInvitationManager checks live invitations:manage for the installation company"]
-  auth -->|Allowed| mail{"Mail configured?"}
-  auth -->|Refused| error
-  mail -->|No| capture["Run Account Kit send inside the InvitationLinkCapture slot and return one-time inviteUrl (or 202 linkUnavailable if capture missed)"]
-  mail -->|Yes| kit["Account Kit send uses the registered Access Control authorization callback, then saves before delivery"]
-  capture -->|Saved and captured| copyDialog["Open one-time copyable InviteLinkDialog and scrub mutation cache; clear email and close invite dialog"]
-  capture -->|Saved but capture missed| linkWarning["HTTP 202: show link-unavailable warning and point to Resend"]
-  kit -->|Existing account or other refusal| error
-  kit -->|Address already has a pending invitation| pending["Say it is already invited and point to Resend"]
-  pending --> reload
-  kit -->|Saved and emailed| completed["Show emailed notice; clear the email and close the dialog"]
-  kit -->|Saved but delivery failed| warning["HTTP 202: show warning; clear the email and close the dialog"]
-  copyDialog --> clipboard["InviteLinkDialog writes via navigator.clipboard or selects the read-only input for manual copy"]
-  clipboard --> done["clearIssuedInviteLink clears dialog state and scrubs the mutation cache"]
-  copyDialog --> reload
-  linkWarning --> reload
-  completed --> reload["Invalidate cached invitation pages and refresh the visible query"]
-  warning --> reload
-  request -->|Unknown outcome| reconcile["Show warning, read the invitations list again and reconcile directory before inviting again"]
-```
-
-**Code references:** [InviteMemberPanel.tsx](../../../apps/frontend/src/components/team/InviteMemberPanel.tsx#L46) · [useMemberInvites.ts](../../../apps/frontend/src/components/team/useMemberInvites.ts) · [invitations_controller.ts](../../../apps/backend/app/controllers/invitations_controller.ts#L22) · [invitation_answer_service.ts](../../../apps/backend/app/services/admission/invitation_answer_service.ts#L65) · [package_callbacks_provider.ts](../../../apps/backend/providers/package_callbacks_provider.ts#L68) · [account_kit.ts](../../../apps/backend/config/account_kit.ts#L98) · [invitation.ts](../../../apps/backend/app/validators/invitation.ts#L20) · [invitations.spec.ts](../../../apps/backend/tests/functional/auth/invitations.spec.ts)

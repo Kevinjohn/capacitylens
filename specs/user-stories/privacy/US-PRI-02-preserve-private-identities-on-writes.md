@@ -24,25 +24,3 @@ flowchart TD
   save -->|Invalid or refused| error["Read the refusal"]
   save -->|Quoted name exceeds the limit| blocked["Browser validation blocks the edit"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  form["ClientForm or ProjectForm omits protected controls and disables Name for an existing private row"] --> check{"Is the draft valid in the browser?"}
-  check -->|Invalid, including quoted Name over the limit| local["Show the field error without sending"]
-  check -->|No changed ordinary value| SAME["Close without sending an update"]
-  check -->|Valid| mutate["mutatePlanning checks live planning access"]
-  mutate -->|Allowed| write["writeEntity checks restricted field presence before preparing the row"]
-  mutate -->|Refused| denied["Refuse without persisting"]
-  write -->|Forbidden privacy field| denied
-  write -->|Allowed, including empty privacy values on create| begin["beginEntityWrite pins the stored protected values and builds the visible validation draft"]
-  begin --> validate["Validate the row and run remaining domain checks in completeEntityWrite"]
-  validate -->|Invalid| denied
-  validate -->|Valid| persist["Persist allowed changes in the planning transaction"]
-  persist --> reply["buildWrittenProjectionChanges supplies role-safe receipt changes"]
-```
-
-See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for mutation reconciliation and [Review archived records](../settings/US-SET-12-archived-deleted.md) for lifecycle actions.
-
-**Code references:** [ClientForm.tsx](../../../apps/frontend/src/components/clients/ClientForm.tsx#L43) · [ProjectForm.tsx](../../../apps/frontend/src/components/projects/ProjectForm.tsx#L155) · [entity_write_service.ts](../../../apps/backend/app/services/planning/entity_write_service.ts#L84) · [Restricted fields](../../../apps/backend/app/services/planning/entity_rules.ts#L58) · [Begin write](../../../apps/backend/app/services/planning/entity_rules.ts#L290) · [Complete write](../../../apps/backend/app/services/planning/entity_rules.ts#L336) · [Receipt projection](../../../apps/backend/app/services/planning/mutation_changes.ts) · [operations.spec.ts](../../../apps/backend/tests/functional/planning/operations.spec.ts)

@@ -35,26 +35,3 @@ flowchart TD
   human4 --> human5
   human1 -->|Allocation dialog| ALLOCATION["Start, End and load controls stay grouped and stack on narrow screens"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  FORM["Management form renders shared input controls"] --> OPT{"Field uses label-control layout?"}
-  OPT -->|Yes| WIDTH{"buildProductFieldLayoutProps adds marker and small breakpoint grid"}
-  WIDTH -->|Wide| GRID["One-to-three label/control columns"]
-  WIDTH -->|Narrow| STACK["Label stacks above control"]
-  OPT -->|Field uses its own layout| CONTROL{"Accessible association by control type"}
-  GRID --> CONTROL
-  STACK --> CONTROL
-  CONTROL -->|Text input| TEXT["TextField htmlFor points to input ID"]
-  CONTROL -->|Select| SELECT["SelectField label targets SelectTrigger ID"]
-  CONTROL -->|Segmented| SEG["SegmentedField passes visible label ID or explicit accessible name"]
-  CONTROL -->|Working days| RADIO["WorkingDayPicker legend names fieldset and native radio uses row and choice headers"]
-  ALLOCATION["AllocationDialog renders its scheduling controls"] --> SPAN["AllocationSpanRow groups Start, End and load controls into two or three columns, then stacks them"]
-  ALLOCATION --> FOOTER["FormDialog pins AllocationFooter below the scrollable body; actions stack on narrow screens"]
-```
-
-**Code references:** [SelectField.tsx:91](../../../apps/frontend/src/components/common/fields/SelectField.tsx#L91) · [SegmentedField.tsx:42](../../../apps/frontend/src/components/common/fields/SegmentedField.tsx#L42) · [WorkingDayPicker.tsx:89](../../../apps/frontend/src/components/common/fields/WorkingDayPicker.tsx#L89) · [WorkingDayPicker.tsx:148](../../../apps/frontend/src/components/common/fields/WorkingDayPicker.tsx#L148) · [buildProductFieldLayoutProps.ts:4](../../../apps/frontend/src/components/common/fields/buildProductFieldLayoutProps.ts#L4) · [textFields.tsx:95](../../../apps/frontend/src/components/common/fields/textFields.tsx#L95)
-
-Allocation span variants are rendered by [AllocationDialogFieldLayout.tsx](../../../apps/frontend/src/components/scheduler/AllocationDialogFieldLayout.tsx#L21). The pinned footer uses [FormDialog](../../../apps/frontend/src/components/common/dialogs.tsx#L195) and [AllocationFooter](../../../apps/frontend/src/components/scheduler/AllocationFooter.tsx#L40).

@@ -43,33 +43,3 @@ flowchart TD
   review -->|Eligible and confirmed| example["Add editable example data through the Settings action"]
   review --> tour["Show me around starts the role-based tour"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  shell["AppShell renders GettingStarted for an active company with planning write permission outside View as member"] --> source{"Does planning state contain a company summary?"}
-  source -->|Yes| summary["Use gettingStarted from the planning snapshot"]
-  source -->|No| missing["Hide checklist while summary is missing; shell owns planning errors"]
-  summary --> panelData{"Dismissed or first booking complete?"}
-  panelData -->|Yes| hidden["Hide the checklist"]
-  panelData -->|No| panel["Render progress; open by default on Schedule"]
-  panel -->|Show or hide| toggle["Store the one most recent path-tagged open choice"]
-  panel -->|Unfinished step link| nav["GettingStartedChecklist renders StepRow links to the relevant route"]
-  panel -->|Show me around| tour["useTourOperation starts the eligible tour"]
-  panel -->|Eligible Owner or Admin chooses Explore with example data| example["Shared Settings action checks eligibility and asks for confirmation before adding ordinary editable records"]
-  summary -->|Committed planning receipt| receipt["planningCache recomputes milestone steps from the updated planning rows"]
-  receipt --> panelData
-  receipt -->|First transition to scheduled during this visit| completion["GettingStarted effect publishes the one-time status when on Schedule, no notice is present, and example-data feedback is suppressed"]
-  completion --> notice["AppShell useNoticeBridge shows the info toast"]
-  notice -->|Close or four-second timeout| clear["Toast closes and clears the notice"]
-  summary -->|Any planning read, including an unchanged one, carries a different dismissal, such as one made in another tab| dismissal["planningCache applies gettingStartedDismissed to the summary"]
-  dismissal --> panelData
-  panel -->|Eligible Owner or Admin chooses dismissal| dialog["Open AlertDialog before saving"]
-  dialog -->|No| panel
-  dialog -->|Yes| save["dismiss calls GettingStartedController.update"]
-  save -->|Admitted company route and live Owner/Admin with planning:write| stored["GettingStartedService stores the company dismissal. Update the planning snapshot when present and hide the panel"]
-  save -->|Failed| restore["Close confirmation, show error and keep checklist"]
-```
-
-**Code references:** [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L51) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L153) · [planning_controller.ts](../../../apps/backend/app/controllers/planning_controller.ts#L9) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [Dismissal from any planning read](../../../apps/frontend/src/data/planning/planningCache.ts#L367) · [Receipt recomputes steps](../../../apps/frontend/src/data/planning/planningCache.ts#L495) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L171) · [GettingStarted.tsx](../../../apps/frontend/src/components/GettingStarted.tsx#L192) · [gettingStarted.ts](../../../packages/shared/src/domain/gettingStarted.ts#L14) · [Getting Started route](../../../apps/backend/start/routes/getting_started.ts#L12) · [getting_started_controller.ts](../../../apps/backend/app/controllers/getting_started_controller.ts#L11) · [getting_started_service.ts](../../../apps/backend/app/services/getting_started_service.ts#L32) · [GettingStarted.test.tsx](../../../apps/frontend/src/components/GettingStarted.test.tsx)

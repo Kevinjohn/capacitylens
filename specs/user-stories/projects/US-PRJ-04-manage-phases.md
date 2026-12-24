@@ -29,22 +29,3 @@ flowchart TD
   A["Projects screen"] --> B["Edit project"] --> C["Intended: add, rename or remove phase"]
   C --> D["Unavailable: no phase controls in current form"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  UI["ProjectList opens ProjectForm through Add or Edit"] --> ABSENT["ProjectForm has no phase add, rename or remove controls"]
-  CALLER["Any planning API caller. The browser has no phase action"] --> INTENT["Send catalogue.create, catalogue.update or catalogue.delete for phases"]
-  INTENT --> SERVER{"PlanningMutationsController.store → mutatePlanning checks permission and intent. Updates and deletes check the supplied row timestamp"}
-  SERVER -->|Create or update| ROW["writeEntity validates scope and project references and saves phase"]
-  SERVER -->|Delete| DELETE["deleteRows clears linked activity phaseId values (bumping their updatedAt) and hard-deletes phase"]
-  SERVER -->|Refused| ERROR["Return failure without committing phase changes"]
-  ROW --> RESULT["Commit revision and audit. Return scoped receipt"]
-  DELETE --> RESULT
-  ALLOC["Allocation activity selector reads retained activity phase metadata"] --> LABEL["activityOptions uses phase name to disambiguate duplicate activity labels"]
-```
-
-Phase management is hidden in the normal project journey. The browser has no code that creates, updates or deletes a phase. The server still accepts these operations through the same admitted, company-scoped planning endpoint and write authority as catalogue forms, and refuses an unchanged update. The allocation form offers no independent Phase selector.
-
-**Code references:** [ProjectList.tsx](../../../apps/frontend/src/components/projects/ProjectList.tsx#L84) · [ProjectForm.tsx](../../../apps/frontend/src/components/projects/ProjectForm.tsx#L151) · [domain.ts](../../../apps/backend/app/services/planning/entity_validation/domain.ts#L178) · [catalogue_intent_service.ts](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L72) · [planning_writer_service.ts](../../../apps/backend/app/services/planning/planning_writer_service.ts#L125) · [activityOptions.ts](../../../apps/frontend/src/components/scheduler/activityOptions.ts#L33) · [AllocationTargetFields.tsx](../../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx#L106) · [sendPlanningIntent](../../../apps/frontend/src/store/slices/planningSessionSlice.ts#L154) · [Planning transport](../../../apps/frontend/src/data/planning/planningTransport.ts#L40) · [Planning route](../../../apps/backend/start/routes/planning.ts#L17) · [Mutation controller](../../../apps/backend/app/controllers/planning_mutations_controller.ts#L19) · [Planning transaction](../../../apps/backend/app/services/planning_service.ts#L160) · [Company write authority](../../../apps/backend/app/services/planning/planning_access_service.ts#L34) · [Receipt and refresh](../../../apps/frontend/src/data/planning/planningCache.ts#L491)

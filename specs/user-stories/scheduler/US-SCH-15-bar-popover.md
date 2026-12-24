@@ -27,28 +27,3 @@ flowchart TD
   B -->|Editor presses pointer down| C
   B -->|eligible editor activates bar| Edit["Open edit form"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Layer["BarsLayer renders work bars for permitted Schedule readers"] --> Mode{"Work draw mode?"}
-  Mode -->|Time off| Inert["Inert bars"]
-  Mode -->|Work| Gesture{"Pointer gesture phase"}
-  Gesture -->|Armed or dragging| Close
-  Gesture -->|Idle| Open["AllocationBar hover or focus sets popoverOpen"]
-  Open --> View["AllocationBar opens TooltipRoot and BarPopover"]
-  View --> Details["Render safe projected attribution, dates and details"]
-  View -->|blur, pointer leave or Escape| Close["Clear popoverOpen"]
-  View -->|Editor pointer-down before threshold| Close
-```
-
-Projected attribution may contain both client and project or just the one available value. The spoken bar name gives note presence for writers and the note text for readers when present. See [Edit an allocation](../allocation/US-ALL-02-edit.md) for editor activation.
-
-**Code references:**
-
-- [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L34)
-- [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L113)
-- [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L227)
-- [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L447)
-- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts)

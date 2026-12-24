@@ -29,21 +29,3 @@ flowchart TD
   Read -->|Yes, active modes| Report["Review actor, target, namespace, read-only access and expiry time"]
   Report -->|Result count reaches limit| More["Choose a larger --limit if more rows may need review"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  CLI["StatusCommand.run accepts optional --limit"] --> Limit["DEFAULT_ACTIVE_MODE_LIMIT is 50, validate integer 1..1000"]
-  Limit -->|Invalid| Refuse["Ace reports invalid arguments"]
-  Limit -->|Valid| Config["resolveMasqueradeConfig and runtimeStoreOpener supply the store settings"]
-  Config --> List["listActiveModes opens the store and requests one activeBatch at current time"]
-  List -->|No eligible active rows| Empty["Print no-active-modes result"]
-  List -->|Store unavailable| Failure["completed reports store-unavailable error and safe cause"]
-  List -->|Rows| Table["Print namespace, actorId, actorIncarnation, targetId, access and expiresAt"]
-  Table -->|count equals limit| Hint["Print first-N hint; no look-ahead proves more rows exist"]
-```
-
-The command lists only; [masquerade:stop](US-INS-14-stop-view-as-modes.md) ends a mode, and [masquerade:prune](US-INS-15-prune-view-as-modes.md) expires stale modes and applies event retention. CapacityLens configures the shared Lucid store in [masquerade.ts](../../../apps/backend/config/masquerade.ts#L20) and the 15-minute limit in [masquerade.ts](../../../apps/backend/config/masquerade.ts#L36); its [native authority](../../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) sets namespace `capacitylens` and account-ID incarnation.
-
-**Code references:** [Application command registration](../../../apps/backend/adonisrc.ts#L38) · [Masquerade store](../../../apps/backend/config/masquerade.ts#L20) · [Mode duration](../../../apps/backend/config/masquerade.ts#L36) · [Masquerade authority](../../../apps/backend/app/services/auth/masquerade_authority_service.ts#L13) · [Maintenance and operator commands](../../../apps/backend/providers/maintenance_provider.ts#L37) · [Masquerade status v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/status.ts) · [Active mode reader v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/src/active_modes.ts)

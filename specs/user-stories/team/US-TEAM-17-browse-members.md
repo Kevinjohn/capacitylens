@@ -26,22 +26,3 @@ flowchart TD
   search -->|Read failed| retry["Retry the read"]
   retry --> search
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  screen["TeamAccessView makes MembersSection available with management access"] --> lists["useMemberList holds page and debounced search for each status"]
-  lists --> read["memberListQueryOptions reads a company-scoped page"]
-  read --> controller["MembersController.index validates filters and runs the actor transaction"]
-  controller --> auth["MemberDirectoryService.listManaged checks live management authority"]
-  auth -->|Refused| error["Report the member-list failure"]
-  auth -->|Allowed| page["Filter by status and name or email, paginate, clamp overflow to the last page and build row projections"]
-  page --> result["MemberTransformer returns entries with pagination metadata"]
-  result --> show["useMemberList follows the served page; MembersSection displays the rows or empty result"]
-  show -->|Search changes| lists
-  read -->|Failed| error
-  error -->|Retry| read
-```
-
-**Code references:** [TeamAccessView.tsx](../../../apps/frontend/src/components/team/TeamAccessView.tsx) · [MembersSection.tsx](../../../apps/frontend/src/components/team/MembersSection.tsx) · [useMemberList.ts](../../../apps/frontend/src/components/team/useMemberList.ts) · [useTeamDirectory.ts](../../../apps/frontend/src/components/team/useTeamDirectory.ts) · [MembersController.index](../../../apps/backend/app/controllers/members_controller.ts) · [MemberDirectoryService.listManaged](../../../apps/backend/app/services/membership/member_directory_service.ts)

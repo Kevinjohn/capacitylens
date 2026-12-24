@@ -25,26 +25,3 @@ flowchart TD
   stop -->|Accepted| owner["Existing admitted identity becomes Owner of the initial company"]
   owner --> verify["Start service, sign in and verify company access"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  command["CompanyInitialize accepts email, companyName and --confirm-server-stopped"] --> guard["OperatorDatabase checks operator confirmation, configured SQLite pool and on-disk database; normalize email and parse company name"]
-  guard -->|Invalid| refuse["Report refusal without writing"]
-  guard --> lock["OperatorDatabase.run takes SQLite exclusive lock; no process-liveness check"]
-  lock -->|Busy or refused| refuse
-  lock --> schema["SchemaIntegrityService checks migration journal"]
-  schema -->|Failure| refuse
-  schema --> tx["TransactionManager opens serialized transaction"]
-  tx --> empty["Require no company and no membership row globally"]
-  empty -->|Already has access| refuse
-  empty --> identity["Require existing local-password identity, confirmed email and admission"]
-  identity -->|Missing or ineligible| refuse
-  identity -->|Eligible| create["InitialCompanyDefaultsService creates company and Owner access in transaction"]
-  create --> committed["Commit first-company state with Monday and Etc/GMT defaults; identity and admission remain unchanged"]
-```
-
-See [ordinary first-company setup](../navigation/US-NAV-14-company-picker-setup.md) for the browser journey and [installation](US-INS-01-install-one-agency.md) for the usual first-Owner bootstrap.
-
-**Code references:** [Command](../../../apps/backend/commands/company_initialize.ts#L8) · [CompanyInitializationService](../../../apps/backend/app/services/operator/company_initialization_service.ts#L35) · [OperatorDatabase in SQLite Backup v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/src/operator.ts#L65) · [parseUserName](../../../packages/shared/src/lib/strings.ts#L82) · [InitialCompanyDefaultsService](../../../apps/backend/app/services/initial_company_defaults_service.ts#L22) · [Company initialize tests](../../../apps/backend/tests/unit/company_initialize_command.spec.ts#L11) · [FAQ](../../docs/self-hosting/faq.md#who-creates-the-first-company)

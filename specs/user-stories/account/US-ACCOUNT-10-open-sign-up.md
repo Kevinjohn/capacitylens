@@ -36,33 +36,3 @@ flowchart TD
   again -->|Approval still needed| admission["Ask for access and wait for an Owner or Admin"]
   again -->|Already approved and admitted| continue["Continue to the company or remaining setup step"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  bootstrap["AuthProvider calls fetchBootstrapAuthStatus for GET /api/v1/bootstrap"] --> signedOut["BootstrapService.read returns signed-out bootstrap options"]
-  signedOut --> options["SessionService.readSignInScreenOptions reads open-sign-up policy, mail, first-identity and company conditions"]
-  options -->|All conditions pass| flag["Bootstrap returns allowOpenSignUp: true"]
-  options -->|Any condition missing| none["No allowOpenSignUp; SignInScreen offers no sign-up"]
-  flag --> parse["fetchBootstrapAuthStatus parses allowOpenSignUp; AuthProvider passes it to SignInScreen"]
-  parse --> toggle["ModeToggle switches SignInView to SignUpForm when needsSetup is false"]
-  toggle --> check["describeSignUpError checks name and address in the browser"]
-  check -->|Invalid| inline["FieldError shows the message"]
-  check -->|Valid| api["SignUpForm sends canonical name and email through authApi.signUp to NewAccountController.store"]
-  api --> validate["signUpValidator applies accountEmail and shared displayName normalization"]
-  validate --> closed{"Open sign-up allowed, company exists and mail configured?"}
-  closed -->|No| refusal["E_SIGN_UP_CLOSED or E_MAIL_UNAVAILABLE"]
-  closed -->|Yes| checkAgain["Account Kit invokes the first-company check in the registration transaction"]
-  checkAgain -->|Company missing| refusal
-  checkAgain -->|Company exists| register["Account Kit creates the unconfirmed identity with a discarded random password and attempts confirmation email after commit"]
-  register -->|Address already registered| refusal
-  register -->|Created, HTTP 202 verificationSent true| sent["SignUpForm shows Check your email"]
-  register -->|Committed follow-up failed, HTTP 202 verificationSent false| unsent["SignUpForm shows the email-not-sent message"]
-  refusal --> inline
-  api -->|No response| inline
-```
-
-No session is created. See [Confirm my email address](US-ACCOUNT-07-confirm-email.md#code-flow) for the password the link sets, and [Account admission](../REFERENCE.md#account-admission) for what follows sign-in.
-
-**Code references:** [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L81) · [fetchBootstrapAuthStatus](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L59) · [Bootstrap route](../../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService signed-out response](../../../apps/backend/app/services/auth/bootstrap_service.ts#L60) · [SessionService.readSignInScreenOptions](../../../apps/backend/app/services/auth/session_service.ts#L104) · [authResponse.ts](../../../apps/frontend/src/auth/authResponse.ts#L47) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L215) · [SignInScreen.tsx](../../../apps/frontend/src/auth/SignInScreen.tsx#L98) · [ModeToggle](../../../apps/frontend/src/auth/SignInScreen.tsx#L134) · [SignUpForm.tsx](../../../apps/frontend/src/auth/SignUpForm.tsx#L21) · [parseUserName](../../../packages/shared/src/lib/strings.ts#L82) · [authApi.ts](../../../apps/frontend/src/auth/authApi.ts#L78) · [auth routes](../../../apps/backend/start/routes/auth.ts#L16) · [new_account_controller.ts](../../../apps/backend/app/controllers/new_account_controller.ts#L38) · [new_account.ts](../../../apps/backend/app/validators/new_account.ts#L15) · [displayName](../../../apps/backend/app/validators/request_rules.ts#L65) · [AccountRequestService.registerAccount](../../../apps/backend/app/services/account_kit/account_request_service.ts#L69) · [open_sign_up.spec.ts](../../../apps/backend/tests/functional/auth/open_sign_up.spec.ts#L119)

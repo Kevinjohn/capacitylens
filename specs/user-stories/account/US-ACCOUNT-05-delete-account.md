@@ -35,35 +35,3 @@ flowchart TD
   submit --> unknown["Outcome unclear: check whether the account still works"]
   password --> cancel["Cancel: close the dialog and clear the field"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  dialog["AccountView opens SecuritySection DeleteAccountDialog"] --> role{"Resolved Owner?"}
-  role -->|Yes| conflict["Render transfer-ownership warning with Go to Team & access and Cancel"]
-  conflict -->|Go to Team & access| team["Navigate to the team page"]
-  conflict -->|Cancel| clear
-  role -->|No, cancel| clear["Clear the draft; a dispatched request continues"]
-  role -->|No, submit| api["useAccountDeletion checks password length and calls authApi.deleteAccount"]
-  api --> guard["Auth route refuses own-account writes in View as member"]
-  guard -->|Allowed| current["AccountController.destroy validates the request and reads the current sign-in through the raw web guard"]
-  current -->|Verified| proof["Issue and spend delete-account proof scoped to this user ID before the Kit deletion transaction"]
-  current -->|Refused| field
-  proof -->|Password or throttle refusal| field["Show the current-password error"]
-  proof -->|Spent| kit["AccountController calls AccountRequestService to start Account Kit deletion and recheck the password inside its transaction"]
-  kit -->|Owner| owner["E_ACCESS_CONTROL_LAST_OWNER: show transfer-ownership requirement"]
-  kit -->|Wrong current password| field
-  kit -->|Eligible| cleanup["Delete identity, admission records, memberships and links; record revision and audit; retain planning rows and clear the invitation inviter"]
-  cleanup --> terminate["Terminate the browser session through the raw web guard"]
-  terminate -->|Success or committed 503 E_ACCOUNT_DELETION_COMMITTED| outcome{"Dialog still current?"}
-  outcome -->|Yes| completed["CompletedDialog confirms the deletion with Go to sign in"]
-  outcome -->|Dismissed while pending| reload["continueToSignIn navigates to the root"]
-  completed -->|Go to sign in or dismiss| reload
-  api -->|No response| unknown["Show outcome unknown if the dialog is still current"]
-  guard -->|Refused| field
-```
-
-See [Signed-in requests](../REFERENCE.md#signed-in-requests) for the raw guard and [the account package callbacks](../../../apps/backend/providers/package_callbacks_provider.ts#L68) for deletion effects. See [Check my signed-in identity](US-ACCOUNT-01-identity.md) for Account visibility.
-
-**Code references:** [AccountView.tsx](../../../apps/frontend/src/components/account/AccountView.tsx#L88) · [SecuritySection.tsx](../../../apps/frontend/src/components/settings/SecuritySection.tsx#L172) · [CompletedDialog](../../../apps/frontend/src/components/settings/SecuritySection.tsx#L64) · [useSecurityViewModel.ts](../../../apps/frontend/src/components/settings/useSecurityViewModel.ts#L128) · [account_controller.ts](../../../apps/backend/app/controllers/account_controller.ts#L23) · [AccountRequestService.deleteAccountData](../../../apps/backend/app/services/account_kit/account_request_service.ts#L45) · [auth.ts](../../../apps/backend/start/routes/auth.ts#L43) · [password_confirmation_service.ts](../../../apps/backend/app/services/auth/password_confirmation_service.ts#L53) · [package_callbacks_provider.ts](../../../apps/backend/providers/package_callbacks_provider.ts#L59) · [account_kit.ts](../../../apps/backend/config/account_kit.ts#L95) · [membership_effect_service.ts](../../../apps/backend/app/services/account_kit/membership_effect_service.ts#L29) · [account_deletion.spec.ts](../../../apps/backend/tests/functional/auth/account_deletion.spec.ts#L142)

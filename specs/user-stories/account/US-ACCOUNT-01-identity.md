@@ -25,25 +25,3 @@ flowchart TD
   gate -->|Company directory ambiguous| recovery["Read the installation error instead of opening Account"]
   open --> details["Review my name, email and avatar, including while viewing as someone else"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  start["AuthProvider publishes the accepted session check"] --> status{"Active View as member?"}
-  status -->|Yes| actor["fetchBootstrapAuthStatus reads the view-as status; readActiveMasqueradeAuthStatus calls parseAuthUser(masquerade.actor) for the real signed-in user and adopts the target grant"]
-  status -->|No| session["GET /api/v1/bootstrap supplies the verified session user and any access or setup gate"]
-  actor --> context["useAuthContextValue supplies the user"]
-  session --> context
-  context --> gates{"AuthProvider routing"}
-  gates -->|Email confirmation, admission or join gate| limited["AccessScreen can show the email and Sign out"]
-  gates -->|Setup required| setup["CompanySetup shows Sign out"]
-  gates -->|Router open| shell["AppShell allows Account without an active company"]
-  shell -->|Directory ambiguous| recover["AppEntryGate shows CompanyAccessRecovery"]
-  shell -->|Directory unambiguous| sidebar["AppSidebar SessionMenuItem renders Account with UserRoundIcon and a Signed in as title"]
-  sidebar --> account["AccountView renders the user's identity and actions"]
-```
-
-See [Retry session verification](US-ACCOUNT-08-session-verification.md#code-flow) for how the session result is obtained and [Wait for the requested page](../navigation/US-NAV-03-loading-gate.md#code-flow) for directory recovery.
-
-**Code references:** [readActiveMasqueradeAuthStatus and parseAuthUser](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L15) · [fetchBootstrapAuthStatus](../../../apps/frontend/src/auth/fetchAuthStatus.ts#L59) · [Bootstrap route](../../../apps/backend/start/routes/bootstrap.ts#L8) · [BootstrapService](../../../apps/backend/app/services/auth/bootstrap_service.ts) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx) · [AppShell.tsx](../../../apps/frontend/src/components/AppShell.tsx) · [AppEntryGate.tsx](../../../apps/frontend/src/components/AppEntryGate.tsx#L24) · [AppSidebar SessionMenuItem](../../../apps/frontend/src/components/AppSidebar.tsx#L210) · [ACCOUNT_LINK](../../../apps/frontend/src/lib/navLinks.ts#L72) · [AccountView.tsx](../../../apps/frontend/src/components/account/AccountView.tsx#L47) · [AccessScreens.tsx](../../../apps/frontend/src/auth/AccessScreens.tsx#L25) · [CompanySetup.tsx](../../../apps/frontend/src/auth/CompanySetup.tsx#L136)

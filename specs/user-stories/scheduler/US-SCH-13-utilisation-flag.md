@@ -28,27 +28,3 @@ flowchart TD
   A --> B
   B --> C
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Read["buildPlanningCapacity → buildCapacitySection derives over flags for tracked rows"] --> Fixed["overSoon samples company Today through Today plus 13"]
-  Read --> Window["applyVisibleUtilisation → resolveServerUtilisation reads locally derived figures for visible dates"]
-  Window --> Ratio["Sum allocated and available for positive-availability dates; zero when none"]
-  Fixed --> Render["ResourceActions gates UtilisationCell by personal preference and tracked row"]
-  Ratio --> Render
-  Render -->|hidden or external| Omit["No utilisation cell"]
-  Render -->|shown| Value["Render percent and fixed overSoon cue when true"]
-```
-
-Zoom and pan can change the visible date sample. Blocks-mode absence conflict markers use their own flag.
-
-**Code references:** [Utilisation ratio](../../../packages/shared/src/lib/capacity.ts#L138) ·
-
-- [planningCapacity.ts](../../../apps/frontend/src/store/planningCapacity.ts#L24)
-- [capacity.ts](../../../packages/shared/src/lib/capacity.ts#L182)
-- [schedulerRowCapacity.ts](../../../apps/frontend/src/components/scheduler/schedulerRowCapacity.ts#L60)
-- [schedulerModel.ts](../../../apps/frontend/src/components/scheduler/schedulerModel.ts#L98)
-- [capacity.ts](../../../packages/shared/src/lib/capacity.ts#L116)
-- [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L91)

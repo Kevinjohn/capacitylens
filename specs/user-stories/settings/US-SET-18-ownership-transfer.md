@@ -38,35 +38,3 @@ flowchart TD
   ready -->|Access recheck fails| reopen["Reopen company"]
   uncertain -->|Access recheck fails| reopen
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  card["OwnershipTransferCard reads active Admin candidates from the shared scoped member query"] -->|Read failure| retry["Show Try again"]
-  retry --> card
-  card -->|Chooses another active Admin| dialog["PasswordConfirmationDialog requests transfer-ownership proof for toUserId"]
-  dialog -->|Cancel| card
-  dialog -->|Refused| inline["Show password confirmation error"]
-  dialog -->|Confirmed| chosen["OwnershipTransferCard returns to the nominee chooser"]
-  chosen --> request["sendOwnershipTransfer sends target and proof without operation headers; the server mints both"]
-  request --> guard["OwnershipTransfersController validates and uses withActor; OwnershipTransferService.transfer requires current active company access"]
-  api["Direct API request may carry X-Account-Operation-Id and Idempotency-Key together"] --> guard
-  guard -->|Exact match for the paired operation identity| replay["Return stored receipt when actor, target and operation match"]
-  guard -->|New operation| checks["Check live Owner, eligible active admitted Admin and one-Owner rule before consuming proof"]
-  guard -->|Access or operation refused| refusal["Show transfer refusal in the chooser"]
-  checks -->|Refused| refusal
-  checks -->|Proof checked and spent| swap["Commit role swap, revision, audit and operation receipt"]
-  swap --> notify["OwnershipTransfersController attempts independent notices after commit when mail is configured"]
-  notify --> reconcile["settleTransfer clears scoped queries, refreshes auth and reprojects access"]
-  replay --> direct["Return receipt to direct API caller without notices"]
-  checks -->|Proof rejected| refusal
-  request -->|Reply unknown| uncertain["Show uncertainty and reconcile access"]
-  uncertain --> reconcile
-  reconcile -->|Confirmed transfer and reconciliation succeeds| done["Show success notice"]
-  reconcile -->|Access refresh fails| closed["Close company and show reopen notice"]
-```
-
-An exact direct API replay uses the same operation identity and requires current company access, so a former Owner now serving as Admin can receive the matching receipt without spending fresh proof. See [password proof issuance](../data/US-DAT-08-preview-exact-import.md#code-flow) for the shared confirmation boundary.
-
-**Code references:** [OwnershipTransferCard.tsx](../../../apps/frontend/src/components/team/OwnershipTransferCard.tsx#L25) · [useOwnershipTransfer.ts](../../../apps/frontend/src/components/team/useOwnershipTransfer.ts#L59) · [Transfer reconciliation](../../../apps/frontend/src/components/team/useOwnershipTransfer.ts) · [ownership_transfers_controller.ts](../../../apps/backend/app/controllers/ownership_transfers_controller.ts#L25) · [ownership_transfer_service.ts](../../../apps/backend/app/services/membership/ownership_transfer_service.ts#L61) · [account_operation_service.ts](../../../apps/backend/app/services/account_operation_service.ts#L33) · [account_operation_retries.spec.ts](../../../apps/backend/tests/functional/membership/account_operation_retries.spec.ts)

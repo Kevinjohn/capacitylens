@@ -28,35 +28,3 @@ flowchart TD
   Rows -->|Close, Escape, backdrop or loss of eligibility| Close["Drawer closes and restores focus to the avatar or view fallback"]
   Empty -->|Close, Escape, backdrop or loss of eligibility| Close
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Schedule["SchedulerGridRow visible person, enabled placeholder or enabled external avatar"] --> Open["usePersonScheduleDrawer captures company, resource and opener"]
-  Overview["CapacityOverviewTableGrid person or enabled placeholder avatar on permitted Overview page"] --> Open
-  Open --> Access["usePersonSchedule checks live permission, company and resource visibility"]
-  Access -->|available| Build["buildPersonSchedule projects overlaps by date, with work first on a full tie"]
-  Access -->|unavailable at entry| Unavailable["PersonScheduleSheet stays closed"]
-  Access -->|eligibility lost while open| Close["Close the sheet and restore focus to the connected avatar or view fallback"]
-  Build -->|none in window| Empty["PersonScheduleSheet shows empty state"]
-  Build -->|entries| Rows["Show dated work and personal time-off details with permitted fields"]
-  Rows -->|dismiss| Close
-  Empty -->|dismiss| Close
-  Rows -->|Filters remove the opener| OPEN["Keep drawer open while the active resource remains eligible"]
-  OPEN -->|Eligibility lost| Close
-  Empty -->|Filters remove the opener| OPEN
-  OPEN -->|dismiss| Close
-```
-
-The sheet uses authorized, role-projected [planning rows](../REFERENCE.md#planning-reads-and-writes) already in the current page. Its date window is independent of Schedule zoom and filters and the Overview horizon. Tracked resources can have personal time off. Personal time-off note visibility follows the effective grant checked in `usePersonSchedule`.
-
-**Code references:**
-
-- [SchedulerGridRow.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRow.tsx#L43)
-- [CapacityOverviewTableGrid.tsx](../../../apps/frontend/src/components/capacity-overview/CapacityOverviewTableGrid.tsx#L83)
-- [usePersonScheduleDrawer.ts](../../../apps/frontend/src/components/person-schedule/usePersonScheduleDrawer.ts#L14)
-- [usePersonSchedule.ts](../../../apps/frontend/src/components/person-schedule/usePersonSchedule.ts#L85)
-- [personScheduleModel.ts](../../../apps/frontend/src/components/person-schedule/personScheduleModel.ts#L193)
-- [PersonScheduleSheet.tsx](../../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.tsx#L18)
-- [PersonScheduleSheet.test.tsx](../../../apps/frontend/src/components/person-schedule/PersonScheduleSheet.test.tsx#L116)

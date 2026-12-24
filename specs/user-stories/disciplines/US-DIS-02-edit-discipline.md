@@ -32,33 +32,3 @@ flowchart TD
   Save -->|refused| Error["See the error and keep the draft"]
   Save -->|unconfirmed| Unknown["Check whether the change saved before trying again"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  Open["DisciplineList opens DisciplineForm from Edit"] --> Action{"Form action"}
-  Action -->|Footer Cancel| Close["Dismiss form; useFormLifetimeClose guards late effects"]
-  Action -->|Save| Prepare["useEditSubmit runs prepareSave and checks opening updatedAt"]
-  Prepare -->|invalid| Field["Mark field; retain draft"]
-  Prepare -->|stale| Stale["Ask member to reopen the form"]
-  Prepare -->|current| Diff["updateDiscipline → buildCatalogueUpdate"]
-  Diff -->|unchanged| Close
-  Diff -->|changes| Send["Send catalogue.update with opening updatedAt"]
-  Send --> Commit["CatalogueIntentService.save validates scoped fields and writes in planning transaction"]
-  Commit -->|accepted receipt| Done["Close and show updated discipline; preserve sortOrder"]
-  Commit -->|refused or unconfirmed| Reply["useEditSubmit keeps the draft with error"]
-```
-
-[Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) covers access, refusal, receipt reconciliation and refresh. An already dispatched write can still settle if the form unmounts.
-
-**Code references:**
-
-- [DisciplineList](../../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L73)
-- [DisciplineForm](../../../apps/frontend/src/components/disciplines/DisciplineForm.tsx#L21)
-- [useEditSubmit](../../../apps/frontend/src/hooks/useEditSubmit.ts#L44)
-- [FormButtons](../../../apps/frontend/src/components/common/FormButtons.tsx#L17)
-- [planning actions](../../../apps/frontend/src/store/planningActions.ts#L230)
-- [catalogue intent builder](../../../apps/frontend/src/data/planning/planningIntents.ts#L434)
-- [CatalogueIntentService.save](../../../apps/backend/app/services/planning/handlers/catalogue_intent_service.ts#L29)
-- [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes)

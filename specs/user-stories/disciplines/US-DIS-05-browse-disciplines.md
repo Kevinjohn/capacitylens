@@ -34,21 +34,3 @@ flowchart TD
   ENABLED -->|Yes, empty| EMPTY["See No disciplines yet."]
   EMPTY -->|Writer chooses Add your first discipline| CREATE["Open Add discipline"]
 ```
-
-## Code flow
-
-The active list uses the authorised [planning read](../REFERENCE.md#planning-reads-and-writes).
-
-```mermaid
-flowchart TD
-  ROUTE["DisciplineRoute reads hasDisciplinesEnabled"] --> CHECK{"Enabled?"}
-  CHECK -->|No| REDIRECT["Navigate to Schedule"]
-  CHECK -->|Yes| DATA["DisciplineList reads useActiveScopedData and sorts byName with stable ID tie-break"]
-  DATA -->|Rows exist| PAGE["useClientPagedList filters by name and slices 25 rows; search resets to page 1 and a shortened last page is clamped"]
-  PAGE --> ROWS["ClientPagedListContent renders search, rows and footer only when needed; EntityRows shows the colour"]
-  PAGE -->|Search has no matches| NOMATCH["Show Nothing matches and Clear search; clearing restores focus to search"]
-  DATA -->|Empty| EMPTY["EmptyState uses canEdit to gate its Add your first discipline action"]
-  EMPTY -->|Writer chooses shortcut| CREATE["useEntityListState.create opens DisciplineForm"]
-```
-
-**Code references:** [DisciplineRoute](../../../apps/frontend/src/router.tsx#L106) · [Discipline setting default](../../../apps/frontend/src/store/selectors.ts#L41) · [Menu filtering](../../../apps/frontend/src/components/useVisibleRoutes.ts) · [DisciplineList](../../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L18) · [ClientPagedListContent](../../../apps/frontend/src/components/common/ClientPagedListContent.tsx) · [useClientPagedList](../../../apps/frontend/src/components/common/useClientPagedList.ts) · [EmptyState](../../../apps/frontend/src/components/common/EmptyState.tsx#L15) · [List controls](../../../apps/frontend/src/components/common/crudButtons.tsx)

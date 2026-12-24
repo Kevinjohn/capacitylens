@@ -29,19 +29,3 @@ flowchart TD
   human3 --> human4
   human1 -->|Diagnostics| HELP["Help stays visually highlighted"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  loc["AppSidebar reads useLocation pathname"] --> menu["NavMenu calculates matchPath for each destination"]
-  menu --> root["Schedule uses exact matching for matchPath and NavLink end"]
-  menu --> other["Other listed routes use their destination match"]
-  root --> paint["SidebarMenuButton isActive sets data-active for styling"]
-  other --> paint
-  loc --> help["HelpMenuItem tests Help or Diagnostics"]
-  help --> paint
-  help --> semantics["Help NavLink targets /help, so Diagnostics has visual active state without Help aria-current"]
-```
-
-**Code references:** [AppSidebar.tsx:36](../../../apps/frontend/src/components/AppSidebar.tsx#L36) · [AppSidebar.tsx:156](../../../apps/frontend/src/components/AppSidebar.tsx#L156) · [AppSidebar.tsx:188](../../../apps/frontend/src/components/AppSidebar.tsx#L188) · [sidebar.tsx:521](../../../apps/frontend/src/components/ui/sidebar.tsx#L521)

@@ -31,23 +31,3 @@ flowchart TD
   check -->|Arrived| agree["Agree maintenance responsibilities and share support details"]
   mail -->|No| agree
 ```
-
-## Code flow
-
-The operator coordinates these checks. Each linked journey owns its transaction and recovery.
-
-```mermaid
-flowchart TD
-  probe["HealthChecksController.live and ready"] --> db["DatabaseReadinessCheck.run checks connectivity and remembered schema result"]
-  db -->|Failed| hold["Stop handover and investigate"]
-  db -->|Healthy| owner["US-INS-01 hands off to first-company setup"]
-  owner --> save["Owner saves a booking through the planning mutation route"]
-  save -->|Refused or uncertain| hold
-  save -->|Committed| read["After restart, PlanningService.readPlanning reads persisted rows"]
-  read -->|Missing or failed| hold
-  read -->|Confirmed| restore["US-INS-05 verifies a bundle and US-INS-06 stages a separate copy"]
-  restore -->|Failed| hold
-  restore -->|Verified| finish["Operator checks any required mail delivery and agrees handover"]
-```
-
-**Code references:** [HealthChecksController](../../../apps/backend/app/controllers/health_checks_controller.ts) · [DatabaseReadinessCheck](../../../apps/backend/app/services/health/database_readiness_check.ts) · [First setup](US-INS-01-install-one-agency.md#code-flow) · [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) · [Verify a bundle](US-INS-05-create-backup.md#code-flow) · [Stage recovery](US-INS-06-restore-backup.md#code-flow) · [Invite a teammate](../team/US-TEAM-02-invite-member.md#code-flow)

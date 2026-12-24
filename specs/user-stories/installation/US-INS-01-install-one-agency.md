@@ -30,30 +30,3 @@ flowchart TD
   bootstrap -->|Lost link or unwanted approval| recover["Review setup recovery and cancellation options"]
   bootstrap -->|Command failed| error["Read the operator error and resolve it"]
 ```
-
-## Code flow
-
-```mermaid
-flowchart TD
-  operator["Use the verified archive or source build with the service environment"] --> appUpgrade["Run AppUpgrade on the fresh database with service environment"]
-  appUpgrade --> delegate["AppUpgrade.run calls db:upgrade with --no-schema-generate"]
-  delegate -->|Failed| stopped["Exit with failure; operator keeps the service stopped"]
-  delegate -->|Succeeded| journal["SchemaIntegrityService.assertSchemaIntegrity checks shipped migration names against recorded names"]
-  journal -->|Failure| stopped
-  journal -->|Success| service["Start the web service"]
-  service --> ready["Hand off readiness checks to operator monitoring"]
-  ready --> bootstrap["Run registered Account Admission admission:bootstrap with first identity email and optional --role"]
-  bootstrap -->|Issue or replace| issued["Account Admission issues an unscoped invitation and saves its waiting approval atomically"]
-  bootstrap -->|Cancel| cancelled["Remove only the waiting approval and report cancelled or none"]
-  bootstrap -->|Refused| invalid["Report the operator error"]
-  issued -->|Approval changed or follow-up failed| recovery["Check the committed outcome using US-INS-24"]
-  issued -->|Printed with waiting approval| handoff["Deliver printed link privately; acceptance attaches approval to the new identity"]
-  handoff -->|Admitted| setup["First-company setup creates the company and grants Owner"]
-  handoff -->|Admission incomplete| limited["Show the applicable limited-access step"]
-```
-
-For an existing edge or a proxy on a separate host or container, see [Configure trusted proxy networking](US-INS-20-configure-trusted-proxy.md).
-
-For a managed process, follow [managed hosting](../../docs/self-hosting/managed-vps/index.md). [Install with Compose](US-INS-26-compose-installation.md) covers the container route. [Verify and hand over](US-INS-27-verify-and-hand-over.md) covers the final checks. The [beta restore story](US-INS-03-restore-beta-planning.md) covers moving planning to a fresh installation. The [disposable demo](../data/US-DAT-06-seed-and-no-reseed.md) covers evaluation on temporary storage.
-
-**Code references:** [Bootstrap recovery](US-INS-24-recover-bootstrap.md#code-flow) · [Native installation](../../docs/self-hosting/install-without-docker.md) · [Admission configuration](../../../apps/backend/config/admission.ts#L1) · [Ace registration](../../../apps/backend/adonisrc.ts#L36) · [app_upgrade.ts](../../../apps/backend/commands/app_upgrade.ts#L8) · [schema_integrity_service.ts](../../../apps/backend/app/services/schema_integrity_service.ts#L38) · [first_company_setup_controller.ts](../../../apps/backend/app/controllers/first_company_setup_controller.ts#L1)
