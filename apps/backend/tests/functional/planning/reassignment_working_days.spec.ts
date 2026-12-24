@@ -1,4 +1,3 @@
-import type { ApiRequest } from '@japa/api-client'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { readState } from '#tests/helpers/state_fixture'
@@ -11,7 +10,7 @@ import {
   loginAsMember,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutate, mutationInput, replyBody } from '#tests/helpers/planning/mutations'
+import { mutate, replyBody } from '#tests/helpers/planning/mutations'
 import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 
 test.group('reassignment working-day override', (group) => {
@@ -34,9 +33,7 @@ test.group('reassignment working-day override', (group) => {
       .update({ start_date: '2026-06-05', end_date: '2026-06-05', ignore_working_days: false })
     const { cookie } = await loginAsMember()
     const patch = (changes: Record<string, unknown>) =>
-      signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
-        .json(mutationInput({ operation: 'allocation.update', id: allocation.id, changes }))
-        .send()
+      mutate(client, cookie, { operation: 'allocation.update', id: allocation.id, changes })
     const dragTo = (resourceId: string) =>
       mutate(client, cookie, {
         operation: 'allocation.reassign',
@@ -69,12 +66,10 @@ test.group('reassignment working-day override', (group) => {
       endDate: '2026-06-05',
       ignoreWorkingDays: true,
     }
-    const newBooking = await signedInAs<ApiRequest>(
-      client.visit('api.planning_mutations.store', { companyId }),
-      cookie
-    )
-      .json(mutationInput({ operation: 'allocation.create', allocation: newRow }))
-      .send()
+    const newBooking = await mutate(client, cookie, {
+      operation: 'allocation.create',
+      allocation: newRow,
+    })
     newBooking.assertStatus(422)
     assert.isString(validationSentence(newBooking))
     await db.from('resources').where('id', 'r-pam').update({ first_available_date: '2026-06-08' })
