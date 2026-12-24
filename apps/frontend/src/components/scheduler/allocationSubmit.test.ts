@@ -358,6 +358,27 @@ describe('createAllocationIntents new placement', () => {
     expectNothingWritten(input)
   })
 
+  it('honours Ignore working days only when an edit changes the resource', async () => {
+    const saturday = {
+      startDate: '2027-01-09',
+      endDate: '2027-01-09',
+      effEndDate: '2027-01-09',
+      ignoreWorkingDays: true,
+    }
+    const moved = editInput({
+      ...saturday,
+      resourceId: 'r2',
+      selectedResource: makeResource({ id: 'r2' }),
+    })
+    await submit(moved)
+    expect(moved.context.updateAllocation).toHaveBeenCalledOnce()
+
+    const creation = validInput(saturday)
+    await submit(creation)
+    expectFailed(creation, 'startDate', m.form_allocation_err_start_non_working())
+    expectNothingWritten(creation)
+  })
+
   it('rejects a start on time off or a closure', async () => {
     const timeOff = validInput({
       data: {

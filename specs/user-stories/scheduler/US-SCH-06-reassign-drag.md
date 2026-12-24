@@ -41,11 +41,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Bar["Editable Work-mode AllocationBar starts a body move"] --> Preview["previewGesture preflights the target calendar and falls back to a source preview when blocked"]
+  Bar["Editable Work-mode AllocationBar starts a body move"] --> Preview["previewGesture calls resolveBookingLanding for the target row and falls back to a source preview when it refuses"]
   Preview -->|cancel or lost capture| None["Clear gesture without write"]
   Preview -->|click or source-row drop| Other["Click-to-edit or same-row movement"]
   Preview -->|drag release| Hit["onCommit remeasures and passes the final target to commitPointerGesture"]
-  Hit -->|Different resource| Dates["Resolve target dates and preflight the effective working day"]
+  Hit -->|Different resource| Dates["resolveBookingLanding resolves target dates and preflights the effective working day"]
   Hit -->|No different resource| Other
   Dates -->|calendar preflight fails| Notice["Show working-day drop error; no request"]
   Dates -->|accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
@@ -67,9 +67,10 @@ The client preflight checks the effective working day. The server also checks wh
 - [AllocationBar busy state](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L369)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
 - [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L126)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L189)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L167)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L199)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L238)
+- [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L93)
 - [gestureMath.ts](../../../apps/frontend/src/lib/gestureMath.ts#L110)
 - [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L408)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L117)

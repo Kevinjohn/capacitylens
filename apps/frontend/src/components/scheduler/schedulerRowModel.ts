@@ -13,7 +13,7 @@ import type {
   Resource,
   TimeOff,
 } from '@capacitylens/shared/types/entities'
-import { isCreationStartBlockedForEffectiveWeek } from './creationAvailability'
+import { resolvePlacementBlockReason } from './creationAvailability'
 import { includeRenderableDateRange } from '@/lib/renderableDateRanges'
 import type { createAllocationFilters } from './schedulerModelFilters'
 import type { createCapacitySource } from './schedulerRowCapacity'
@@ -126,13 +126,15 @@ function buildDayStates(input: {
     // A date the server's read did not cover draws no capacity cue until its read arrives.
     const dayCapacity = input.capacity.resolveCapacityOnDay(date)
     const over = dayCapacity?.over ?? false
-    const creationBlocked = isCreationStartBlockedForEffectiveWeek({
-      resource: input.resource,
-      date,
-      timeOff: input.capacity.listTimeOffOn(date),
-      effectiveWeek: input.effectiveWeek,
-      closures: input.closures,
-    })
+    const creationBlocked =
+      resolvePlacementBlockReason({
+        resource: input.resource,
+        date,
+        effectiveWeek: input.effectiveWeek,
+        ignoreWorkingDays: false,
+        timeOff: input.capacity.listTimeOffOn(date),
+        closures: input.closures,
+      }) !== null
     const unavailable = (input.capacity.tracked && dayCapacity?.available === 0) || creationBlocked
     const partialCapacity =
       input.capacity.tracked && !unavailable && isHalfDay(input.resource, getWeekday(date))

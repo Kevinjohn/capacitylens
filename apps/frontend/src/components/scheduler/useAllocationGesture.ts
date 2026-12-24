@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { m } from '@/i18n'
 import { hasRangeOverlap } from '@capacitylens/shared/lib/dateMath'
 import { MAX_HOURS_PER_DAY, hasHourlyLoad } from '@capacitylens/shared/types/entities'
-import type { Allocation, ID } from '@capacitylens/shared/types/entities'
+import type { ID } from '@capacitylens/shared/types/entities'
 import { useDragResize } from '@/hooks/useDragResize'
 import type { DragResizePreviewInput } from '@/hooks/useDragResize'
 import { isShownByPlanningState } from '@/data/planning/planningNotices'
@@ -14,17 +14,12 @@ import { formatCapacityAdvisory } from '@/lib/capacity/advisoryCopy'
 import { buildVisibleRange, listCompanyWorkingDays, resolveSchedulingMode } from '@/store/selectors'
 import { useStore } from '@/store/useStore'
 import { buildPlanningCapacity } from '@/store/planningCapacity'
-import { resolveGesture } from './allocationDrag'
+import { resolveBookingLanding } from './allocationDrag'
+import type { BookingGesture, BookingLandingResult } from './allocationDrag'
 import type { ColumnGeometry } from './columnGeometry'
 import { SchedulerGridScrollContext } from './schedulerGridActions'
 import { buildCapacityAnnouncement } from './gestureAnnouncements'
-import { buildGesturePreviewDates, buildGesturePreviewGeometry } from './gestureGeometry'
-import {
-  hasEffectiveDaysFor,
-  isDropStartBlocked,
-  resolveGestureWorkingDays,
-} from './gestureWorkingWeeks'
-import type { GestureCalendar } from './gestureWorkingWeeks'
+import { buildGesturePreviewGeometry } from './gestureGeometry'
 import type { BarLayout } from './schedulerModel'
 
 interface AllocationGestureOptions {
@@ -49,30 +44,34 @@ interface GesturePreview {
   dates: DateRange | null
 }
 
-// The gesture helpers are pure; each read below takes the live store at the moment of the call so
-// a commit or keyboard action never acts on a calendar captured earlier in the gesture.
-function readGestureCalendar(): GestureCalendar {
+// The landing rule is pure; each read takes the live store at the moment of the call, so a preview,
+// commit or keyboard action never acts on a calendar captured earlier in the gesture.
+function readLanding(
+  { bar, isDays }: GestureSubject,
+  gesture: BookingGesture,
+  targetResourceId: ID
+): BookingLandingResult {
   const state = useStore.getState()
-  return {
-    resources: state.data.resources,
-    companyWorkingDays: listCompanyWorkingDays(state.data, state.activeCompanyId),
-  }
+  return resolveBookingLanding({
+    allocation: bar.allocation,
+    gesture,
+    targetResourceId,
+    calendar: {
+      resources: state.data.resources,
+      companyWorkingDays: listCompanyWorkingDays(state.data, state.activeCompanyId),
+    },
+    isDays,
+  })
 }
 
-function refuseIneffectiveResize(bar: BarLayout, mode: DragMode, resourceId: ID) {
-  // A resize cannot preserve working-day volume when the resource has no effective days.
-  if (
-    mode === 'move' ||
-    hasEffectiveDaysFor({
-      calendar: readGestureCalendar(),
-      resourceId,
-      ignoreWorkingDays: bar.allocation.ignoreWorkingDays,
-    })
-  ) {
-    return false
-  }
-  useStore.getState().setNotice(m.scheduler_toast_no_effective_days_gesture(), 'error')
-  return true
+type RefusalReason = Extract<BookingLandingResult, { kind: 'refused' }>['reason']
+
+function showRefusal(reason: RefusalReason) {
+  const message =
+    reason === 'no-effective-days'
+      ? m.scheduler_toast_no_effective_days_gesture()
+      : m.scheduler_toast_non_working_drop()
+  useStore.getState().setNotice(message, 'error')
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -156,118 +155,56 @@ function watchLaneGeometry(
 // ---------------------------------------------------------------------------------------------
 // Preview: each pointer frame places the bar without touching the store.
 
-interface ReadPreviewDatesInput {
-  bar: {
-    allocation: Pick<Allocation, 'resourceId' | 'startDate' | 'endDate' | 'ignoreWorkingDays'>
-  }
-  calendar: GestureCalendar
-  input: Pick<DragResizePreviewInput, 'mode' | 'deltaDays'>
-  destination: Pick<LaneSnapshot, 'id'> | null
-}
-
-function readPreviewDates({ bar, calendar, input, destination }: ReadPreviewDatesInput) {
-  const resourceId = bar.allocation.resourceId
-  return buildGesturePreviewDates({
-    allocation: bar.allocation,
-    mode: input.mode,
-    deltaDays: input.deltaDays,
-    previewDays: resolveGestureWorkingDays(calendar, destination?.id ?? resourceId),
-    sourceDays: destination ? resolveGestureWorkingDays(calendar, resourceId) : undefined,
-    isReassignment: destination !== null,
-  })
-}
-
 interface PreviewGestureInput {
-  bar: BarLayout
+  subject: GestureSubject
   lanes: LaneSnapshot[]
   input: DragResizePreviewInput
 }
 
-function previewGesture({ bar, lanes, input }: PreviewGestureInput) {
-  const resourceId = bar.allocation.resourceId
+function previewGesture({ subject, lanes, input }: PreviewGestureInput) {
+  const resourceId = subject.bar.allocation.resourceId
   const target =
     input.mode === 'move'
       ? resolveLaneAt(lanes, input.pointer.clientX, input.pointer.clientY)
       : null
   const destination = target && target.id !== resourceId ? target : null
-  // Each frame reads the live calendar, so the preview and the commit judge the same data.
-  const calendar = readGestureCalendar()
-  const result = readPreviewDates({ bar, calendar, input, destination })
+  const landing = readLanding(subject, input, destination?.id ?? resourceId)
+  const isDropRefused = destination !== null && landing.kind === 'refused'
   // A refused reassignment previews the source-row range so the bar continues following horizontal movement without painting a destination placement that commit rejects.
-  const blocked =
-    input.mode === 'move' &&
-    destination !== null &&
-    (result.kind === 'blocked' ||
-      (result.kind === 'ready' &&
-        isDropStartBlocked({
-          calendar,
-          resourceId: destination.id,
-          date: result.dates.startDate,
-          ignoreWorkingDays: bar.allocation.ignoreWorkingDays,
-        })))
-  const settled = blocked ? readPreviewDates({ bar, calendar, input, destination: null }) : result
+  const shown = isDropRefused ? readLanding(subject, input, resourceId) : landing
   const preview: GesturePreview = {
     mode: input.mode,
     deltaDays: input.deltaDays,
     deltaY: input.deltaY,
     targetResourceId: target?.id ?? null,
-    dates: settled.kind === 'ready' ? settled.dates : null,
+    dates: shown.kind === 'landed' ? shown.dates : null,
   }
   if (input.mode !== 'move') return { preview, dropTarget: undefined }
-  return { preview, dropTarget: destination && !blocked ? destination.el : null }
+  return { preview, dropTarget: destination && !isDropRefused ? destination.el : null }
 }
 
 // ---------------------------------------------------------------------------------------------
 // Commit: pointer release re-reads the store and saves one transaction. Keyboard nudges resolve
 // their dates and load through the same rule.
 
-interface ResolveCommitInput {
-  subject: GestureSubject
-  mode: DragMode
-  deltaDays: number
-  resourceId: ID
-}
-
-function resolveGestureResult({ subject, mode, deltaDays, resourceId }: ResolveCommitInput) {
-  const { bar, isDays } = subject
-  const source = bar.allocation.resourceId
-  const calendar = readGestureCalendar()
-  const workingDays = resolveGestureWorkingDays(calendar, resourceId)
-  // A reassignment keeps the duration its origin measured; only the placement is the target's.
-  const sourceWorkingDays =
-    resourceId === source ? workingDays : resolveGestureWorkingDays(calendar, source)
-  return resolveGesture({
-    mode,
-    current: { startDate: bar.allocation.startDate, endDate: bar.allocation.endDate },
-    deltaDays,
-    options: {
-      ...(workingDays !== undefined ? { workingDays } : {}),
-      ...(sourceWorkingDays !== undefined ? { sourceWorkingDays } : {}),
-      ignoreWorkingDays: bar.allocation.ignoreWorkingDays,
-    },
-    hoursPerDay: bar.allocation.hoursPerDay,
-    isDays,
-  })
-}
-
 interface SavePointerCommitInput {
   bar: BarLayout
   targetResourceId: ID | null
-  result: ReturnType<typeof resolveGestureResult>
+  landing: Extract<BookingLandingResult, { kind: 'landed' }>
 }
 
-async function savePointerCommit({ bar, targetResourceId, result }: SavePointerCommitInput) {
+async function savePointerCommit({ bar, targetResourceId, landing }: SavePointerCommitInput) {
   const { setNotice, reassignAllocation, updateAllocation } = useStore.getState()
   let updated: Awaited<ReturnType<typeof updateAllocation>>
   try {
     updated = targetResourceId
       ? await reassignAllocation(bar.allocation.id, {
-          ...result.dates,
+          ...landing.dates,
           resourceId: targetResourceId,
         })
       : await updateAllocation(bar.allocation.id, {
-          ...result.dates,
-          ...(result.hours === bar.allocation.hoursPerDay ? null : { hoursPerDay: result.hours }),
+          ...landing.dates,
+          ...(landing.hours === bar.allocation.hoursPerDay ? null : { hoursPerDay: landing.hours }),
         })
     if (!updated) return
   } catch (error) {
@@ -282,41 +219,26 @@ async function savePointerCommit({ bar, targetResourceId, result }: SavePointerC
   }
   // The server measured the saved row; its advisory follows the reply.
   const advisory = updated.advisory ? formatCapacityAdvisory(updated.advisory, 'toast') : ''
-  const dayCapacity = result.clamped ? m.scheduler_cap_fragment({ max: MAX_HOURS_PER_DAY }) : ''
+  const dayCapacity = landing.clamped ? m.scheduler_cap_fragment({ max: MAX_HOURS_PER_DAY }) : ''
   setNotice(
     `${targetResourceId ? m.scheduler_toast_reassigned() : m.scheduler_toast_moved()}${advisory}.${dayCapacity}${m.scheduler_toast_undo_hint({ shortcut: buildUndoShortcut() })}`,
-    result.clamped ? 'warning' : 'info'
+    landing.clamped ? 'warning' : 'info'
   )
 }
 
 interface PointerCommitInput {
   subject: GestureSubject
-  mode: DragMode
-  deltaDays: number
+  gesture: BookingGesture
   target: LaneSnapshot | undefined | null
 }
 
-function commitPointerGesture({ subject, mode, deltaDays, target }: PointerCommitInput) {
+function commitPointerGesture({ subject, gesture, target }: PointerCommitInput) {
   const { bar } = subject
   const resourceId = bar.allocation.resourceId
   const targetResourceId = target && target.id !== resourceId ? target.id : null
-  if (deltaDays === 0 && !targetResourceId) return
-  const effectiveResourceId = targetResourceId ?? resourceId
-  if (refuseIneffectiveResize(bar, mode, effectiveResourceId)) return
-  const result = resolveGestureResult({ subject, mode, deltaDays, resourceId: effectiveResourceId })
-  if (
-    targetResourceId &&
-    isDropStartBlocked({
-      calendar: readGestureCalendar(),
-      resourceId: targetResourceId,
-      date: result.dates.startDate,
-      ignoreWorkingDays: bar.allocation.ignoreWorkingDays,
-    })
-  ) {
-    useStore.getState().setNotice(m.scheduler_toast_non_working_drop(), 'error')
-    return
-  }
-  void savePointerCommit({ bar, targetResourceId, result })
+  const landing = readLanding(subject, gesture, targetResourceId ?? resourceId)
+  if (landing.kind === 'refused') showRefusal(landing.reason)
+  if (landing.kind === 'landed') void savePointerCommit({ bar, targetResourceId, landing })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -342,7 +264,6 @@ interface KeyboardGestureCheckInput {
 }
 
 function refuseBlockedKeyboardGesture({ current, next }: KeyboardGestureCheckInput) {
-  if (next.endDate < next.startDate) return true
   const state = useStore.getState()
   const visible = buildVisibleRange(state.ui)
   const leavesTimeline =
@@ -391,20 +312,21 @@ async function saveKeyboardGesture(
 function nudgeAllocation(
   subject: GestureSubject,
   scheduleFocus: ScheduleAllocationFocus,
-  input: { mode: DragMode; deltaDays: number }
+  gesture: BookingGesture
 ) {
   const { bar } = subject
-  const { mode, deltaDays } = input
-  const resourceId = bar.allocation.resourceId
-  if (refuseIneffectiveResize(bar, mode, resourceId)) return
-  const current = { startDate: bar.allocation.startDate, endDate: bar.allocation.endDate }
   // A nudge resolves like a pointer gesture that stays on its own row.
-  const result = resolveGestureResult({ subject, mode, deltaDays, resourceId })
-  const next = result.dates
+  const landing = readLanding(subject, gesture, bar.allocation.resourceId)
+  if (landing.kind === 'refused') showRefusal(landing.reason)
+  if (landing.kind !== 'landed') return
+  const current = { startDate: bar.allocation.startDate, endDate: bar.allocation.endDate }
+  const next = landing.dates
   if (refuseBlockedKeyboardGesture({ current, next })) return
   // A days-mode resize always sends its volume-preserving load, even when it is unchanged.
   const rescale =
-    subject.isDays && mode !== 'move' ? { hours: result.hours, clamped: result.clamped } : null
+    subject.isDays && gesture.mode !== 'move'
+      ? { hours: landing.hours, clamped: landing.clamped }
+      : null
   const unchanged =
     next.startDate === current.startDate &&
     next.endDate === current.endDate &&
@@ -497,7 +419,7 @@ export function useAllocationGesture({
     indexAtClientX,
     onDragStart: () => useStore.getState().setDraggingAllocation(allocationId),
     onPreview: (input) => {
-      const result = previewGesture({ bar, lanes: lanesRef.current, input })
+      const result = previewGesture({ subject, lanes: lanesRef.current, input })
       setPreview(result.preview)
       if (result.dropTarget !== undefined) setDropTarget(result.dropTarget)
     },
@@ -522,7 +444,7 @@ export function useAllocationGesture({
       setDropTarget(null)
       // Dispatch the optimistic write before clearing preview so the dropped position renders in
       // the same React commit without a snap-back frame.
-      commitPointerGesture({ subject, mode, deltaDays, target })
+      commitPointerGesture({ subject, gesture: { mode, deltaDays }, target })
       setPreview(null)
     },
   })

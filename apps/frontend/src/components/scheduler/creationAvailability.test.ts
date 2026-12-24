@@ -1,260 +1,109 @@
 import { describe, expect, it } from 'vitest'
-import {
-  resolveCreationBlockReason,
-  resolveEffectiveWorkingDays,
-  isAllocationMoveStartBlocked,
-  isCreationStartBlocked,
-} from './creationAvailability'
-import type { Closure, Resource } from '@capacitylens/shared/types/entities'
-import { makeResource, makeTimeOff } from '@/test/fixtures'
+import { resolveEffectiveWorkingWeek } from '@capacitylens/shared/lib/workingWeek'
+import type { Resource, Weekday } from '@capacitylens/shared/types/entities'
+import { makeClosure, makeResource, makeTimeOff, WORKDAYS } from '@/test/fixtures'
+import { resolvePlacementBlockReason } from './creationAvailability'
 
+// 1 June 2026 is a Monday. Each case changes only the options it is about.
 const person = makeResource({ name: 'Bruce Wayne' })
-
+const external = makeResource({ kind: 'external', workingDays: [] })
 const holiday = makeTimeOff({ startDate: '2026-06-03', endDate: '2026-06-04' })
-const companyClosure: Closure = {
-  id: 'closure',
-  companyId: 'a1',
-  createdAt: 't',
-  updatedAt: 't',
-  name: 'Company shutdown',
-  startDate: '2026-06-03',
-  endDate: '2026-06-04',
+const closure = makeClosure({ startDate: '2026-06-03', endDate: '2026-06-04' })
+
+type Input = Parameters<typeof resolvePlacementBlockReason>[0]
+
+function resolveReason({
+  companyWorkingDays = WORKDAYS,
+  resource = person,
+  ...options
+}: Partial<Omit<Input, 'effectiveWeek'>> & { companyWorkingDays?: Weekday[] }) {
+  return resolvePlacementBlockReason({
+    resource,
+    date: '2026-06-03',
+    effectiveWeek: resolveEffectiveWorkingWeek(resource, companyWorkingDays),
+    ignoreWorkingDays: false,
+    timeOff: [],
+    closures: [],
+    ...options,
+  })
 }
 
-describe('creation start availability', () => {
-  it('intersects the company and personal calendars for allocation gestures', () => {
-    expect(
-      resolveEffectiveWorkingDays({ ...person, workingDays: [1, 2, 4, 5] }, [1, 2, 3, 4])
-    ).toEqual([1, 2, 4])
-  })
+describe('working days', () => {
+  const tuesdayThursday: Resource = { ...person, workingDays: [2, 4] }
 
-  it('rejects either working-day closure on move unless the allocation ignores working days', () => {
-    const personalTuesdayThursday = { ...person, workingDays: [2, 4] as Resource['workingDays'] }
-
+  it('blocks a day off in either the company or the personal week', () => {
+    expect(resolveReason({ date: '2026-06-01', companyWorkingDays: [2, 3, 4, 5] })).toBe(
+      'non-working'
+    )
+    expect(resolveReason({ date: '2026-06-06', companyWorkingDays: [0, 1, 2, 3, 4, 5, 6] })).toBe(
+      'non-working'
+    )
+    expect(resolveReason({ resource: tuesdayThursday, date: '2026-06-01' })).toBe('non-working')
     expect(
-      isAllocationMoveStartBlocked({
-        resource: personalTuesdayThursday,
-        date: '2026-06-01',
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        ignoreWorkingDays: false,
-      })
-    ).toBe(true)
-    expect(
-      isAllocationMoveStartBlocked({
-        resource: personalTuesdayThursday,
+      resolveReason({
+        resource: tuesdayThursday,
         date: '2026-06-04',
         companyWorkingDays: [1, 2, 3],
-        ignoreWorkingDays: false,
-      })
-    ).toBe(true)
-    expect(
-      isAllocationMoveStartBlocked({
-        resource: personalTuesdayThursday,
-        date: '2026-06-04',
-        companyWorkingDays: [1, 2, 3],
-        ignoreWorkingDays: true,
-      })
-    ).toBe(false)
-  })
-  it('blocks global non-working, personal non-working and time-off dates', () => {
-    expect(
-      isCreationStartBlocked({
-        resource: person,
-        date: '2026-06-01',
-        timeOff: [],
-        companyWorkingDays: [2, 3, 4, 5],
-        closures: [],
-      })
-    ).toBe(true)
-    expect(
-      isCreationStartBlocked({
-        resource: person,
-        date: '2026-06-06',
-        timeOff: [],
-        companyWorkingDays: [0, 1, 2, 3, 4, 5, 6],
-        closures: [],
-      })
-    ).toBe(true)
-    expect(
-      isCreationStartBlocked({
-        resource: person,
-        date: '2026-06-03',
-        timeOff: [holiday],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        closures: [],
-      })
-    ).toBe(true)
-    expect(
-      isCreationStartBlocked({
-        resource: person,
-        date: '2026-06-02',
-        timeOff: [holiday],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        closures: [],
-      })
-    ).toBe(false)
-  })
-  it('applies the company boundary to externals without inventing personal capacity', () => {
-    const external: Resource = { ...person, kind: 'external', workingDays: [] }
-    expect(resolveEffectiveWorkingDays(external, [2, 3, 4, 5])).toEqual([2, 3, 4, 5])
-    expect(
-      isCreationStartBlocked({
-        resource: external,
-        date: '2026-06-01',
-        timeOff: [],
-        companyWorkingDays: [2, 3, 4, 5],
-        closures: [],
-      })
-    ).toBe(true)
-    expect(
-      isCreationStartBlocked({
-        resource: external,
-        date: '2026-06-01',
-        timeOff: [],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        closures: [],
-      })
-    ).toBe(false)
-
-    expect(
-      isCreationStartBlocked({
-        resource: { ...external, id: 'r1' },
-        date: '2026-06-03',
-        timeOff: [holiday],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        closures: [],
-      })
-    ).toBe(false)
-  })
-  it('does not apply company closures to external resources', () => {
-    const external: Resource = { ...person, kind: 'external', workingDays: [] }
-
-    expect(
-      isCreationStartBlocked({
-        resource: external,
-        date: '2026-06-03',
-        timeOff: [],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        closures: [companyClosure],
-      })
-    ).toBe(false)
-    expect(
-      resolveCreationBlockReason({
-        resource: external,
-        date: '2026-06-03',
-        timeOff: [],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        ignoreWorkingDays: true,
-        closures: [companyClosure],
-      })
-    ).toBe(null)
-  })
-  it('names which rule blocked the start, and scopes time off to the resource asked about', () => {
-    expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-01',
-        timeOff: [],
-        companyWorkingDays: [2, 3, 4, 5],
-        ignoreWorkingDays: undefined,
-        closures: [],
       })
     ).toBe('non-working')
-    expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-03',
-        timeOff: [holiday],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        ignoreWorkingDays: undefined,
-        closures: [],
-      })
-    ).toBe('time-off')
-    expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-02',
-        timeOff: [holiday],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        ignoreWorkingDays: undefined,
-        closures: [],
-      })
-    ).toBe(null)
+    expect(resolveReason({ resource: tuesdayThursday, date: '2026-06-02' })).toBeNull()
+  })
 
-    expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-03',
-        timeOff: [{ ...holiday, resourceId: 'r2' }],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        ignoreWorkingDays: undefined,
-        closures: [],
-      })
-    ).toBe(null)
+  it('blocks every day when the company and personal weeks share none', () => {
+    const reasons = ['2026-06-01', '2026-06-02', '2026-06-06'].map((date) =>
+      resolveReason({ resource: { ...person, workingDays: [] }, date })
+    )
+    expect(reasons).toEqual(['non-working', 'non-working', 'non-working'])
+  })
 
+  it('allows a non-working day only when the booking ignores working days', () => {
+    const friday = { date: '2026-06-05', companyWorkingDays: [1, 2, 3, 4] as Weekday[] }
+    expect(resolveReason(friday)).toBe('non-working')
+    expect(resolveReason({ ...friday, ignoreWorkingDays: true })).toBeNull()
+  })
+
+  it('holds an external to the company week without a personal one', () => {
     expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-03',
-        timeOff: [holiday],
-        companyWorkingDays: [1, 2, 3, 4, 5],
-        ignoreWorkingDays: true,
-        closures: [],
+      resolveReason({
+        resource: external,
+        date: '2026-06-01',
+        companyWorkingDays: [2, 3, 4, 5],
       })
-    ).toBe('time-off')
+    ).toBe('non-working')
+    expect(resolveReason({ resource: external, date: '2026-06-01' })).toBeNull()
   })
 })
 
-describe('creation and move check boundaries', () => {
-  it('keeps a creation start blocked where the existing-allocation move override is allowed', () => {
-    const companyMondayToThursday = [1, 2, 3, 4] as Resource['workingDays']
-
-    expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-05',
-        timeOff: [],
-        companyWorkingDays: companyMondayToThursday,
-        ignoreWorkingDays: true,
-        closures: [],
-      })
-    ).toBe(null)
-    expect(
-      isCreationStartBlocked({
-        resource: person,
-        date: '2026-06-05',
-        timeOff: [],
-        companyWorkingDays: companyMondayToThursday,
-        closures: [],
-      })
-    ).toBe(true)
+describe('time off and closures', () => {
+  it("blocks the resource's own time off and no one else's", () => {
+    expect(resolveReason({ timeOff: [holiday] })).toBe('time-off')
+    expect(resolveReason({ date: '2026-06-02', timeOff: [holiday] })).toBeNull()
+    expect(resolveReason({ timeOff: [{ ...holiday, resourceId: 'r2' }] })).toBeNull()
   })
 
-  it('returns time-off when the override bypasses both working-day calendars', () => {
-    const fridayHoliday = makeTimeOff({ startDate: '2026-06-05', endDate: '2026-06-05' })
-
-    expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-05',
-        timeOff: [fridayHoliday],
-        companyWorkingDays: [1, 2, 3, 4],
-        ignoreWorkingDays: true,
-        closures: [],
-      })
-    ).toBe('time-off')
+  it('blocks a company closure', () => {
+    expect(resolveReason({ closures: [closure] })).toBe('time-off')
+    expect(resolveReason({ date: '2026-06-02', closures: [closure] })).toBeNull()
   })
 
-  it('never lets the override bypass a company closure', () => {
-    expect(
-      resolveCreationBlockReason({
-        resource: person,
-        date: '2026-06-03',
-        timeOff: [],
-        companyWorkingDays: [1, 2],
-        ignoreWorkingDays: true,
-        closures: [companyClosure],
-      })
-    ).toBe('time-off')
+  it('never lets ignoring working days bypass time off or a closure', () => {
+    const wednesdayOff = { companyWorkingDays: [1, 2] as Weekday[], ignoreWorkingDays: true }
+    expect(resolveReason({ ...wednesdayOff, timeOff: [holiday] })).toBe('time-off')
+    expect(resolveReason({ ...wednesdayOff, closures: [closure] })).toBe('time-off')
+  })
+
+  it('leaves externals open during time off and closures', () => {
+    const absences = { resource: external, timeOff: [holiday], closures: [closure] }
+    expect(resolveReason(absences)).toBeNull()
+    expect(resolveReason({ ...absences, ignoreWorkingDays: true })).toBeNull()
+  })
+
+  it('checks each kind of absence only when the surface supplies it', () => {
+    expect(resolveReason({ timeOff: 'ignored', closures: 'ignored' })).toBeNull()
+    expect(resolveReason({ timeOff: [holiday], closures: 'ignored' })).toBe('time-off')
+    expect(resolveReason({ timeOff: 'ignored', closures: [closure] })).toBe('time-off')
+    expect(resolveReason({ date: '2026-06-06', timeOff: 'ignored', closures: 'ignored' })).toBe(
+      'non-working'
+    )
   })
 })

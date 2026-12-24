@@ -34,9 +34,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  Bar["Editable Work-mode allocation moves toward a placeholder row"] --> Preview["previewGesture checks target calendar for placement preview"]
+  Bar["Editable Work-mode allocation moves toward a placeholder row"] --> Preview["previewGesture calls resolveBookingLanding for the target row"]
   Preview -->|cancel| None["Clear gesture"]
-  Preview --> Release["onCommit refreshes lane hit and calls commitPointerGesture for calendar preflight"]
+  Preview --> Release["onCommit refreshes lane hit and calls commitPointerGesture, which uses the same resolveBookingLanding check"]
   Release -->|different row, calendar rejected| Notice["Show drop error; no request"]
   Release -->|different row, calendar accepted| Send["savePointerCommit → reassignAllocation sends allocation.reassign"]
   Release -->|no different target| Other["Same-row branch"]
@@ -53,9 +53,10 @@ The effective project can come from a Project-specific activity or the allocatio
 
 **Code references:**
 
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L189)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L167)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L199)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L238)
+- [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L93)
 - [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L408)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L117)
 - [refs.ts](../../../apps/backend/app/services/planning/assertions/refs.ts#L374)

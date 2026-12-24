@@ -45,9 +45,9 @@ Allocation bars remain a distinct layer. The separate closure band covers tracke
 **Code references:**
 
 - [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L44)
-- [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L193)
+- [schedulerRowModel.ts](../../../apps/frontend/src/components/scheduler/schedulerRowModel.ts#L195)
 - [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L103)
 - [ResourceLane.tsx](../../../apps/frontend/src/components/scheduler/ResourceLane.tsx#L167)
 - [SchedulerGridRows.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L49)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L193)
+- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L197)
 - [time-off.db.spec.ts](../../../e2e/time-off.db.spec.ts#L23)

@@ -1,13 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { listDaysISO } from '@capacitylens/shared/lib/dateMath'
-import type { Weekday } from '@capacitylens/shared/types/entities'
 import type { DragMode } from '@/lib/gestureMath'
-import { makeAllocation, makeBar } from '@/test/fixtures'
+import { makeAllocation, makeBar, makeResource, WORKDAYS } from '@/test/fixtures'
+import { resolveBookingLanding } from './allocationDrag'
 import { buildColumnGeometry } from './columnGeometry'
 import type { ColumnGeometry } from './columnGeometry'
-import { buildGesturePreviewDates, buildGesturePreviewGeometry } from './gestureGeometry'
-
-const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5]
+import { buildGesturePreviewGeometry } from './gestureGeometry'
 
 interface PreviewInput {
   startDate: string
@@ -15,7 +13,6 @@ interface PreviewInput {
   ignoreWorkingDays: boolean
   mode: DragMode
   deltaDays: number
-  previewDays: Weekday[] | undefined
   geometry: ColumnGeometry
 }
 
@@ -26,19 +23,19 @@ function previewPixels(input: PreviewInput): { left: number; width: number } {
     endDate: input.endDate,
     ignoreWorkingDays: input.ignoreWorkingDays,
   })
-  const result = buildGesturePreviewDates({
+  const landing = resolveBookingLanding({
     allocation,
-    mode: input.mode,
-    deltaDays: input.deltaDays,
-    previewDays: input.previewDays,
-    isReassignment: false,
+    gesture: { mode: input.mode, deltaDays: input.deltaDays },
+    targetResourceId: allocation.resourceId,
+    calendar: { resources: [makeResource()], companyWorkingDays: WORKDAYS },
+    isDays: false,
   })
-  if (result.kind !== 'ready') throw new Error(`Expected a ready preview, got ${result.kind}`)
+  if (landing.kind !== 'landed') throw new Error(`Expected a landing, got ${landing.kind}`)
   const { left, width } = buildGesturePreviewGeometry(makeBar({ allocation }), input.geometry, {
     mode: input.mode,
     deltaDays: input.deltaDays,
     deltaY: 0,
-    dates: result.dates,
+    dates: landing.dates,
   })
   return { left, width }
 }
@@ -57,7 +54,6 @@ describe('gesture preview geometry', () => {
         ignoreWorkingDays: true,
         mode: 'move',
         deltaDays: 2,
-        previewDays: undefined,
         geometry: geom,
       })
     ).toEqual({ left: 2 * 20, width: 4 * 20 })
@@ -70,7 +66,6 @@ describe('gesture preview geometry', () => {
       endDate: '2026-06-05',
       mode: 'move' as const,
       deltaDays: 1,
-      previewDays: WEEKDAYS,
       geometry: geom,
     }
     const naive = previewPixels({ ...move, ignoreWorkingDays: true })
@@ -97,7 +92,6 @@ describe('gesture preview geometry', () => {
       ignoreWorkingDays: false,
       mode: 'resize-end',
       deltaDays: 1,
-      previewDays: WEEKDAYS,
       geometry: narrow,
     })
 

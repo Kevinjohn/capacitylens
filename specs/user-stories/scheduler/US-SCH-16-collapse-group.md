@@ -47,4 +47,4 @@ The authorized [planning read](../REFERENCE.md#planning-reads-and-writes) suppli
 
 - [SchedulerGridGroupHeader.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridGroupHeader.tsx#L47)
 - [schedulerSlice.ts](../../../apps/frontend/src/store/slices/schedulerSlice.ts#L170)
-- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L299) · [SchedulerGridRows.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L24)
+- [SchedulerGrid.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L303) · [SchedulerGridRows.tsx](../../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx#L24)
