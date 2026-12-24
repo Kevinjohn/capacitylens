@@ -7,17 +7,16 @@ import type User from '#models/user'
 /** The company a planning test writes to when it means some company other than its own. */
 export const otherCompanyId = 'a-loft'
 
-/** One planning mutation request body: a fresh mutation id, the revision it builds on and its intent. */
-export const mutationInput = (baseRevision: number, intent: Record<string, unknown>) => ({
+/** One planning mutation request body: a fresh mutation id and its intent. */
+export const mutationInput = (intent: Record<string, unknown>) => ({
   mutationId: randomUUID(),
-  baseRevision,
   intent,
 })
 
 /** Sends one planning mutation to the test company as `cookie`. */
-export function mutate(client: ApiClient, cookie: User, revision: number, intent: object) {
+export function mutate(client: ApiClient, cookie: User, intent: object) {
   return signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
-    .json(mutationInput(revision, intent as Record<string, unknown>))
+    .json(mutationInput(intent as Record<string, unknown>))
     .send()
 }
 

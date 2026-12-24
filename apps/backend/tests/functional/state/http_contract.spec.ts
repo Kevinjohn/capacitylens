@@ -108,7 +108,6 @@ test.group('HTTP contract', (group) => {
     assert.equal(planning.status(), 200)
     const write = {
       mutationId: randomUUID(),
-      baseRevision: (planning.body().data as { revision: number }).revision,
       intent: {
         operation: 'catalogue.create' as const,
         entity: {

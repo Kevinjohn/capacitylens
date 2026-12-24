@@ -209,7 +209,6 @@ test.group('general HTTP logging privacy', (group) => {
       signedInAs(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({
           mutationId: randomUUID(),
-          baseRevision: 0,
           intent: { operation: 'allocation.create', allocation: newAllocation(data) },
         })
         .send()

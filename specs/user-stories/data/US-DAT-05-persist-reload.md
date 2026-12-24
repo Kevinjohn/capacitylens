@@ -35,8 +35,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   action["Typed action calls planningSessionSlice.sendPlanningIntent"] --> availability["Check planning context, suspension and View as member state"]
-  availability --> queued["Queue while a write is in flight; take current base revision at dispatch"]
-  queued --> send["planningTransport sends intent, company, base revision mutation ID and row verifier where applicable"]
+  availability --> queued["Queue while a write is in flight; record the current revision at dispatch"]
+  queued --> send["planningTransport sends intent, company, mutation ID and row verifier where applicable"]
   send --> server["PlanningMutationsController invokes authorized mutatePlanning"]
   server -->|Valid commit| receipt["acceptReceipt validates response and applies rows when its base matches the cache"]
   receipt -->|Current contiguous receipt with no company upsert and current company date| fast["Apply rows; abort older read; ready without rereading"]
@@ -58,6 +58,6 @@ flowchart TD
   snapshot --> settled
 ```
 
-See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for the shared sender and response boundaries. A row verifier such as `expectedUpdatedAt`, when sent by the edit, is distinct from the base company revision. Schedule Undo and Redo are recorded from supported receipts in this page.
+See [Planning reads and writes](../REFERENCE.md#planning-reads-and-writes) for the shared sender and response boundaries. A row verifier such as `expectedUpdatedAt`, when sent by the edit, is distinct from the company revision, which the browser keeps to check the reply and does not send. Schedule Undo and Redo are recorded from supported receipts in this page.
 
 **Code references:** [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L166) · [planningSessionSlice.ts](../../../apps/frontend/src/store/slices/planningSessionSlice.ts) · [planningCache.ts](../../../apps/frontend/src/data/planning/planningCache.ts) · [Receipt and write failures](../../../apps/frontend/src/data/planning/planningCache.ts#L495) · [planningTransport.ts](../../../apps/frontend/src/data/planning/planningTransport.ts) · [AuthProvider.tsx](../../../apps/frontend/src/auth/AuthProvider.tsx#L196) · [planning_service.ts](../../../apps/backend/app/services/planning_service.ts#L190) · [planning_controller.ts](../../../apps/backend/app/controllers/planning_controller.ts#L9)

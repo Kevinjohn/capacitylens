@@ -129,7 +129,6 @@ db.exec('COMMIT')`,
       )
         .json({
           mutationId: randomUUID(),
-          baseRevision: 0,
           intent: {
             operation: 'allocation.update',
             id: stored.id,
@@ -226,7 +225,6 @@ db.exec('COMMIT')`,
       )
         .json({
           mutationId,
-          baseRevision: 0,
           intent: { operation: 'allocation.create', allocation },
         })
         .send()
@@ -254,7 +252,6 @@ db.exec('COMMIT')`,
         signedInAs(client.visit('api.planning_mutations.store', { companyId }), cookie)
           .json({
             mutationId: randomUUID(),
-            baseRevision: 0,
             intent: { operation: 'allocation.create', allocation },
           })
           .send()
@@ -315,7 +312,6 @@ db.exec('COMMIT')`,
     const allocation = newAllocation(await readState(companyId, true))
     const input = {
       mutationId,
-      baseRevision: 0,
       intent: { operation: 'allocation.create', allocation },
     }
     const replies = await Promise.all(
@@ -368,7 +364,6 @@ db.exec('COMMIT')`,
     )
       .json({
         mutationId: randomUUID(),
-        baseRevision: 0,
         intent: { operation: 'allocation.create', allocation },
       })
       .send()

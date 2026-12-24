@@ -28,7 +28,7 @@ test.group('schedule restore and group deletes', (group) => {
       startDate: '2026-11-05',
       endDate: '2026-11-05',
     }
-    const created = await mutate(client, cookie, 0, {
+    const created = await mutate(client, cookie, {
       operation: 'allocation.createGroup',
       allocation,
       repeat: { pattern: { kind: 'monthly-date' }, until: '2027-02-05' },
@@ -55,7 +55,7 @@ test.group('schedule restore and group deletes', (group) => {
       series.map((row) => row.startDate),
       ['2026-11-05', '2026-12-05', '2027-01-05', '2027-02-05']
     )
-    const deleted = await mutate(client, cookie, 1, {
+    const deleted = await mutate(client, cookie, {
       operation: 'allocation.deleteGroup',
       ids: series.map((row) => row.id),
       expectedUpdatedAts: updatedAts(series),
@@ -64,13 +64,13 @@ test.group('schedule restore and group deletes', (group) => {
 
     // The same row as a new booking is still refused: its start is a Saturday.
     const saturday = restorable(series[1]!)
-    const placed = await mutate(client, cookie, 2, {
+    const placed = await mutate(client, cookie, {
       operation: 'allocation.create',
       allocation: saturday,
     })
     placed.assertStatus(422)
 
-    const restored = await mutate(client, cookie, 2, {
+    const restored = await mutate(client, cookie, {
       operation: 'allocation.restoreGroup',
       allocations: series.map(restorable),
     })
@@ -84,7 +84,7 @@ test.group('schedule restore and group deletes', (group) => {
     const { cookie } = await loginAsMember('editor')
     const series = await createSeries(client, cookie)
     const [kept, ...rest] = series
-    const deleted = await mutate(client, cookie, 1, {
+    const deleted = await mutate(client, cookie, {
       operation: 'allocation.deleteGroup',
       ids: rest.map((row) => row.id),
     })
@@ -92,7 +92,7 @@ test.group('schedule restore and group deletes', (group) => {
     const before = await readState(companyId, true)
 
     // The last row still exists, so the rows before it must not stay either.
-    const refused = await mutate(client, cookie, 2, {
+    const refused = await mutate(client, cookie, {
       operation: 'allocation.restoreGroup',
       allocations: [...rest, kept!].map(restorable),
     })
@@ -110,7 +110,7 @@ test.group('schedule restore and group deletes', (group) => {
     const { cookie } = await loginAsMember('editor')
     const { resourceId } = newAllocation(await readState(companyId, true))
     const id = randomUUID()
-    const created = await mutate(client, cookie, 0, {
+    const created = await mutate(client, cookie, {
       operation: 'timeOff.repeat',
       timeOff: {
         id,
@@ -130,7 +130,7 @@ test.group('schedule restore and group deletes', (group) => {
     }
     const entries = await read()
     assert.lengthOf(entries, 3)
-    const deleted = await mutate(client, cookie, 1, {
+    const deleted = await mutate(client, cookie, {
       operation: 'timeOff.deleteGroup',
       ids: entries.map((row) => row.id),
       expectedUpdatedAts: updatedAts(entries),
@@ -138,7 +138,7 @@ test.group('schedule restore and group deletes', (group) => {
     deleted.assertStatus(200)
     assert.lengthOf(await read(), 0)
 
-    const restored = await mutate(client, cookie, 2, {
+    const restored = await mutate(client, cookie, {
       operation: 'timeOff.restoreGroup',
       // An Editor may not name the note, even empty.
       timeOff: entries.map((row) => omit(restorable(row), ['note'])),
@@ -157,7 +157,7 @@ test.group('schedule restore and group deletes', (group) => {
     const { cookie } = await loginAsMember()
     const { cookie: colleague } = await loginAsMember('editor')
     const series = await createSeries(client, cookie)
-    const edited = await mutate(client, colleague, 1, {
+    const edited = await mutate(client, colleague, {
       operation: 'allocation.update',
       id: series[2]!.id,
       changes: { note: 'Moved the kick-off' },
@@ -193,13 +193,13 @@ test.group('schedule restore and group deletes', (group) => {
         },
       ],
     ] as const) {
-      const refused = await mutate(client, cookie, 2, intent)
+      const refused = await mutate(client, cookie, intent)
       assert.equal(refused.status(), 409, label)
       assert.equal(replyBody(refused).code, 'E_STALE_REVISION', label)
       assert.deepEqual(await readState(companyId, true), before, label)
     }
 
-    const current = await mutate(client, cookie, 2, {
+    const current = await mutate(client, cookie, {
       operation: 'allocation.delete',
       id: first!.id,
       scope: 'future',
@@ -225,19 +225,19 @@ test.group('schedule restore and group deletes', (group) => {
         row.id !== allocation.resourceId &&
         !row.archivedAt
     )!
-    const created = await mutate(client, cookie, 0, { operation: 'allocation.create', allocation })
+    const created = await mutate(client, cookie, { operation: 'allocation.create', allocation })
     created.assertStatus(200)
-    const drag = (revision: number, resourceId: string) =>
-      mutate(client, cookie, revision, {
+    const drag = (resourceId: string) =>
+      mutate(client, cookie, {
         operation: 'allocation.reassign',
         id: allocation.id,
         resourceId,
         startDate: allocation.startDate,
         endDate: allocation.endDate,
       })
-    const moved = await drag(1, other.id)
+    const moved = await drag(other.id)
     moved.assertStatus(200)
-    const closed = await mutate(client, cookie, 2, {
+    const closed = await mutate(client, cookie, {
       operation: 'closure.create',
       id: randomUUID(),
       fields: {
@@ -249,9 +249,9 @@ test.group('schedule restore and group deletes', (group) => {
     closed.assertStatus(200)
 
     // Dropping it there anew is refused; taking the move back is not.
-    const dropped = await drag(3, allocation.resourceId)
+    const dropped = await drag(allocation.resourceId)
     dropped.assertStatus(422)
-    const undone = await mutate(client, cookie, 3, {
+    const undone = await mutate(client, cookie, {
       operation: 'allocation.update',
       id: allocation.id,
       changes: {

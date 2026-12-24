@@ -78,7 +78,7 @@ test.group('typed bulk writer company isolation', (group) => {
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
-        .json(mutationInput(0, intent) as never)
+        .json(mutationInput(intent) as never)
         .send()
       own.assertStatus(200)
       assert.notDeepEqual(await readState(companyId, true), beforeOwn)
@@ -88,7 +88,7 @@ test.group('typed bulk writer company isolation', (group) => {
         client.visit('api.planning_mutations.store', { companyId: otherCompanyId }),
         cookie
       )
-        .json(mutationInput(0, intent) as never)
+        .json(mutationInput(intent) as never)
         .send()
       foreign.assertStatus(403)
       assert.deepEqual(await readState(otherCompanyId, true), beforeOther)

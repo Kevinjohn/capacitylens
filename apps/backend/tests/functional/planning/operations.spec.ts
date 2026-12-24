@@ -48,7 +48,7 @@ test.group('authenticated planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       viewerCookie
     )
-      .json(mutationInput(0, { operation: 'allocation.create', allocation }))
+      .json(mutationInput({ operation: 'allocation.create', allocation }))
       .send()
     viewer.assertStatus(403)
     assert.equal(replyBody(viewer).code, 'E_AUTHORIZATION_DENIED')
@@ -62,7 +62,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'allocation.create',
           allocation: {
             ...allocation,
@@ -124,7 +124,7 @@ test.group('authenticated planning operations', (group) => {
         cookie
       )
         .json(
-          mutationInput(index, {
+          mutationInput({
             operation: 'catalogue.create',
             entity: {
               entity: operation.entity,
@@ -142,7 +142,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(5, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'phases',
@@ -199,7 +199,7 @@ test.group('authenticated planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(0, { operation: 'resource.create', id, fields }))
+      .json(mutationInput({ operation: 'resource.create', id, fields }))
       .send()
     created.assertStatus(200)
     const updated = await signedInAs<ApiRequest>(
@@ -207,7 +207,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'resource.update',
           id,
           changes: { jobTitle: 'Lead Designer' },
@@ -243,7 +243,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'resource.update',
           id: external!.id,
           changes: { workingDays: changedDays },
@@ -280,7 +280,7 @@ test.group('authenticated planning operations', (group) => {
         cookie
       )
         .json(
-          mutationInput(0, {
+          mutationInput({
             operation: 'resource.update',
             id: external.id,
             changes: { [field]: value },
@@ -314,7 +314,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'closure.create',
           id,
           fields: { name: 'Invalid range', startDate: '2026-12-31', endDate: '2026-01-01' },
@@ -353,7 +353,7 @@ test.group('authenticated planning operations', (group) => {
       ownerCookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'clients',
@@ -373,7 +373,7 @@ test.group('authenticated planning operations', (group) => {
       ownerCookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'timeOff.create',
           timeOff: {
             id: timeOffId,
@@ -394,7 +394,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: { entity: 'clients', id: clientId, changes: { name: 'Redacted echo', color } },
         })
@@ -407,7 +407,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'clients',
@@ -426,7 +426,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(3, { operation: 'timeOff.update', id: timeOffId, changes: { type: 'sick' } })
+        mutationInput({ operation: 'timeOff.update', id: timeOffId, changes: { type: 'sick' } })
       )
       .send()
     notePreserved.assertStatus(200)
@@ -435,7 +435,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(4, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: { entity: 'clients', id: clientId, changes: { isPrivate: false } },
         })
@@ -447,7 +447,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(4, {
+        mutationInput({
           operation: 'timeOff.update',
           id: timeOffId,
           changes: { note: 'Read it' },
@@ -501,28 +501,26 @@ test.group('authenticated planning operations', (group) => {
     }
     const allocation = newAllocation(data)
     let groupIds: string[] = [randomUUID()]
-    const writes: Array<
-      [string, (revision: number) => Promise<{ body(): unknown; status(): number }>]
-    > = [
+    const writes: Array<[string, () => Promise<{ body(): unknown; status(): number }>]> = [
       [
         'create',
-        (revision) =>
+        () =>
           signedInAs<ApiRequest>(
             client.visit('api.planning_mutations.store', { companyId }),
             cookie
           )
-            .json(mutationInput(revision, { operation: 'allocation.create', allocation }))
+            .json(mutationInput({ operation: 'allocation.create', allocation }))
             .send(),
       ],
       [
         'update',
-        (revision) =>
+        () =>
           signedInAs<ApiRequest>(
             client.visit('api.planning_mutations.store', { companyId }),
             cookie
           )
             .json(
-              mutationInput(revision, {
+              mutationInput({
                 operation: 'allocation.update',
                 id: allocation.id,
                 changes: { hoursPerDay: 3 },
@@ -532,23 +530,23 @@ test.group('authenticated planning operations', (group) => {
       ],
       [
         'delete',
-        (revision) =>
+        () =>
           signedInAs<ApiRequest>(
             client.visit('api.planning_mutations.store', { companyId }),
             cookie
           )
-            .json(mutationInput(revision, { operation: 'allocation.delete', id: allocation.id }))
+            .json(mutationInput({ operation: 'allocation.delete', id: allocation.id }))
             .send(),
       ],
       [
         'group create',
-        async (revision) => {
+        async () => {
           const reply = await signedInAs<ApiRequest>(
             client.visit('api.planning_mutations.store', { companyId }),
             cookie
           )
             .json(
-              mutationInput(revision, {
+              mutationInput({
                 operation: 'allocation.createGroup',
                 allocation: { ...allocation, id: groupIds[0] },
                 repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-09' },
@@ -562,18 +560,18 @@ test.group('authenticated planning operations', (group) => {
       ],
       [
         'group delete',
-        (revision) =>
+        () =>
           signedInAs<ApiRequest>(
             client.visit('api.planning_mutations.store', { companyId }),
             cookie
           )
-            .json(mutationInput(revision, { operation: 'allocation.deleteGroup', ids: groupIds }))
+            .json(mutationInput({ operation: 'allocation.deleteGroup', ids: groupIds }))
             .send(),
       ],
     ]
     for (const [name, write] of writes) {
       const before = await read()
-      const reply = await write(before.revision)
+      const reply = await write()
       assert.equal(reply.status(), 200, name)
       const { changes, revision } = (reply.body() as { data: unknown }).data as {
         changes: Changes
@@ -601,7 +599,7 @@ test.group('authenticated planning operations', (group) => {
         cookie
       )
         .json(
-          mutationInput(0, {
+          mutationInput({
             operation: 'allocation.createGroup',
             allocation,
             repeat: { pattern: { kind: 'weeks', interval: 1 }, until },
@@ -637,7 +635,7 @@ test.group('authenticated planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(1, { operation: 'allocation.deleteGroup', ids }))
+      .json(mutationInput({ operation: 'allocation.deleteGroup', ids }))
       .send()
     removed.assertStatus(200)
     assert.deepEqual(await rows(), [undefined, undefined, undefined, undefined])
@@ -652,14 +650,14 @@ test.group('authenticated planning operations', (group) => {
     const data = await readState(companyId, true)
     const { cookie } = await signIn(client)
     const allocation = newAllocation(data)
-    const mutate = (revision: number, intent: Record<string, unknown>) =>
+    const mutate = (intent: Record<string, unknown>) =>
       withSessionCookie<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         cookie
       )
-        .json(mutationInput(revision, intent))
+        .json(mutationInput(intent))
         .send()
-    const created = await mutate(0, {
+    const created = await mutate({
       operation: 'allocation.createGroup',
       allocation,
       repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-23' },
@@ -668,14 +666,14 @@ test.group('authenticated planning operations', (group) => {
     const ids = listCreatedAllocationIds((created.body() as { data: unknown }).data)
     assert.lengthOf(ids, 4)
     const oneOff = { ...newAllocation(data), startDate: '2026-11-17', endDate: '2026-11-17' }
-    const single = await mutate(1, { operation: 'allocation.create', allocation: oneOff })
+    const single = await mutate({ operation: 'allocation.create', allocation: oneOff })
     single.assertStatus(200)
     const present = () =>
       readState(companyId, true).then((state) =>
         [...ids, oneOff.id].map((id) => state.allocations.some((row) => row.id === id))
       )
 
-    const refused = await mutate(2, {
+    const refused = await mutate({
       operation: 'allocation.delete',
       id: oneOff.id,
       scope: 'future',
@@ -684,7 +682,7 @@ test.group('authenticated planning operations', (group) => {
     assert.isString(validationSentence(refused))
 
     // Only the selected id is sent; the server finds the later occurrences itself.
-    const tail = await mutate(2, { operation: 'allocation.delete', id: ids[1], scope: 'future' })
+    const tail = await mutate({ operation: 'allocation.delete', id: ids[1], scope: 'future' })
     tail.assertStatus(200)
     assert.deepEqual(await present(), [true, false, false, false, true])
   })
@@ -713,7 +711,7 @@ test.group('authenticated planning operations', (group) => {
         cookie
       )
         .json(
-          mutationInput(0, {
+          mutationInput({
             operation: 'timeOff.repeat',
             timeOff,
             repeat: { pattern: { kind: 'weeks', interval: 2 }, until },
@@ -752,7 +750,7 @@ test.group('authenticated planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(1, { operation: 'timeOff.deleteGroup', ids }))
+      .json(mutationInput({ operation: 'timeOff.deleteGroup', ids }))
       .send()
     removed.assertStatus(200)
     assert.deepEqual(await rows(), [undefined, undefined, undefined])
@@ -776,7 +774,7 @@ test.group('authenticated planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(0, { operation: 'allocation.create', allocation }))
+      .json(mutationInput({ operation: 'allocation.create', allocation }))
       .send()
     created.assertStatus(200)
     assert.deepEqual(advisory(created), { overDays: 0, timeOffDays: 0 })
@@ -787,7 +785,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'allocation.duplicate',
           sourceAllocationId: allocation.id,
           occurrence: { id: randomUUID(), startDate: '2026-11-02', endDate: '2026-11-06' },
@@ -803,7 +801,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'allocation.update',
           id: allocation.id,
           changes: { hoursPerDay: 3 },
@@ -819,7 +817,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(3, {
+        mutationInput({
           operation: 'timeOff.create',
           timeOff: {
             id: randomUUID(),
@@ -841,7 +839,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(4, {
+        mutationInput({
           operation: 'allocation.createGroup',
           allocation: {
             ...allocation,
@@ -883,7 +881,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'timeOff.repeat',
           timeOff: {
             id: firstId,
@@ -910,7 +908,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'closure.create',
           id: closureId,
           fields: { name: 'Gotham Founders Day', startDate: '2026-11-03', endDate: '2026-11-03' },
@@ -924,7 +922,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'settings.update',
           changes: { timezone: 'Europe/London', weekStartsOn: 0 },
         })
@@ -959,14 +957,14 @@ test.group('authenticated planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(0, { operation: 'settings.update', changes: { dateStyle: 'month-day' } }))
+      .json(mutationInput({ operation: 'settings.update', changes: { dateStyle: 'month-day' } }))
       .send()
     styled.assertStatus(200)
     const cleared = await signedInAs<ApiRequest>(
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(1, { operation: 'settings.update', changes: { dateStyle: null } }))
+      .json(mutationInput({ operation: 'settings.update', changes: { dateStyle: null } }))
       .send()
     cleared.assertStatus(200)
     assert.equal(replyBody(cleared).revision, 2)
@@ -990,7 +988,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: { entity: 'phases', id: phase.id, changes: { projectId: target.id } },
         })
@@ -1024,7 +1022,7 @@ test.group('authenticated planning operations', (group) => {
     const edit = (expectedUpdatedAt: string) =>
       signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({
-          ...mutationInput(0, {
+          ...mutationInput({
             operation: 'catalogue.update',
             entity: { entity: 'clients', id: row.id, changes: { name: 'Wayne Enterprises' } },
           }),
@@ -1078,7 +1076,7 @@ test.group('authenticated planning operations', (group) => {
     const edit = (expectedUpdatedAt: string, name: string) =>
       signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({
-          ...mutationInput(0, {
+          ...mutationInput({
             operation: 'catalogue.update',
             entity: { entity: 'clients', id: target.id, changes: { name } },
           }),
@@ -1114,7 +1112,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json({
-        ...mutationInput(replyBody(accepted).revision as number, {
+        ...mutationInput({
           operation: 'catalogue.update',
           entity: { entity: 'clients', id: target.id, changes: { name: 'Wayne Tech' } },
         }),
@@ -1137,7 +1135,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'phases',
@@ -1153,7 +1151,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'phases',
@@ -1178,7 +1176,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.create',
           entity: {
             entity: 'activities',
@@ -1199,7 +1197,7 @@ test.group('authenticated planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(1, { operation: 'allocation.create', allocation }))
+      .json(mutationInput({ operation: 'allocation.create', allocation }))
       .send()
     allocated.assertStatus(200)
     const changed = await signedInAs<ApiRequest>(
@@ -1207,7 +1205,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(2, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'activities',
@@ -1229,7 +1227,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(3, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'activities',
@@ -1259,7 +1257,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(3, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'activities',
@@ -1275,7 +1273,7 @@ test.group('authenticated planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(4, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: {
             entity: 'activities',

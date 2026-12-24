@@ -58,16 +58,14 @@ test.group('planning mutation reads', (group) => {
     assert.isAbove(state.allocations.length, own.length)
     const intent = { operation: 'allocation.update', id: target.id, changes: { hoursPerDay: 6 } }
 
-    const allocations = await captureRowsRead('allocations', () =>
-      mutate(client, cookie, 0, intent)
-    )
+    const allocations = await captureRowsRead('allocations', () => mutate(client, cookie, intent))
     // In the order a whole-company read returns them.
     assert.deepEqual(
       allocations.map((row) => row.id),
       own.map((row) => row.id)
     )
     const timeOff = await captureRowsRead('time_off', () =>
-      mutate(client, cookie, 1, { ...intent, changes: { hoursPerDay: 5 } })
+      mutate(client, cookie, { ...intent, changes: { hoursPerDay: 5 } })
     )
     assert.isNotEmpty(timeOff)
     assert.deepEqual(
@@ -87,12 +85,10 @@ test.group('planning mutation reads', (group) => {
     const [entry] = entries
     const intent = { operation: 'timeOff.update', id: entry!.id, changes: { note: 'Moved' } }
 
-    const allocations = await captureRowsRead('allocations', () =>
-      mutate(client, cookie, 0, intent)
-    )
+    const allocations = await captureRowsRead('allocations', () => mutate(client, cookie, intent))
     assert.deepEqual(allocations, [])
     const timeOff = await captureRowsRead('time_off', () =>
-      mutate(client, cookie, 1, { ...intent, changes: { note: 'Moved again' } })
+      mutate(client, cookie, { ...intent, changes: { note: 'Moved again' } })
     )
     assert.deepEqual(
       timeOff.map((row) => row.id),
@@ -112,7 +108,7 @@ test.group('planning mutation reads', (group) => {
     const other = state.resources.find(
       (row) => row.kind === 'person' && !row.archivedAt && row.id !== first.resourceId
     )!
-    const repeated = await mutate(client, cookie, 0, {
+    const repeated = await mutate(client, cookie, {
       operation: 'allocation.createGroup',
       allocation: first,
       repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-23' },
@@ -125,7 +121,7 @@ test.group('planning mutation reads', (group) => {
       .sort((left, right) => left.startDate.localeCompare(right.startDate))
     assert.lengthOf(series, 4)
     const [, second, third, fourth] = series
-    const moved = await mutate(client, cookie, 1, {
+    const moved = await mutate(client, cookie, {
       operation: 'allocation.reassign',
       id: third!.id,
       resourceId: other.id,
@@ -134,7 +130,7 @@ test.group('planning mutation reads', (group) => {
     })
     moved.assertStatus(200)
 
-    const deleted = await mutate(client, cookie, 2, {
+    const deleted = await mutate(client, cookie, {
       operation: 'allocation.delete',
       id: second!.id,
       scope: 'future',
@@ -161,9 +157,7 @@ test.group('planning mutation reads', (group) => {
       entity: { entity: 'projects', id: project.id },
     }
 
-    const allocations = await captureRowsRead('allocations', () =>
-      mutate(client, cookie, 0, intent)
-    )
+    const allocations = await captureRowsRead('allocations', () => mutate(client, cookie, intent))
     assert.sameMembers(
       allocations.map((row) => row.id),
       state.allocations.map((row) => row.id)

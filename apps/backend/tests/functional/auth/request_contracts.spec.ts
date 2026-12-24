@@ -31,7 +31,6 @@ test.group('ordinary authentication request contracts', (group) => {
   }) => {
     const meta = {
       mutationId: crypto.randomUUID(),
-      baseRevision: 0,
       params: { companyId: 'a-studio' },
     }
     const existing = await planningMutationValidator.validate({

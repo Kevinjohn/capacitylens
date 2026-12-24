@@ -26,7 +26,7 @@ test.group('allocation start availability', (group) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
     const allocation = newAllocation(await readState(companyId, true))
-    const timeOff = await mutate(client, cookie, 0, {
+    const timeOff = await mutate(client, cookie, {
       operation: 'timeOff.create',
       timeOff: {
         id: randomUUID(),
@@ -39,12 +39,12 @@ test.group('allocation start availability', (group) => {
     timeOff.assertStatus(200)
     const before = await readState(companyId, true)
 
-    const refused = await mutate(client, cookie, 1, { operation: 'allocation.create', allocation })
+    const refused = await mutate(client, cookie, { operation: 'allocation.create', allocation })
     refused.assertStatus(422)
     assert.match(String(validationSentence(refused)), /time off or a company closure/)
     assert.deepEqual(await readState(companyId, true), before)
 
-    const later = await mutate(client, cookie, 1, {
+    const later = await mutate(client, cookie, {
       operation: 'allocation.create',
       allocation: { ...allocation, id: randomUUID(), startDate: '2026-11-04' },
     })
@@ -59,14 +59,14 @@ test.group('allocation start availability', (group) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
     const allocation = newAllocation(await readState(companyId, true))
-    const closure = await mutate(client, cookie, 0, {
+    const closure = await mutate(client, cookie, {
       operation: 'closure.create',
       id: randomUUID(),
       fields: { name: 'Founders day', startDate: '2026-11-02', endDate: '2026-11-02' },
     })
     closure.assertStatus(200)
 
-    const refused = await mutate(client, cookie, 1, { operation: 'allocation.create', allocation })
+    const refused = await mutate(client, cookie, { operation: 'allocation.create', allocation })
     refused.assertStatus(422)
     assert.isString(validationSentence(refused))
   })
@@ -87,12 +87,12 @@ test.group('allocation start availability', (group) => {
         row.id !== allocation.resourceId &&
         !row.archivedAt
     )!
-    const created = await mutate(client, cookie, 0, {
+    const created = await mutate(client, cookie, {
       operation: 'allocation.create',
       allocation: { ...allocation, ignoreWorkingDays: true },
     })
     created.assertStatus(200)
-    const ownTimeOff = await mutate(client, cookie, 1, {
+    const ownTimeOff = await mutate(client, cookie, {
       operation: 'timeOff.create',
       timeOff: {
         id: randomUUID(),
@@ -103,7 +103,7 @@ test.group('allocation start availability', (group) => {
       },
     })
     ownTimeOff.assertStatus(200)
-    const otherTimeOff = await mutate(client, cookie, 2, {
+    const otherTimeOff = await mutate(client, cookie, {
       operation: 'timeOff.create',
       timeOff: {
         id: randomUUID(),
@@ -115,14 +115,14 @@ test.group('allocation start availability', (group) => {
     })
     otherTimeOff.assertStatus(200)
 
-    const sameResource = await mutate(client, cookie, 3, {
+    const sameResource = await mutate(client, cookie, {
       operation: 'allocation.update',
       id: allocation.id,
       changes: { hoursPerDay: 4 },
     })
     sameResource.assertStatus(200)
 
-    const dragged = await mutate(client, cookie, 4, {
+    const dragged = await mutate(client, cookie, {
       operation: 'allocation.reassign',
       id: allocation.id,
       resourceId: other.id,

@@ -257,8 +257,6 @@ export const expectedUpdatedAts = () => vine.record(rowTimestamp()).optional()
 
 export const meta = () => ({
   mutationId: uuid(),
-  /** Optional revision observed by the caller; concurrency is enforced per row via `expectedUpdatedAt`. */
-  baseRevision: revision().optional(),
   /** The edited row's `updatedAt` when its form opened; an update refuses a row that has moved on. */
   expectedUpdatedAt: rowTimestamp().optional(),
 })

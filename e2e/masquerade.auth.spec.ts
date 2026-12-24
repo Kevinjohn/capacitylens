@@ -149,14 +149,12 @@ test.describe('member masquerade', () => {
       headers,
     })
     expect(planning.status()).toBe(200)
-    const revision = ((await planning.json()) as { data: { revision: number } }).data.revision
     const refusedWrite = await request.post(
       `${AUTH_API}/api/v1/companies/${companyId}/planning/mutations`,
       {
         headers,
         data: {
           mutationId: crypto.randomUUID(),
-          baseRevision: revision,
           intent: {
             operation: 'catalogue.create',
             entity: {

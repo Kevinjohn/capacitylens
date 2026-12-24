@@ -49,7 +49,6 @@ export async function writeSmokeSchedule(
       },
       body: JSON.stringify({
         mutationId: randomUUID(),
-        baseRevision: 1,
         intent: {
           operation: 'resource.create',
           id: resource.id,
@@ -98,7 +97,6 @@ export async function writeSmokeSchedule(
       },
       body: JSON.stringify({
         mutationId: randomUUID(),
-        baseRevision: 2,
         intent: {
           operation: 'catalogue.create',
           entity: {
@@ -137,7 +135,6 @@ export async function writeSmokeSchedule(
       },
       body: JSON.stringify({
         mutationId: randomUUID(),
-        baseRevision: 3,
         intent: { operation: 'allocation.create', allocation },
       }),
     }

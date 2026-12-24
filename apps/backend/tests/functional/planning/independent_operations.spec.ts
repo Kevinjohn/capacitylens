@@ -46,7 +46,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'allocation.createGroup',
           allocation: first,
           repeat: { pattern: { kind: 'monthly-date' }, until: '2026-11-01' },
@@ -84,7 +84,7 @@ test.group('independent typed planning operations', (group) => {
       client.visit('api.planning_mutations.store', { companyId }),
       cookie
     )
-      .json(mutationInput(0, { operation: 'allocation.create', allocation: restored }))
+      .json(mutationInput({ operation: 'allocation.create', allocation: restored }))
       .send()
 
     committed.assertStatus(200)
@@ -116,7 +116,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'timeOff.repeat',
           timeOff,
           repeat: { pattern: { kind: 'weeks', interval: 1 }, until: '2026-11-16' },
@@ -159,7 +159,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'allocation.createGroup',
           allocation: first,
           repeat: { pattern: { kind: 'weeks', interval: 1 }, until: first.startDate },
@@ -228,7 +228,6 @@ test.group('independent typed planning operations', (group) => {
       )
         .json({
           mutationId,
-          baseRevision: index,
           intent: {
             operation: transition.operation,
             ...('entity' in transition ? { entity: transition.entity } : { id: transition.id }),
@@ -288,7 +287,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.restore',
           entity: { entity: 'clients', id: clientId },
         })
@@ -303,7 +302,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.archive',
           entity: { entity: 'clients', id: missingId },
         })
@@ -318,7 +317,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.archive',
           entity: { entity: 'clients', id: clientId },
         })
@@ -330,7 +329,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'catalogue.archive',
           entity: { entity: 'clients', id: clientId },
         })
@@ -364,7 +363,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.archive',
           entity: { entity: 'clients', id: target.id },
         })
@@ -401,13 +400,11 @@ test.group('independent typed planning operations', (group) => {
     const project = projects.find((row) =>
       clients.some((parent) => parent.id === row.clientId && !parent.builtin)
     )!
-    for (const [index, [entity, id, tables]] of (
-      [
-        ['clients', project.clientId, ['clients']],
-        ['projects', project.id, []],
-      ] as const
-    ).entries()) {
-      const archived = await mutate(client, cookie, index, {
+    for (const [entity, id, tables] of [
+      ['clients', project.clientId, ['clients']],
+      ['projects', project.id, []],
+    ] as const) {
+      const archived = await mutate(client, cookie, {
         operation: 'catalogue.archive',
         entity: { entity, id },
       })
@@ -439,7 +436,7 @@ test.group('independent typed planning operations', (group) => {
         cookie
       )
         .json(
-          mutationInput(0, {
+          mutationInput({
             operation,
             entity: { entity: 'clients', id: internal.id },
           })
@@ -476,7 +473,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: { entity: 'clients', id: internal.id, changes: { name: 'Renamed Internal' } },
         })
@@ -494,7 +491,7 @@ test.group('independent typed planning operations', (group) => {
     await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
 
     const spoofedId = randomUUID()
-    const createInput = mutationInput(0, {
+    const createInput = mutationInput({
       operation: 'catalogue.create',
       entity: {
         entity: 'clients',
@@ -554,7 +551,7 @@ test.group('independent typed planning operations', (group) => {
       1
     )
 
-    const renameInput = mutationInput(1, {
+    const renameInput = mutationInput({
       operation: 'catalogue.update',
       entity: {
         entity: 'clients',
@@ -575,7 +572,7 @@ test.group('independent typed planning operations', (group) => {
     const ordinaryRenamed = await db.from('clients').where({ id: spoofedId }).first()
     await dbAssert.assertHas('clients', { id: spoofedId, name: 'Ordinary renamed', builtin: null })
 
-    const flagOnlyInput = mutationInput(2, {
+    const flagOnlyInput = mutationInput({
       operation: 'catalogue.update',
       entity: { entity: 'clients', id: spoofedId, changes: { builtin: true } },
     })
@@ -640,7 +637,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.archive',
           entity: { entity: 'projects', id: foreignProject.id },
         })
@@ -671,7 +668,6 @@ test.group('independent typed planning operations', (group) => {
     const write = await trusted(client.visit('api.planning_mutations.store', { companyId }))
       .json({
         mutationId: randomUUID(),
-        baseRevision: 0,
         intent: { operation: 'allocation.create', allocation },
       })
       .send()
@@ -706,7 +702,7 @@ test.group('independent typed planning operations', (group) => {
       cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.update',
           entity: { entity: 'clients', id, changes: { name: 'Daily Planet Press' } },
         })

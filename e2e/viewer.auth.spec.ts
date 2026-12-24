@@ -49,7 +49,6 @@ async function assertViewerWriteRejected(
       headers: await masqueradeTokenHeaders(request, cookie),
       data: {
         mutationId: crypto.randomUUID(),
-        baseRevision: 2,
         intent: {
           operation: 'catalogue.create',
           entity: {

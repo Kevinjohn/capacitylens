@@ -59,7 +59,6 @@ test.group('identity-only archive recovery', (suite) => {
     cookie: User,
     entity: ArchiveRecoveryRow['entity'],
     id: string,
-    baseRevision: number,
     expectedUpdatedAt?: string
   ) {
     const operation = restoreOperation(entity, id)
@@ -68,7 +67,7 @@ test.group('identity-only archive recovery', (suite) => {
       cookie
     )
       .json({
-        ...mutationInput(baseRevision, operation.intent),
+        ...mutationInput(operation.intent),
         ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
       })
       .send()
@@ -395,7 +394,7 @@ test.group('identity-only archive recovery', (suite) => {
       editor.cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.archive',
           entity: { entity: 'projects', id: projectId },
         })
@@ -419,13 +418,13 @@ test.group('identity-only archive recovery', (suite) => {
     )
     assert.notInclude(afterArchive.text(), privateProjectName)
 
-    for (const [index, id] of ['t-brand', 't-cms'].entries()) {
+    for (const id of ['t-brand', 't-cms']) {
       const response = await signedInAs<ApiRequest>(
         client.visit('api.planning_mutations.store', { companyId }),
         editor.cookie
       )
         .json(
-          mutationInput(index + 1, {
+          mutationInput({
             operation: 'catalogue.archive',
             entity: { entity: 'activities', id },
           })
@@ -463,7 +462,7 @@ test.group('identity-only archive recovery', (suite) => {
         `${entity} ${id} should be recoverable`
       )
 
-    const childRestore = await restore(client, editor.cookie, 'activities', 't-brand', 3)
+    const childRestore = await restore(client, editor.cookie, 'activities', 't-brand')
     childRestore.assertStatus(200)
     const stillHidden = await signedInAs(
       client.visit('api.planning.show', { companyId }),
@@ -495,7 +494,7 @@ test.group('identity-only archive recovery', (suite) => {
       label: '"Confidential #pbrand"',
     })
 
-    const parentRestore = await restore(client, editor.cookie, 'projects', projectId, 4)
+    const parentRestore = await restore(client, editor.cookie, 'projects', projectId)
     parentRestore.assertStatus(200)
     assert.notInclude(parentRestore.text(), 'Secret Designer Role')
 
@@ -524,7 +523,7 @@ test.group('identity-only archive recovery', (suite) => {
     const independentlyArchived = await db.from('activities').where({ id: 't-cms' }).first()
     assert.isNotNull(independentlyArchived.archived_at)
 
-    const clientRestore = await restore(client, editor.cookie, 'clients', clientId, 5)
+    const clientRestore = await restore(client, editor.cookie, 'clients', clientId)
     clientRestore.assertStatus(200)
     assert.notInclude(clientRestore.text(), privateClientName)
     const afterClient = await signedInAs(
@@ -542,11 +541,9 @@ test.group('identity-only archive recovery', (suite) => {
       ['activities', 't-admin'],
       ['resources', 'r-tyler'],
     ] as const
-    let revision = 6
     for (const [entity, id] of remainingRestores) {
-      const response = await restore(client, editor.cookie, entity, id, revision)
+      const response = await restore(client, editor.cookie, entity, id)
       response.assertStatus(200)
-      revision += 1
     }
     const final = await signedInAs(
       client.visit('api.planning.show', { companyId }),
@@ -586,7 +583,7 @@ test.group('identity-only archive recovery', (suite) => {
       editor.cookie
     )
       .json(
-        mutationInput(0, {
+        mutationInput({
           operation: 'catalogue.archive',
           entity: { entity: 'activities', id: 't-design' },
         })
@@ -599,7 +596,6 @@ test.group('identity-only archive recovery', (suite) => {
       editor.cookie,
       'clients',
       clientId,
-      1,
       '2020-01-01T00:00:00.000Z'
     )
     stale.assertStatus(409)
@@ -610,7 +606,7 @@ test.group('identity-only archive recovery', (suite) => {
       editor.cookie
     )
       .json(
-        mutationInput(1, {
+        mutationInput({
           operation: 'catalogue.restore',
           entity: { entity: 'projects', id: 'p-loft-app' },
         })
@@ -623,7 +619,7 @@ test.group('identity-only archive recovery', (suite) => {
       role: 'viewer',
     })
     // Membership changes after the read are checked when the write is actually submitted.
-    const demotedWrite = await restore(client, editor.cookie, 'clients', clientId, 1)
+    const demotedWrite = await restore(client, editor.cookie, 'clients', clientId)
     demotedWrite.assertStatus(403)
     assert.equal(firstError(demotedWrite).code, 'E_AUTHORIZATION_DENIED')
   })

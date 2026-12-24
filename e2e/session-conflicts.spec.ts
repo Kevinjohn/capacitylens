@@ -124,15 +124,12 @@ async function sendRemotePlanningMutation(
   request: APIRequestContext,
   intent: Record<string, unknown>
 ) {
-  const planning = await request.get(`${API}/api/v1/companies/${COMPANY_ID}/planning`)
-  expect(planning.status()).toBe(200)
-  const { revision } = ((await planning.json()) as { data: { revision: number } }).data
   const response = await request.post(`${API}/api/v1/companies/${COMPANY_ID}/planning/mutations`, {
     headers: {
       ...(await masqueradeTokenHeaders(request)),
       'content-type': 'application/json',
     },
-    data: { mutationId: crypto.randomUUID(), baseRevision: revision, intent },
+    data: { mutationId: crypto.randomUUID(), intent },
   })
   expect(response.status()).toBe(200)
 }

@@ -21,9 +21,8 @@ test.group('native authorization and role projections', (group) => {
   const privateProjectName = 'SENTINEL_PRIVATE_PROJECT_NAME'
   const privateTimeOffNote = 'SENTINEL_PRIVATE_TIME_OFF_NOTE'
   const roles = ['viewer', 'editor', 'admin', 'owner'] as const
-  const input = (baseRevision: number, intent: Record<string, unknown>) => ({
+  const input = (intent: Record<string, unknown>) => ({
     mutationId: randomUUID(),
-    baseRevision,
     intent,
   })
   type Role = (typeof roles)[number]
@@ -213,11 +212,10 @@ test.group('native authorization and role projections', (group) => {
         user
       ).send()
       currentPlanning.assertStatus(200)
-      const planning = currentPlanning.body().data as { revision: number }
       const settingsRequest = trusted(client.visit('api.planning_mutations.store', { companyId }))
       const setting = await signedInAs(settingsRequest, user)
         .json(
-          input(planning.revision, {
+          input({
             operation: 'settings.update',
             changes: { name: `Gotham planning ${role}` },
           }) as never

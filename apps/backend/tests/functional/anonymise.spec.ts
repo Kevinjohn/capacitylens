@@ -41,12 +41,10 @@ test.group('company anonymisation', (group) => {
       .where({ company_id: companyId, resource_id: resourceId })
       .first()
     if (!allocation) throw new Error(`Missing allocation for resource ${resourceId}`)
-    const baseRevision = await readPlanningRevision(companyId)
     const mutationId = randomUUID()
     const removed = await request
       .json({
         mutationId,
-        baseRevision,
         intent: { operation: 'allocation.delete', id: allocation.id },
       })
       .send()
