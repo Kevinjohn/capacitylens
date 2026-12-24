@@ -583,7 +583,7 @@ Source: [API client](https://docs.adonisjs.com/guides/frontend/api-client) and
 - The backend scripts keep the starter kit's names and commands: `dev` (`node ace serve --hmr`),
   `build` (`node ace build`), `start` (`node bin/server.js`), `test` (`node ace test`),
   `codegen`, `lint`, `format` and `typecheck`.
-- Node is version 24 or later, as the framework requires.
+- Node is version 24.11.1 or later. The framework requires 24.
 
 ## Stricter rules from AdonisJS Plus
 
