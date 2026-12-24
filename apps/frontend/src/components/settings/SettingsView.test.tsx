@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render as rtlRender, screen, within } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
@@ -90,5 +90,17 @@ describe('SettingsView', () => {
     const schedulingTab = within(tabs).getByRole('tab', { name: 'Scheduling features' })
     await user.click(schedulingTab)
     expect(schedulingTab).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('keeps every working day changed by quick clicks', async () => {
+    render(<SettingsView />)
+
+    for (const name of ['Monday', 'Friday', 'Saturday']) {
+      fireEvent.click(screen.getByRole('checkbox', { name }))
+    }
+
+    await waitFor(() =>
+      expect(useStore.getState().data.companies[0]?.workingDays).toEqual([2, 3, 4, 6])
+    )
   })
 })

@@ -46,9 +46,7 @@ function useSchedulingSettings() {
     schedulingMode: useCompanySetting(resolveSchedulingMode),
     weekStartsOn,
     // The working-day list is rebuilt on every read, so compare it by content.
-    workingDays: useStore(
-      useShallow((state) => listCompanyWorkingDays(state.data, state.activeCompanyId))
-    ),
+    workingDays: useStore(useShallow(listShownWorkingDays)),
     workingDayOrder: listOrderedWeekdays(weekStartsOn),
     timezone: useCompanySetting(resolveTimeZone),
     disciplinesEnabled: useCompanySetting(hasDisciplinesEnabled),
@@ -92,4 +90,16 @@ export function useSettingsViewModel() {
     canManageCapacityOverviewAccess: isOwnerOrAdmin(role),
     updateSetting,
   }
+}
+
+/** Includes this person's unanswered saves, so a quick second click builds on the first. */
+function listShownWorkingDays(state: StoreState) {
+  const { phase } = state.planning
+  const pending = phase.kind === 'writing' ? [phase.write, ...(phase.queued ?? [])] : []
+  const saving = pending
+    .map(({ execution: { intent } }) =>
+      intent.operation === 'settings.update' ? intent.changes.workingDays : null
+    )
+    .findLast((days) => days != null)
+  return saving ?? listCompanyWorkingDays(state.data, state.activeCompanyId)
 }

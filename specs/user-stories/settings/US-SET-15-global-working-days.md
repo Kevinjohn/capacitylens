@@ -15,6 +15,7 @@ As a company Editor, I want to set company working days so that capacity reflect
 | Mon–Sun | Weekday checkboxes | Short weekday labels with full accessible names, ordered by the company week start. Selects stored days or the first five days of the company week (Mon–Fri by default), with at least one checked. Read-only for Viewers. |
 
 - A change saves immediately and shows a notice on refusal. Existing booking dates stay in place when capacity is recalculated.
+- A changed day shows at once while its save is unanswered, so several quick changes are all saved.
 
 ## User flow
 
