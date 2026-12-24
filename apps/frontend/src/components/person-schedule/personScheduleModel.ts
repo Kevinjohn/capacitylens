@@ -17,6 +17,7 @@ import type {
   Resource,
   SchedulingMode,
 } from '@capacitylens/shared/types/entities'
+import { buildSeriesEnds } from '@/lib/buildSeriesEnds'
 import { buildAllocationAttribution } from '@/lib/buildAllocationAttribution'
 import { hasRenderableDateRange } from '@/lib/renderableDateRanges'
 import type {
@@ -77,30 +78,19 @@ function createPersonScheduleLookups(input: BuildPersonScheduleInput): PersonSch
       clients: clientsById,
       resources: new Map(input.data.resources.map((row) => [row.id, row])),
     },
-    seriesEndByKey: new Map(),
+    // A booking this view reports as invalid never ends a series.
+    seriesEndByKey: buildSeriesEnds(
+      input.data.allocations.filter(
+        (row) => row.companyId === input.companyId && hasRenderableDateRange(row)
+      )
+    ),
   }
 }
 
-function collectSeriesMetadata(
-  allocations: Allocation[],
-  companyId: ID,
-  seriesEndByKey: Map<string, ISODate>
-): PersonScheduleInvalidRecord[] {
-  const invalidRecords: PersonScheduleInvalidRecord[] = []
-  for (const allocation of allocations) {
-    if (allocation.companyId !== companyId) continue
-    if (!hasRenderableDateRange(allocation)) {
-      invalidRecords.push({ kind: 'allocation', sourceId: allocation.id })
-      continue
-    }
-    if (!allocation.seriesId) continue
-    const key = `${allocation.companyId}\u0000${allocation.seriesId}`
-    const current = seriesEndByKey.get(key)
-    if (current === undefined || allocation.endDate > current) {
-      seriesEndByKey.set(key, allocation.endDate)
-    }
-  }
-  return invalidRecords
+function listInvalidAllocations(input: BuildPersonScheduleInput): PersonScheduleInvalidRecord[] {
+  return input.data.allocations
+    .filter((row) => row.companyId === input.companyId && !hasRenderableDateRange(row))
+    .map((row) => ({ kind: 'allocation', sourceId: row.id }))
 }
 
 function isOverlappingWindow(
@@ -192,11 +182,6 @@ function listTimeOffEntries(input: BuildPersonScheduleInput): {
 /** Projects one resource's allocations and time off into dated schedule entries. */
 export function buildPersonSchedule(input: BuildPersonScheduleInput): PersonScheduleBuildResult {
   const context = createPersonScheduleLookups(input)
-  const allocationInvalidRecords = collectSeriesMetadata(
-    input.data.allocations,
-    input.companyId,
-    context.seriesEndByKey
-  )
   const timeOff = listTimeOffEntries(input)
   const entries = [...listAllocationEntries(input, context), ...timeOff.entries].sort(
     compareEntries
@@ -209,6 +194,6 @@ export function buildPersonSchedule(input: BuildPersonScheduleInput): PersonSche
       window: input.window,
       entries,
     },
-    invalidRecords: [...allocationInvalidRecords, ...timeOff.invalidRecords],
+    invalidRecords: [...listInvalidAllocations(input), ...timeOff.invalidRecords],
   }
 }
