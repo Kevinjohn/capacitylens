@@ -158,6 +158,7 @@ describe('resolveNameFailureMessage', () => {
     ['a control character', 'Clark\u0007', invalid],
     ['60 emoji, 120 code units', '🚀'.repeat(60), invalid],
     ['101 emoji, whose length is reported first', '🚀'.repeat(101), tooLong],
+    ['an emoji before 150 spaces, short after collapsing', `🚀${' '.repeat(150)}b`, invalid],
   ])('resolves the message for %s', (_description, name, message) => {
     expect(resolveNameFailureMessage(name)).toBe(message)
   })
