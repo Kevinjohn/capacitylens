@@ -1,17 +1,21 @@
 import { loadPlanningData } from '@/test/fixtures'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { cleanup, screen } from '@testing-library/react'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { ResourceLane } from './ResourceLane'
 import { buildColumnGeometry } from './columnGeometry'
 import type { BarLayout, DayState, TimeOffBlock } from './schedulerModel'
 import { useStore } from '@/store/useStore'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-import { renderWithTooltip as render } from '@/test/schedulerTestKit'
+import { renderWithOwnerAndTooltip, renderWithTooltip as render } from '@/test/schedulerTestKit'
 
 beforeEach(() => {
   loadPlanningData(createEmptyAppData())
   useStore.getState().clearFilters()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 const DAYS: [string, string, string] = ['2026-06-01', '2026-06-02', '2026-06-03']
@@ -58,8 +62,10 @@ const makeBar = (): BarLayout => ({
   external: false,
 })
 
-function renderLane(overrides: Partial<Parameters<typeof ResourceLane>[0]> = {}) {
-  const baseProps: Parameters<typeof ResourceLane>[0] = {
+function makeLaneProps(
+  overrides: Partial<Parameters<typeof ResourceLane>[0]> = {}
+): Parameters<typeof ResourceLane>[0] {
+  return {
     resourceId: 'r1',
     days: DAYS,
     dayStates: DAY_STATES,
@@ -75,7 +81,10 @@ function renderLane(overrides: Partial<Parameters<typeof ResourceLane>[0]> = {})
     onDraw: vi.fn(),
     ...overrides,
   }
-  return render(<ResourceLane {...baseProps} />)
+}
+
+function renderLane(overrides: Partial<Parameters<typeof ResourceLane>[0]> = {}) {
+  return render(<ResourceLane {...makeLaneProps(overrides)} />)
 }
 
 describe('ResourceLane', () => {
@@ -95,5 +104,24 @@ describe('ResourceLane', () => {
     cleanup()
     renderLane({ timeOff: [], dayStates: DAY_STATES.map((s) => ({ ...s, hasTimeOff: false })) })
     expect(screen.getByTestId('over-marker')).toHaveClass('bg-danger-cell')
+  })
+  it.each([
+    { gesture: 'draw', target: 'resource-lane' },
+    { gesture: 'drag', target: 'allocation-bar' },
+  ])('leaves no document listener behind when it closes during a $gesture', ({ target }) => {
+    const dayStates = DAYS.map(() => dayState())
+    const { unmount } = renderWithOwnerAndTooltip(
+      <ResourceLane {...makeLaneProps({ dayStates, timeOff: [] })} />
+    )
+    const added = vi.spyOn(document, 'addEventListener')
+    const removed = vi.spyOn(document, 'removeEventListener')
+    fireEvent.pointerDown(screen.getByTestId(target), { button: 0, pointerId: 1, clientX: 10 })
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 60 })
+    const listeners = added.mock.calls.map(([type, listener]) => ({ type, listener }))
+    expect(listeners.map(({ type }) => type)).toContain('pointermove')
+
+    unmount()
+    const removals = removed.mock.calls.map(([type, listener]) => ({ type, listener }))
+    expect(removals).toEqual(expect.arrayContaining(listeners))
   })
 })
