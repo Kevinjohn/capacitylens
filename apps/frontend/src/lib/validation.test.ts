@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import { parseName, validatePresetColor, validateWorkingDays, parseText } from './validation'
+import {
+  parseName,
+  parseText,
+  resolvePasswordLengthMessage,
+  validatePresetColor,
+  validateWorkingDays,
+} from './validation'
 import { m } from '@/i18n'
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '@capacitylens/shared/lib/strings'
 
@@ -130,6 +136,24 @@ describe('parseText (optional fields)', () => {
     fail.mockClear()
     expect(parseText('a'.repeat(11), fail, { maxLength: 10 })).toBeNull()
     expect(fail).toHaveBeenCalledWith('name', m.validation_text_too_long())
+  })
+})
+
+describe('resolvePasswordLengthMessage', () => {
+  const tooShort = 'The password must be at least 8 characters.'
+  const tooLong = 'The password must be at most 128 characters.'
+  it.each([
+    ['an empty password', '', tooShort],
+    ['seven letters', 'a'.repeat(7), tooShort],
+    ['eight spaces, which are not trimmed', ' '.repeat(8), null],
+    ['eight letters', 'a'.repeat(8), null],
+    ['128 letters', 'a'.repeat(128), null],
+    ['129 letters', 'a'.repeat(129), tooLong],
+    ['seven emoji, 14 code units', '🚀'.repeat(7), tooShort],
+    ['128 emoji, 256 code units', '🚀'.repeat(128), null],
+    ['129 emoji', '🚀'.repeat(129), tooLong],
+  ])('resolves the message for %s', (_description, password, message) => {
+    expect(resolvePasswordLengthMessage(password)).toBe(message)
   })
 })
 

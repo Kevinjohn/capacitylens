@@ -1,6 +1,11 @@
 import { isWeekdaySet } from '@capacitylens/shared/lib/workingWeek'
 import { isPresetColor } from '@capacitylens/shared/lib/color'
 import {
+  getPasswordLengthFailure,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from '@capacitylens/shared/domain/password'
+import {
   hasDisallowedChars,
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
@@ -76,6 +81,14 @@ export function parseText(value: string, fail: Fail, options: TextOptions = {}):
 /** Require a clean name with at least MIN_NAME_CHARACTERS letters or digits. Returns the trimmed value, or null after fail(). */
 export function parseName(value: string, fail: Fail, field = 'name'): string | null {
   return parseText(value, fail, { field, required: true, requireNameCharacters: true })
+}
+
+/** Resolves the message for a new password of the wrong length, or null when the length is allowed. */
+export function resolvePasswordLengthMessage(password: string): string | null {
+  const lengthFailure = getPasswordLengthFailure(password)
+  if (lengthFailure === 'too-short') return m.reset_err_short({ min: MIN_PASSWORD_LENGTH })
+  if (lengthFailure === 'too-long') return m.reset_err_long({ max: MAX_PASSWORD_LENGTH })
+  return null
 }
 
 /** Require a preset colour. Returns true if valid, else calls fail() and returns false. */

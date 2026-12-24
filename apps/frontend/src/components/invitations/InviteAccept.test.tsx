@@ -184,6 +184,21 @@ describe('InviteAccept outcomes', () => {
     })
   })
 
+  it.each([
+    [7, 'The password must be at least 8 characters.'],
+    [129, 'The password must be at most 128 characters.'],
+  ])('explains the length limit for a password of %i characters', async (length, message) => {
+    const fetch = answer(Response.json({ data: preview }))
+    renderPage()
+    fireEvent.change(await screen.findByTestId('invite-name'), { target: { value: 'Clark Kent' } })
+    fireEvent.change(screen.getByTestId('invite-password'), {
+      target: { value: 'a'.repeat(length) },
+    })
+    fireEvent.click(screen.getByTestId('invite-submit'))
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(await acceptances(fetch)).toHaveLength(0)
+  })
+
   it('validates disallowed and over-length names and canonicalizes whitespace before sending', async () => {
     const fetch = answer(Response.json({ data: preview }), async () =>
       Response.json({ errors: [{ code: 'E_EMAIL_IN_USE', message: 'In use.' }] }, { status: 409 })

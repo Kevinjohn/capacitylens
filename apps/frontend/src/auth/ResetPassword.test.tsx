@@ -52,6 +52,28 @@ describe('ResetPassword', () => {
     expect(await screen.findByTestId('reset-invalid')).toBeInTheDocument()
   })
 
+  it.each([
+    [7, 'The password must be at least 8 characters.'],
+    [129, 'The password must be at most 128 characters.'],
+  ])('explains the length limit for a password of %i characters', async (length, message) => {
+    const resetSpy = vi.spyOn(authApi, 'resetPassword')
+    render(
+      <MemoryRouter initialEntries={['/reset-password#token=single-use-token']}>
+        <Routes>
+          <Route path="/reset-password" element={<ResetPassword />} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    fireEvent.change(await screen.findByTestId('reset-new-password'), {
+      target: { value: 'a'.repeat(length) },
+    })
+    fireEvent.click(screen.getByTestId('reset-submit'))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(resetSpy).not.toHaveBeenCalled()
+  })
+
   it('validates password confirmation mismatch before calling resetPassword', async () => {
     const resetSpy = vi.spyOn(authApi, 'resetPassword')
     render(

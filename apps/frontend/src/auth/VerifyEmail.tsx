@@ -2,12 +2,8 @@ import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
-import {
-  MAX_PASSWORD_LENGTH,
-  MIN_PASSWORD_LENGTH,
-  getPasswordLengthFailure,
-} from '@capacitylens/shared/domain/password'
 import { m } from '@/i18n'
+import { resolvePasswordLengthMessage } from '@/lib/validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -71,13 +67,9 @@ function VerifyEmailView({ token }: { token: string | undefined }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!token) return
-    const lengthFailure = getPasswordLengthFailure(password)
-    if (lengthFailure) {
-      setError(
-        lengthFailure === 'too-short'
-          ? m.reset_err_short({ min: MIN_PASSWORD_LENGTH })
-          : m.reset_err_long({ max: MAX_PASSWORD_LENGTH })
-      )
+    const lengthMessage = resolvePasswordLengthMessage(password)
+    if (lengthMessage) {
+      setError(lengthMessage)
       return
     }
     setError(null)

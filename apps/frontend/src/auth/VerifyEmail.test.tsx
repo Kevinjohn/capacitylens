@@ -69,6 +69,24 @@ describe('VerifyEmail outcomes', () => {
     expect(screen.queryByTestId('verify-unavailable')).not.toBeInTheDocument()
   })
 
+  it.each([
+    [7, 'The password must be at least 8 characters.'],
+    [129, 'The password must be at most 128 characters.'],
+  ])('explains the length limit for a password of %i characters', async (length, message) => {
+    vi.spyOn(authApi, 'inspectEmailVerification').mockResolvedValue({
+      data: { valid: true },
+      error: null,
+    })
+    const complete = vi.spyOn(authApi, 'completeEmailVerification')
+    renderPage()
+    fireEvent.change(await screen.findByTestId('verify-password'), {
+      target: { value: 'a'.repeat(length) },
+    })
+    fireEvent.click(screen.getByTestId('verify-submit'))
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(complete).not.toHaveBeenCalled()
+  })
+
   it('reports a committed confirmation as done even when a later step failed', async () => {
     vi.spyOn(authApi, 'inspectEmailVerification').mockResolvedValue({
       data: { valid: true },
