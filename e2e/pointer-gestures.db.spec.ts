@@ -106,6 +106,19 @@ async function expectScheduleScrollSettled(page: Page): Promise<void> {
     .toBe(true)
 }
 
+/** Turns the wheel over the schedule until Clark's row has clearly moved up. */
+async function scrollScheduleDown(page: Page): Promise<void> {
+  const before = await readClarkPoint(page, '2026-06-02')
+  await expect
+    .poll(async () => {
+      // WebKit can scroll by less than one wheel event asks for while a button is held.
+      await page.mouse.wheel(0, 60)
+      return (await readClarkPoint(page, '2026-06-02')).y
+    })
+    .toBeLessThanOrEqual(before.y - 40)
+  await expectScheduleScrollSettled(page)
+}
+
 test.beforeEach(async ({ page }) => {
   // Tall enough to show every row, and two weeks show both Clark's booking and his free week.
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -150,12 +163,7 @@ test.describe('Schedule gestures with a mouse', { tag: '@engine' }, () => {
   test('scrolling with the wheel during a draw keeps its person and days', async ({ page }) => {
     await prepareVerticalScroll(page)
     await pressAndMove(page, '2026-06-08', '2026-06-10')
-    const before = await readClarkPoint(page, '2026-06-08')
-
-    await page.mouse.wheel(0, 60)
-    await expect
-      .poll(async () => (await readClarkPoint(page, '2026-06-08')).y)
-      .toBeLessThanOrEqual(before.y - 40)
+    await scrollScheduleDown(page)
     await expect(getDrawPreview(page)).toBeVisible()
 
     const end = await readClarkPoint(page, '2026-06-11')
@@ -176,13 +184,7 @@ test.describe('Schedule gestures with a mouse', { tag: '@engine' }, () => {
     await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x, y + 10, { steps: 4 })
-    const before = await readClarkPoint(page, '2026-06-02')
-
-    await page.mouse.wheel(0, 60)
-    await expect
-      .poll(async () => (await readClarkPoint(page, '2026-06-02')).y)
-      .toBeLessThanOrEqual(before.y - 40)
-    await expectScheduleScrollSettled(page)
+    await scrollScheduleDown(page)
 
     const target = await readClarkPoint(page, '2026-06-02')
     await page.mouse.move(target.x, target.y, { steps: 8 })
