@@ -27,10 +27,9 @@ interface AssertScopedRefsOptions {
   data: AppData
   companyId: ID
   key: ScopedEntityKey
+  /** The complete row to store. A field left out holds no value. */
   record: Record<string, unknown>
   existing?: ScopedEntity | Record<string, unknown> | undefined
-  /** The record is a complete row, so an absent required parent is refused even on an update. */
-  fullRow?: boolean
 }
 
 type ScopedRefsContext = {
@@ -39,7 +38,6 @@ type ScopedRefsContext = {
   record: Record<string, unknown>
   previous: Record<string, unknown> | undefined
   isPresent: (field: string) => boolean
-  isSupplied: (field: string) => boolean
   isUnchanged: (field: string) => boolean
   assertRef: (field: string, table: ScopedEntityKey, message: string) => void
 }
@@ -58,9 +56,8 @@ function createScopedRefsContext({
   existing,
 }: CreateScopedRefsContextOptions): ScopedRefsContext {
   const isPresent = (field: string) => record[field] !== undefined && record[field] !== null
-  const isSupplied = (field: string) => Object.prototype.hasOwnProperty.call(record, field)
   // Reading loose field names off the stored row is safe: an absent field is undefined and can
-  // only equal an equally absent patch field, which is an unchanged no-op.
+  // only equal an equally absent record field, which is an unchanged no-op.
   const previous = existing as Record<string, unknown> | undefined
   // An unchanged id was already proven in-company when it was written.
   const isUnchanged = (field: string) => previous !== undefined && record[field] === previous[field]
@@ -87,7 +84,6 @@ function createScopedRefsContext({
     record,
     previous,
     isPresent,
-    isSupplied,
     isUnchanged,
     assertRef,
   }
@@ -97,21 +93,14 @@ interface AssertRequiredRefOptions {
   field: string
   table: ScopedEntityKey
   message: string
-  existing: ScopedEntity | Record<string, unknown> | undefined
-  fullRow: boolean | undefined
 }
 
 function assertRequiredRef(
   context: ScopedRefsContext,
-  { field, table, message, existing, fullRow }: AssertRequiredRefOptions
+  { field, table, message }: AssertRequiredRefOptions
 ): void {
-  if (context.isPresent(field)) {
-    context.assertRef(field, table, message)
-    return
-  }
-  if (existing === undefined || fullRow === true || context.isSupplied(field)) {
-    throwDomainError('E_REFERENCE_WRONG_COMPANY', message)
-  }
+  if (!context.isPresent(field)) throwDomainError('E_REFERENCE_WRONG_COMPANY', message)
+  context.assertRef(field, table, message)
 }
 
 function assertActivityKind(context: ScopedRefsContext): void {
@@ -185,26 +174,19 @@ function assertActivityRefs(context: ScopedRefsContext): void {
 // Resource reference rules intentionally combines kind-dependent project and avatar invariants.
 
 function assertResourceRefs(context: ScopedRefsContext): void {
-  const { record, previous, isSupplied, assertRef } = context
-  const mergedKind = isSupplied('kind') ? record.kind : previous?.kind
-  const mergedProjectId = isSupplied('projectId') ? record.projectId : previous?.projectId
-  const projectBindingChanged = isSupplied('kind') || isSupplied('projectId')
-  const hasProject = mergedProjectId !== undefined && mergedProjectId !== null
-  const hasKind = mergedKind !== undefined && mergedKind !== null
-  const mergedAvatarUrl = isSupplied('avatarUrl') ? record.avatarUrl : previous?.avatarUrl
-  if (mergedAvatarUrl != null) {
-    if (mergedKind !== 'person') {
+  const { record, isPresent, assertRef } = context
+  if (isPresent('avatarUrl')) {
+    if (record.kind !== 'person') {
       throwDomainError('E_RESOURCE_AVATAR_URL_FORBIDDEN', 'Only a person can have an avatar URL.')
     }
-    const avatarUrl = parseResourceAvatarUrl(mergedAvatarUrl)
-    if (avatarUrl !== mergedAvatarUrl) {
+    if (parseResourceAvatarUrl(record.avatarUrl) !== record.avatarUrl) {
       throwDomainError(
         'E_RESOURCE_AVATAR_URL_INVALID',
         'Avatar URL must be a normalised HTTPS URL without credentials.'
       )
     }
   }
-  if (projectBindingChanged && hasProject && hasKind && mergedKind !== 'placeholder') {
+  if (isPresent('projectId') && isPresent('kind') && record.kind !== 'placeholder') {
     throwDomainError(
       'E_RESOURCE_PROJECT_FORBIDDEN',
       'Only a placeholder can be assigned to a project.'
@@ -229,7 +211,7 @@ function assertResourceKindImmutable(
 /** Check catalogue references within companyId without checking the record’s own company.
  * Allocation and time-off references have separate validators. Existing must be the owned stored row.
  * Unchanged references may be absent from an active-only client set; their missing/inactive target checks are skipped, but a resolved foreign-company target still fails.
- * Creates and full project/phase rows require their parent; partial updates may omit the parent but cannot clear it.
+ * A project or phase requires its parent.
  * Ordinary resource updates cannot change kind.
  * @throws DomainError on a violation; callers must not persist the write. */
 export function assertScopedRefs({
@@ -238,7 +220,6 @@ export function assertScopedRefs({
   key,
   record,
   existing,
-  fullRow,
 }: AssertScopedRefsOptions): void {
   const context = createScopedRefsContext({ data, companyId, record, existing })
   if (key === 'resources') assertResourceKindImmutable(context.previous, record)
@@ -248,8 +229,6 @@ export function assertScopedRefs({
         field: 'clientId',
         table: 'clients',
         message: 'Project must reference a client in this company.',
-        existing,
-        fullRow,
       })
       break
     case 'phases':
@@ -257,8 +236,6 @@ export function assertScopedRefs({
         field: 'projectId',
         table: 'projects',
         message: 'Phase must reference a project in this company.',
-        existing,
-        fullRow,
       })
       break
     case 'activities':

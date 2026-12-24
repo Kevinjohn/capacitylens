@@ -4,7 +4,6 @@ import { assertAllocationRefs, assertScopedRefs } from '#services/planning/asser
 import {
   A1,
   captureFailure,
-  makePerson,
   makePlaceholder,
   type Failure,
 } from '#tests/helpers/planning/assertion_test_kit'
@@ -17,7 +16,6 @@ import {
   avatarForbidden,
   avatarInvalid,
   bindingForbidden,
-  boundPerson,
   boundPlaceholder,
   discipline,
   externalHours,
@@ -47,7 +45,7 @@ import {
 } from '#tests/helpers/planning/refs_cases'
 
 test.group('assertScopedRefs projects', () => {
-  for (const [title, expected, record, existing, options] of [
+  for (const [title, expected, record, existing] of [
     ['accepts an active in-company client', pass, { clientId: 'c1' }],
     ['rejects a non-string client id', projectClient, { clientId: 42 }],
     ['rejects a missing client', projectClient, { clientId: 'c-missing' }],
@@ -56,7 +54,6 @@ test.group('assertScopedRefs projects', () => {
     ['requires the client on create', projectClient, {}],
     ['rejects a null client on create', projectClient, { clientId: null }],
     ['rejects an update clearing the client', projectClient, { clientId: null }, storedProject],
-    ['lets a partial update omit the client', pass, { name: 'Renamed' }, storedProject],
     ['accepts a changed active client', pass, { clientId: 'c1' }, storedProject],
     ['rejects a changed archived client', projectClient, { clientId: 'c-archived' }, storedProject],
     [
@@ -93,7 +90,6 @@ test.group('assertScopedRefs projects', () => {
             key: 'projects',
             record,
             existing,
-            ...options,
           })
         ),
         expected
@@ -103,13 +99,13 @@ test.group('assertScopedRefs projects', () => {
 })
 
 test.group('assertScopedRefs phases', () => {
-  for (const [title, expected, record, existing, options] of [
+  for (const [title, expected, record, existing] of [
     ['accepts an in-company project', pass, { projectId: 'p1' }],
     ['rejects a project in another company', phaseProject, { projectId: 'p-loft' }],
     ['rejects a project whose client is archived', phaseProject, { projectId: 'p-hidden' }],
     ['requires the project on create', phaseProject, { name: 'No parent' }],
     ['rejects a null project on create', phaseProject, { projectId: null }],
-    ['requires the project on a full row', phaseProject, {}, storedPhase, { fullRow: true }],
+    ['requires the project on an update', phaseProject, {}, storedPhase],
     ['rejects an update clearing the project', phaseProject, { projectId: null }, storedPhase],
     [
       'rejects an update unsetting the project',
@@ -117,8 +113,6 @@ test.group('assertScopedRefs phases', () => {
       { projectId: undefined },
       storedPhase,
     ],
-    ['lets a partial update omit the project', pass, { name: 'Delivery' }, storedPhase],
-    ['lets a non-full row omit it', pass, { name: 'Delivery' }, storedPhase, { fullRow: false }],
     [
       'accepts an unrelated edit beneath an archived client',
       pass,
@@ -135,7 +129,6 @@ test.group('assertScopedRefs phases', () => {
             key: 'phases',
             record,
             existing,
-            ...options,
           })
         ),
         expected
@@ -145,7 +138,7 @@ test.group('assertScopedRefs phases', () => {
 })
 
 test.group('assertScopedRefs activities', () => {
-  for (const [title, expected, record, existing, options] of [
+  for (const [title, expected, record, existing] of [
     ['requires a project for a project activity', projectRequired, { kind: 'project', name: 'T' }],
     ['accepts a project activity with a project', pass, { kind: 'project', projectId: 'p1' }],
     ['rejects a dangling project', activityProject, { projectId: 'ghost' }],
@@ -234,7 +227,6 @@ test.group('assertScopedRefs activities', () => {
             key: 'activities',
             record,
             existing,
-            ...options,
           })
         ),
         expected
@@ -244,18 +236,12 @@ test.group('assertScopedRefs activities', () => {
 })
 
 test.group('assertScopedRefs resources', () => {
-  for (const [title, expected, record, existing, options] of [
+  for (const [title, expected, record, existing] of [
     ['lets a person carry an avatar URL', pass, { kind: 'person', avatarUrl: avatar }],
     [
       'forbids an avatar on a placeholder',
       avatarForbidden,
       { kind: 'placeholder', avatarUrl: avatar },
-    ],
-    [
-      'forbids a stored avatar on a placeholder',
-      avatarForbidden,
-      { name: 'Batgirl' },
-      makePerson('ph', { kind: 'placeholder', avatarUrl: avatar }),
     ],
     [
       'rejects an http avatar URL',
@@ -281,28 +267,10 @@ test.group('assertScopedRefs resources', () => {
       { kind: 'external', projectId: 'p1' },
     ],
     [
-      'forbids a stored binding when kind is supplied',
-      bindingForbidden,
-      { kind: 'person' },
-      boundPerson,
-    ],
-    [
       'forbids a binding supplied to a stored person',
       bindingForbidden,
-      { projectId: 'p1' },
+      { ...storedPerson, projectId: 'p1' },
       storedPerson,
-    ],
-    [
-      'leaves a stored binding alone on an unrelated edit',
-      pass,
-      { name: 'Clark Kent' },
-      boundPerson,
-    ],
-    [
-      'leaves a legacy binding to a missing project alone',
-      pass,
-      { name: 'Renamed' },
-      makePerson('r1', { projectId: 'legacy-project' }),
     ],
     ['accepts a project on a placeholder', pass, { kind: 'placeholder', projectId: 'p1' }],
     ['skips the binding rule without a known kind', pass, { projectId: 'p1' }],
@@ -355,7 +323,6 @@ test.group('assertScopedRefs resources', () => {
             key: 'resources',
             record,
             existing,
-            ...options,
           })
         ),
         expected
