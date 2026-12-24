@@ -93,6 +93,9 @@ function beginGesture(input: GestureInput) {
     },
     onRelease: (next) => {
       dispatchDraw({ type: 'end' })
+      // With several buttons held, the last one released ends the pointer, and only the button that
+      // started the draw may commit it.
+      if (next.button !== 0) return
       finishGesture(latestInputRef.current, { laneRef, startX, event: next })
     },
     onCancel: () => dispatchDraw({ type: 'end' }),

@@ -151,6 +151,7 @@ function GestureLayers({ barTop, draw, geometry, hoverDay, onDraw }: LayersProps
       )}
       {draw && (
         <div
+          data-testid="draw-preview"
           className="pointer-events-none absolute rounded border-2 border-brand bg-brand/20"
           style={{
             left: geometry.x(Math.min(draw.a, draw.b)),
