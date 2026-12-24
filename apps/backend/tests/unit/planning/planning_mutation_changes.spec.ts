@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import { seed } from '#services/seed/seed'
 import { changesNothing, listAuditedEntities } from '#services/planning/mutation_changes'
 import type { WrittenRow } from '#services/planning/writer'
@@ -33,7 +34,7 @@ test.group('planning no-change detection', () => {
 })
 
 test.group('planning audited entities', () => {
-  /** The seed company with `count` extra copies of its first allocation, each under a fresh id. */
+  /** The active seed company with `count` extra copies of its first allocation, each under a fresh id. */
   function withAllocations(count: number) {
     const data = seed()
     const template = data.allocations[0]!
@@ -41,7 +42,10 @@ test.group('planning audited entities', () => {
       ...template,
       id: `bulk-${index}`,
     }))
-    return { data: { ...data, allocations: [...data.allocations, ...extra] }, extra }
+    return {
+      data: buildActiveData({ ...data, allocations: [...data.allocations, ...extra] }),
+      extra,
+    }
   }
 
   test('names a table only for a row visible before or after the write', ({ assert }) => {

@@ -1,5 +1,4 @@
 import { isDeepStrictEqual } from 'node:util'
-import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import type { Role } from '@capacitylens/shared/account/types'
 import { APP_DATA_KEYS, type AppData, type AppDataKey } from '@capacitylens/shared/types/entities'
 import type { ProjectedPlanningRow } from '#validators/planning/contracts'
@@ -113,9 +112,13 @@ export function buildLifecycleProjectionChanges(
  * The tables an operation wrote, for the audit entry. A row hidden from the active projection both
  * before and after the write is left out, so a write to already-hidden rows names no table.
  */
-export function listAuditedEntities(written: WrittenRow[], before: AppData, after: AppData) {
-  const visibleBefore = indexVisibleIds(buildActiveData(before))
-  const visibleAfter = indexVisibleIds(buildActiveData(after))
+export function listAuditedEntities(
+  written: WrittenRow[],
+  beforeActive: AppData,
+  afterActive: AppData
+) {
+  const visibleBefore = indexVisibleIds(beforeActive)
+  const visibleAfter = indexVisibleIds(afterActive)
   return [
     ...new Set(
       written

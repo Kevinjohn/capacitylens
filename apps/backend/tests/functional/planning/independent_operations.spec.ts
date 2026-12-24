@@ -15,7 +15,12 @@ import {
   trusted,
   validationSentence,
 } from '#tests/helpers/planning/functional_helpers'
-import { mutationInput, replyBody, validationErrors } from '#tests/helpers/planning/mutations'
+import {
+  mutate,
+  mutationInput,
+  replyBody,
+  validationErrors,
+} from '#tests/helpers/planning/mutations'
 import { signedInAs } from '#tests/helpers/authenticated_data_fixture'
 import { firstError } from '#tests/helpers/http_errors'
 
@@ -383,6 +388,36 @@ test.group('independent typed planning operations', (group) => {
     assert.isAbove(reported!.projects, 0)
     assert.isAbove(reported!.activities, 0)
     assert.isAbove(reported!.allocations, 0)
+  })
+
+  test('the audit entry names no table for a row an archived parent already hides', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const { cookie } = await loginAsMember()
+    const { projects, clients } = await readState(companyId, true)
+    const project = projects.find((row) =>
+      clients.some((parent) => parent.id === row.clientId && !parent.builtin)
+    )!
+    for (const [index, [entity, id, tables]] of (
+      [
+        ['clients', project.clientId, ['clients']],
+        ['projects', project.id, []],
+      ] as const
+    ).entries()) {
+      const archived = await mutate(client, cookie, index, {
+        operation: 'catalogue.archive',
+        entity: { entity, id },
+      })
+      archived.assertStatus(200)
+      const entry = await db
+        .from('audit_entries')
+        .where({ company_id: companyId, entity_id: replyBody(archived).mutationId })
+        .firstOrFail()
+      assert.deepEqual(JSON.parse(entry.details), { changedFields: tables })
+    }
   })
 
   test('the built-in Internal client rejects both lifecycle verbs without mutation', async ({
