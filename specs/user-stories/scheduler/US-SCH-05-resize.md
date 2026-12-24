@@ -44,10 +44,10 @@ flowchart TD
   Bar["Editable Work-mode AllocationBar grip arms useDragResize"] --> Gesture["Preview resize-start or resize-end on source row"]
   Gesture -->|below drag threshold| Edit["Click activation can open edit"]
   Gesture -->|Escape, pointer cancel or lost capture| Cancel["Clear preview; no request"]
-  Gesture -->|release| Guard["commitPointerGesture stops zero delta and checks effective days"]
+  Gesture -->|release| Guard["commitPointerGesture calls resolveBookingLanding, which stops zero delta and checks effective days"]
   Guard -->|unchanged| Cancel
   Guard -->|no effective days without override| Notice["Show error; no request"]
-  Guard -->|valid| Dates["resolveGestureResult clamps the dragged edge and derives Days-mode load"]
+  Guard -->|valid| Dates["resolveBookingLanding clamps the dragged edge and derives Days-mode load"]
   Dates --> Diff["savePointerCommit → updateAllocation"]
   Diff -->|no diff| Cancel
   Diff -->|changes| Intent["sendPlanningIntent sends allocation.update"]
@@ -68,10 +68,11 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
 - [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L70)
 - [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L126)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L65)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
-- [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L24)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L69)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L199)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L238)
+- [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L55)
+- [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L93)
 - [gestureMath.ts](../../../apps/frontend/src/lib/gestureMath.ts#L81)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L101)
 - [pendingVisualOverlay.ts](../../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)

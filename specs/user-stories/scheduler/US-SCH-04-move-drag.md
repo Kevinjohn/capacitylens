@@ -47,7 +47,7 @@ flowchart TD
   Gesture -->|drag release| Hit["onCommit remeasures lanes and passes the fresh hit to commitPointerGesture"]
   Hit -->|same row or no other hit and zero delta| Cancel
   Hit -->|different resource| Reassign["Follow allocation.reassign path"]
-  Hit -->|No different target and nonzero horizontal delta| Dates["resolveGestureResult moves whole-day span and preserves load"]
+  Hit -->|No different target and nonzero horizontal delta| Dates["resolveBookingLanding moves whole-day span and preserves load"]
   Dates --> Diff["savePointerCommit calls updateAllocation, which checks for a change before sending"]
   Diff -->|unchanged| Cancel
   Diff -->|changes| Intent["sendPlanningIntent sends allocation.update"]
@@ -68,10 +68,10 @@ The slide math uses literal calendar movement for Ignore working days or zero me
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
 - [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L99)
 - [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L126)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L262)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L302)
-- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L451)
-- [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L40)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L199)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L238)
+- [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L373)
+- [allocationDrag.ts](../../../apps/frontend/src/components/scheduler/allocationDrag.ts#L93)
 - [gestureMath.ts](../../../apps/frontend/src/lib/gestureMath.ts#L110)
 - [planningActions.ts](../../../apps/frontend/src/store/planningActions.ts#L385)
 - [allocation_intent_service.ts](../../../apps/backend/app/services/planning/handlers/allocation_intent_service.ts#L101)
