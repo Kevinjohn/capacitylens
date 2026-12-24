@@ -400,6 +400,15 @@ describe('a refused gesture', () => {
     expectNothingSaved()
   })
 
+  it('saves nothing when another button is the last one released', async () => {
+    await renderBar(thursdayToFriday)
+    dragBar({ allocation: thursdayToFriday, mode: 'move', deltaDays: -1 })
+    expect(readBarDates()).not.toEqual(thursdayToFriday)
+    fireEvent.pointerUp(document, { pointerId: 1, button: 2 })
+    expect(readBarDates()).toEqual(thursdayToFriday)
+    expectNothingSaved()
+  })
+
   it('keeps the stored dates when a drag covers no whole day on its own row', async () => {
     // A move would shorten this Friday-to-Sunday booking to its one working day.
     const stored = range('2026-06-05', '2026-06-07')
