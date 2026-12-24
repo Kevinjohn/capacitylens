@@ -2,7 +2,8 @@
 
 This matrix maps user actions to stories across the application, including capabilities that
 previously had no standalone story. Read the linked story for form fields, access conditions,
-entry points and implementation sources. **New** marks the seven stories first documented in this refresh.
+entry points and implementation sources. **New** marks the stories first documented in this refresh:
+US-DAT-11, US-INS-25, US-INS-26, US-INS-27, US-SCH-21, US-TEAM-17 and US-TEAM-18.
 **Existing** includes earlier stories whose text or diagrams changed.
 
 The inventory covers ordinary pages and their forms, lists and menus; schedule gestures,
@@ -13,6 +14,8 @@ Hidden and removed entries preserve the reason for the feature without implying 
 Reviewed against the [pinned source and route map](REFERENCE.md#reading-the-catalogue) and [product decisions](../decisions.md). This is a product capability
 inventory, not an assertion that every runtime, security or error-path test has passed. See
 [decision gaps](GAPS.md) for differences, and [reference](REFERENCE.md) for source and screen maps.
+
+<!-- generated:story-tables by `pnpm run docs:stories`; do not edit -->
 
 ## Accessibility
 
@@ -329,3 +332,5 @@ inventory, not an assertion that every runtime, security or error-path test has 
 | [US-TBR-06](toolbar/US-TBR-06-undo-redo-buttons.md)  | Undo / Redo toolbar buttons                           | Editor, Admin or Owner                                                                                    | Current | Existing  |
 | [US-TBR-07](toolbar/US-TBR-07-undo-redo-keyboard.md) | Undo / Redo with keyboard shortcuts                   | Editor, Admin or Owner to perform a history step. Company-shell shortcut capture also applies to viewers. | Current | Existing  |
 | [US-TBR-08](toolbar/US-TBR-08-week-start-snap.md)    | Navigation re-anchors the left edge to the week start | Viewer, Editor, Admin or Owner                                                                            | Current | Existing  |
+
+<!-- /generated:story-tables -->
