@@ -7,10 +7,8 @@ import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
 import { seedForCurrentWeek } from '#database/seed_data/seed'
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
-import type { LucidModel } from '@adonisjs/lucid/types/model'
-import type { AppDataKey } from '@capacitylens/shared/types/entities'
-import { productModels } from '#services/models/product_models'
-import { rowAttributes } from '#services/models/row_attributes'
+import { APP_DATA_WRITE_ORDER, SCOPED_KEYS } from '@capacitylens/shared/types/entities'
+import { ProductRowService, type ProductRows } from '#services/product_row_service'
 import capacitylens from '#config/capacitylens'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import User from '#models/user'
@@ -21,15 +19,18 @@ export class DisposableDemoService {
   #developmentBootstrap: DevelopmentBootstrapService
   #initialCompanyAccess: InitialCompanyAccessService
   #installationCompany: InstallationCompanyService
+  #productRows: ProductRowService
 
   constructor(
     developmentBootstrap: DevelopmentBootstrapService,
     initialCompanyAccess: InitialCompanyAccessService,
-    installationCompany: InstallationCompanyService
+    installationCompany: InstallationCompanyService,
+    productRows: ProductRowService
   ) {
     this.#developmentBootstrap = developmentBootstrap
     this.#initialCompanyAccess = initialCompanyAccess
     this.#installationCompany = installationCompany
+    this.#productRows = productRows
   }
 
   /**
@@ -47,17 +48,11 @@ export class DisposableDemoService {
       const data = seedForCurrentWeek(capacitylens.fixedToday)
       const company = data.companies.find((row) => row.id === 'a-studio')
       if (!company) throw new Error('Disposable demo company is missing')
-      for (const key of Object.keys(productModels) as AppDataKey[]) {
-        const rows: readonly object[] =
-          key === 'companies'
-            ? [company]
-            : data[key].filter((row) => 'companyId' in row && row.companyId === company.id)
-        const Model: LucidModel = productModels[key]
-        await Model.createMany(
-          rows.map((row) => rowAttributes(Model, row)),
-          { client: trx }
-        )
+      const rows: ProductRows = { companies: [company] }
+      for (const key of SCOPED_KEYS) {
+        rows[key] = data[key].filter((row) => row.companyId === company.id)
       }
+      await this.#productRows.insertRows(trx, APP_DATA_WRITE_ORDER, rows)
       await this.#initialCompanyAccess.initializeCompanyAccess(trx, {
         companyId: company.id,
         ownerId,

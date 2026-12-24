@@ -27,26 +27,22 @@ test.group('main seeder', () => {
           'INSERT INTO audit_entries (id,company_id,operation,entity,created_at,updated_at) VALUES (?,?,?,?,?,?)'
         )
         .run('seed-survival', company.id, 'operator.note', 'installation', now, now)
-      const before = Object.fromEntries(
-        [
-          'companies',
-          'clients',
-          'disciplines',
-          'projects',
-          'phases',
-          'resources',
-          'activities',
-          'allocations',
-          'time_off',
-          'closures',
-        ].map((table) => [
-          table,
-          Number(
-            (database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as { count: number })
-              .count
-          ),
-        ])
-      )
+      const readRows = (source: ReturnType<typeof fixture.inspect>) =>
+        Object.fromEntries(
+          [
+            'companies',
+            'clients',
+            'disciplines',
+            'projects',
+            'phases',
+            'resources',
+            'activities',
+            'allocations',
+            'time_off',
+            'closures',
+          ].map((table) => [table, source.prepare(`SELECT * FROM ${table} ORDER BY id`).all()])
+        )
+      const before = readRows(database)
       database.close()
       const second = fixture.command(['db:seed'])
       assert.equal(second.status, 0, second.output)
@@ -67,13 +63,7 @@ test.group('main seeder', () => {
         ).count,
         1
       )
-      for (const [table, count] of Object.entries(before))
-        assert.equal(
-          (after.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as { count: number })
-            .count,
-          count,
-          table
-        )
+      assert.deepEqual(readRows(after), before)
       after.close()
       assert.isTrue(existsSync(fixture.databasePath))
     } finally {

@@ -1,17 +1,25 @@
-import { seed } from '#database/seed_data/seed'
+import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
-import type { LucidModel } from '@adonisjs/lucid/types/model'
-import type { AppDataKey } from '@capacitylens/shared/types/entities'
+import { APP_DATA_WRITE_ORDER } from '@capacitylens/shared/types/entities'
+import { seed } from '#database/seed_data/seed'
 import { productModels } from '#services/models/product_models'
-import { rowAttributes } from '#services/models/row_attributes'
+import { ProductRowService, type ProductRows } from '#services/product_row_service'
 
 /** The development and test seed rows. */
+@inject()
 export class SeedRowService {
+  #productRows: ProductRowService
+
+  constructor(productRows: ProductRowService) {
+    this.#productRows = productRows
+  }
+
   /** Add the seed rows without replacing operator data or audit history. */
   async insertSeed() {
     await db.transaction(async (trx) => {
       const data = seed()
-      for (const key of Object.keys(productModels) as AppDataKey[]) {
+      const missing: ProductRows = {}
+      for (const key of APP_DATA_WRITE_ORDER) {
         const rows: readonly { id: string }[] = data[key]
         if (rows.length === 0) continue
         // Keep existing rows even when the seed id belongs to another company.
@@ -23,12 +31,9 @@ export class SeedRowService {
           )
           .select('id')
         const existing = new Set(stored.map((row) => String(row.id)))
-        const Model: LucidModel = productModels[key]
-        await Model.createMany(
-          rows.filter((row) => !existing.has(row.id)).map((row) => rowAttributes(Model, row)),
-          { client: trx }
-        )
+        missing[key] = rows.filter((row) => !existing.has(row.id))
       }
+      await this.#productRows.insertRows(trx, APP_DATA_WRITE_ORDER, missing)
     })
   }
 }
