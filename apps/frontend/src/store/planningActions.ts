@@ -15,7 +15,6 @@ import type {
   Discipline,
   Entity,
   ID,
-  Phase,
   Project,
   ScopedEntityKey,
 } from '@capacitylens/shared/types/entities'
@@ -51,7 +50,7 @@ import type {
   StoreState,
 } from './types'
 
-type CatalogueKey = 'clients' | 'projects' | 'phases' | 'activities' | 'disciplines'
+type CatalogueKey = 'clients' | 'projects' | 'activities' | 'disciplines'
 
 const applyPatch = <T extends Entity>(row: T, patch: Patch<T>): T => {
   const next = { ...row, ...patch }
@@ -176,7 +175,7 @@ export function createPlanningActions(
     return row
   }
 
-  const createCatalogue = async <T extends Client | Project | Phase | Activity | Discipline>(
+  const createCatalogue = async <T extends Client | Project | Activity | Discipline>(
     key: CatalogueKey,
     fields: Omit<Draft<T>, 'sortOrder'>
   ): Promise<CreateResult<T>> => {
@@ -218,21 +217,6 @@ export function createPlanningActions(
     )
   }
 
-  const deleteCatalogue = async (
-    key: 'phases' | 'disciplines',
-    id: string,
-    expectedUpdatedAt?: string
-  ) => {
-    const companyId = requireCompany()
-    if (blocked()) return
-    const original = owned(key, id, companyId)
-    if (!original) return
-    await send({
-      intent: { operation: 'catalogue.delete', entity: { entity: key, id } },
-      expectedUpdatedAt: expectedUpdatedAt ?? original.updatedAt,
-    })
-  }
-
   const prepareAllocationDraft = (input: Draft<Allocation>) => {
     const companyId = requireCompany()
     if (blocked()) return null
@@ -245,8 +229,16 @@ export function createPlanningActions(
     addDiscipline: (input) => createCatalogue<Discipline>('disciplines', input),
     updateDiscipline: (id, patch, expectedUpdatedAt) =>
       updateCatalogue('disciplines', id, patch, expectedUpdatedAt),
-    deleteDiscipline: (id, expectedUpdatedAt) =>
-      deleteCatalogue('disciplines', id, expectedUpdatedAt),
+    deleteDiscipline: async (id, expectedUpdatedAt) => {
+      const companyId = requireCompany()
+      if (blocked()) return
+      const original = owned('disciplines', id, companyId)
+      if (!original) return
+      await send({
+        intent: { operation: 'catalogue.delete', entity: { entity: 'disciplines', id } },
+        expectedUpdatedAt: expectedUpdatedAt ?? original.updatedAt,
+      })
+    },
 
     addClient: (input) => createCatalogue<Client>('clients', input),
     updateClient: (id, patch, expectedUpdatedAt) =>
@@ -255,11 +247,6 @@ export function createPlanningActions(
     addProject: (input) => createCatalogue<Project>('projects', input),
     updateProject: (id, patch, expectedUpdatedAt) =>
       updateCatalogue('projects', id, patch, expectedUpdatedAt),
-
-    addPhase: (input) => createCatalogue<Phase>('phases', input),
-    updatePhase: (id, patch, expectedUpdatedAt) =>
-      updateCatalogue('phases', id, patch, expectedUpdatedAt),
-    deletePhase: (id, expectedUpdatedAt) => deleteCatalogue('phases', id, expectedUpdatedAt),
 
     addActivity: (input) => createCatalogue<Activity>('activities', input),
     updateActivity: (id, patch, expectedUpdatedAt) =>

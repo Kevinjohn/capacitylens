@@ -1,5 +1,6 @@
 import { requireCreated } from '@/test/requireCreated'
 import { describe, it, expect, beforeEach } from 'vitest'
+import { createId } from '@capacitylens/shared/lib/id'
 import { useStore } from './useStore'
 import {
   makeResourceDraft,
@@ -59,15 +60,6 @@ describe('store CRUD covers every entity', () => {
     await s().updateProject(p.id, { name: 'P2' })
     expect(s().data.projects[0]?.name).toBe('P2')
   })
-  it('phases: add / update / delete', async () => {
-    const c = await requireCreated(s().addClient({ name: 'Ferris', color: '#1' }))
-    const p = await requireCreated(s().addProject({ name: 'P', clientId: c.id, color: '#2' }))
-    const ph = await requireCreated(s().addPhase({ name: 'Discovery', projectId: p.id }))
-    await s().updatePhase(ph.id, { name: 'Disco' })
-    expect(s().data.phases[0]?.name).toBe('Disco')
-    await s().deletePhase(ph.id)
-    expect(s().data.phases).toHaveLength(0)
-  })
   it('activities: add / update / delete', async () => {
     const c = await requireCreated(s().addClient({ name: 'Ferris', color: '#1' }))
     const p = await requireCreated(s().addProject({ name: 'P', clientId: c.id, color: '#2' }))
@@ -109,18 +101,24 @@ describe('store CRUD covers every entity', () => {
   it('updateActivity preserves the project for a phase-only patch', async () => {
     const c = await requireCreated(s().addClient({ name: 'Ferris', color: '#1' }))
     const p1 = await requireCreated(s().addProject({ name: 'P1', clientId: c.id, color: '#2' }))
-    const ph1 = await requireCreated(s().addPhase({ name: 'Disco', projectId: p1.id }))
+    const phaseId = createId()
+    await s().sendPlanningIntent({
+      intent: {
+        operation: 'catalogue.create',
+        entity: { entity: 'phases', id: phaseId, fields: { name: 'Disco', projectId: p1.id } },
+      },
+    })
     const t = await requireCreated(
       s().addActivity({
         name: 'T',
         kind: 'project',
         projectId: p1.id,
-        phaseId: ph1.id,
+        phaseId,
       })
     )
 
-    await expect(s().updateActivity(t.id, { phaseId: ph1.id })).resolves.toBeUndefined()
-    expect(s().data.activities[0]).toMatchObject({ projectId: p1.id, phaseId: ph1.id })
+    await expect(s().updateActivity(t.id, { phaseId })).resolves.toBeUndefined()
+    expect(s().data.activities[0]).toMatchObject({ projectId: p1.id, phaseId })
   })
   it('resources: add / update', async () => {
     const r = await requireCreated(s().addResource({ ...personDraft }))
