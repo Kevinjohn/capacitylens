@@ -14,6 +14,7 @@ As an Owner or Admin, I want to end a member's sessions without changing their a
 - **Sign out everywhere** appears in **More actions** for another manageable member, active or suspended, and asks **Sign this member out everywhere?** The confirm action is **Sign out everywhere**. The current actor and the Owner cannot be selected.
 - On confirmation, all the member's sessions end. Their next request asks them to sign in again; their membership and role stay unchanged. The action is refused while viewing as a member.
 - A confirmed result shows a notice. A refusal shows its error. An uncertain result shows a warning and reconciles member access before another attempt.
+- The API returns the member ID and the number of sessions ended. Repeating a request with the same `X-Account-Operation-Id` and `Idempotency-Key` returns the original result without ending sessions again, if the caller can still manage members.
 
 ## User flow
 

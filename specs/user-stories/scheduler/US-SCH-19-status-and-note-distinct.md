@@ -14,7 +14,7 @@ As an Editor, I want status and notes to look distinct on allocation bars so tha
 
 ## Acceptance criteria
 
-- Tentative allocations use hatching and a dashed border. Confirmed uses the standard bar. Completed adds a checkmark that can be truncated with the label.
+- Tentative allocations use hatching and a dashed border. Confirmed uses the standard bar. Completed adds a checkmark that can be truncated with the label. The bar’s accessible name states Tentative or Completed, and adds nothing for Confirmed.
 - A note appends a bullet to its visible bar label when it fits. In Work mode, hover or focus for status and note details.
 
 ## User flow

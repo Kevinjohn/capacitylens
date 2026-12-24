@@ -20,7 +20,7 @@ The following is the retained intended field, unavailable in the current UI.
 
 ## User flow
 
-**Unavailable today:** The intended flow cannot be performed because the Activity form has no Phase picker. A name-only edit preserves the existing phase. Changing Project or leaving Project-specific clears the phase even if you return to the original Project and Kind before saving.
+**Unavailable today:** The intended flow cannot be performed because the Activity form has no Phase picker. A name-only edit preserves the existing phase. Changing Project or leaving Project-specific clears the phase even if you return to the original Project and Kind before saving. The planning API still accepts a phase for a project-specific activity. A new or changed phase must belong to that project, and an unchanged stored phase and project are accepted as they are.
 
 ```mermaid
 flowchart TD

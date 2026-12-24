@@ -16,6 +16,7 @@ As an Editor, I want allocation details available on hover or focus so that I ca
 
 - In Work mode, hovering over or focusing an allocation bar opens its detail popover. Escape, blur, pointer leave or an editor’s pointer-down on the bar dismisses it, including a click below the drag threshold. Hover and focus events during an active pointer gesture leave the popover closed through release.
 - The popover shows the activity name; **{project} · {client}** when both are available, or just the available project or client; the date range; hours per day (not in Blocks mode or for external resources); **Tentative** or **Completed** when applicable; **Series through {end}** for a repeating allocation; the Task when Show task field in schedule is on; and the Note when present.
+- The bar’s accessible name says that a note is present for people who can edit, and reads the note text for Viewers.
 
 ## User flow
 

@@ -22,7 +22,7 @@ The following are the retained intended controls, unavailable in the current UI.
 
 ## User flow
 
-**Unavailable today:** The intended flow cannot be performed because the Project form has no phase controls.
+**Unavailable today:** The intended flow cannot be performed because the Project form has no phase controls. The planning API still creates, updates and deletes phases for roles that can edit planning, and refuses an unchanged update.
 
 ```mermaid
 flowchart TD

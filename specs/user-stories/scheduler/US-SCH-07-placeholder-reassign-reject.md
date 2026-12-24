@@ -14,7 +14,7 @@ As an Editor, I want a mismatched placeholder reassignment to be rejected so tha
 
 ## Acceptance criteria
 
-- A reassignment onto a placeholder bound to a different effective project is rejected. A drop that passes date preflight can briefly show a pending bar before the server refuses the reassignment.
+- A reassignment onto a placeholder bound to a different effective project is rejected. A drop that passes date preflight can briefly show a pending bar before the server refuses the reassignment. The effective project is the project of a Project-specific activity, or the project chosen for an All projects activity.
 - The allocation stays unchanged and the user sees a reason.
 
 During a gesture, the store supplies the current confirmed row timestamp for the write. [Sequencing and recovery](US-SCH-21-sequence-and-confirm-schedule-changes.md) covers waiting writes and an unconfirmed reply.

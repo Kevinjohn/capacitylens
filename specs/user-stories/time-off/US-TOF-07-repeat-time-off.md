@@ -18,6 +18,7 @@ As an Editor, I want to create a finite batch of repeating time-off entries so t
 - Monthly on the last {weekday} requires Start to be that month's last matching weekday.
 - A valid preview shows **Creates {count} entries. Final entry: {range}.** **Show all dates** expands every generated range using the company date style. A final entry can end after the cutoff.
 - Saving creates independent literal dated entries with no series field. Each can be edited or deleted separately. **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled, and a dispatched request can still settle.
+- Every entry keeps the original duration. Working days, other time off and closures do not change the dates.
 
 ## User flow
 

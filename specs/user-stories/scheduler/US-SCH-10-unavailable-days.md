@@ -15,6 +15,8 @@ As an Editor, I want non-working and time-off days distinguished so that I can p
 ## Acceptance criteria
 
 - At a base day width of at least 18 px, zero-capacity or creation-blocked dates are shaded. These include applicable non-working days, closure or time-off dates, and days outside personal start/end availability. The lower half of an otherwise available personal half day is shaded.
+- External rows follow the company working days and show no time-off or closure shading.
+- A draw can still open the form on a shaded day outside personal availability dates. Saving checks the dates separately.
 - At coarser zoom the day shading is omitted; time off still shows as its own block (see [US-SCH-11](US-SCH-11-time-off-block.md)).
 
 ## User flow

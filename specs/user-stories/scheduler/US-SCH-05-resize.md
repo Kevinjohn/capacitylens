@@ -14,8 +14,9 @@ As an Editor, I want to resize an allocation by its edge so that I can change it
 
 ## Acceptance criteria
 
-- Dragging either edge changes the allocation date range by whole days. Unless Ignore working days is set, an edge dropped on a non-working day moves on to the next working day in the drag direction.
+- Dragging either edge changes the allocation date range by whole days. Unless Ignore working days is set, an edge dropped on a non-working day moves on to the next working day in the drag direction. The booking stays on its row.
 - The dragged edge cannot cross the opposite edge. When snapping is needed after an over-drag, it uses an eligible working day within the original range. A resource with no effective working day can block the resize before date calculation unless the override applies. The server checks changed placement against personal availability on the scheduled dates.
+- In Hours mode, a resize keeps the hours per day. In Days mode, it keeps the total work where the span has working days to measure, up to 24 hours per day, and shows a warning when that limit cuts the total.
 - While the write is pending, the proposed bar is faded, marked busy and has pointer interaction disabled. A refusal restores the confirmed placement. A row conflict can refresh the Schedule and restore write availability without a separate warning. A 403 generally uses the shell’s refusal alert. Other surfaced errors can produce a caller notice. An accepted change can still leave an error if the follow-up read fails.
 
 During a gesture, the store supplies the current confirmed row timestamp for the write. [Sequencing and recovery](US-SCH-21-sequence-and-confirm-schedule-changes.md) covers waiting writes and an unconfirmed reply.

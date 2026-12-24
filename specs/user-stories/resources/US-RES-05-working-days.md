@@ -15,6 +15,7 @@ As an Editor, I want to set a person’s working days so that the schedule calcu
 | Working days | Weekday picker | People only. One radio choice per day: Full day, Half day or Not working. New person defaults to weekdays Full day and weekends Not working. Edits prefill saved choices. At least one day must be Full day or Half day |
 
 - **Save** retains valid values; invalid values keep the form open with an error.
+- A regular allocation uses no hours on a weekday that is no longer worked, and a day reduced to Half day can go over capacity. A person whose working days do not overlap the company’s has no working days.
 
 ## User flow
 

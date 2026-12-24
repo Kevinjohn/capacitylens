@@ -12,7 +12,7 @@ As an Owner or Admin, I want to anonymise an archived resource so that identifyi
 
 - Selecting **Anonymise** opens **Anonymise resource?** (“Anonymise {name} and remove their personal details? This cannot be undone.”) with **Anonymise** and **Cancel**; no password is requested.
 - **Cancel** leaves the resource unchanged. **Anonymise** replaces the name with **Removed person #{id tag}** and the role with **Removed resource**, clears the avatar and notes on its allocations and time off, while keeping the resource and its links.
-- The action appears only for Owners and Admins, and only on a directly archived resource row.
+- The action appears only for Owners and Admins, and only on a directly archived resource row. The API also accepts an active resource.
 
 ## User flow
 

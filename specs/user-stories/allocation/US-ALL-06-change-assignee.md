@@ -18,6 +18,9 @@ As an Editor, I want to change an allocation’s assignee so that work can move 
 | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Assignee | Select  | Required; prefilled with the current resource. Offers active resources of enabled kinds plus the current assignee even when their kind is hidden. Choosing a bound placeholder fixes Project and clears Activity. Other choices leave the current Project and Activity selected, subject to validation on Save. The other edit fields remain as described in [US-ALL-02](US-ALL-02-edit.md). |
 
+- An external assignee has no **Hours / day** field and saves zero hours. Moving work to a person can require a valid workload for the scheduling mode.
+- **Ignore working days** can skip the working-day check for the new assignee. Availability dates, time off and company closures still limit the start.
+
 ## User flow
 
 ```mermaid

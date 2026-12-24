@@ -23,6 +23,7 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 | Note         | Text input | Optional and blank initially, up to 1,000 characters. Editable for effective Owners and Admins.                                                                                                                                   |
 
 - A single Save records an inclusive calendar span. Working days, other time off and closures leave these dates as entered. A Schedule draw uses separate gesture checks before opening the form.
+- **Save** and the editors, including the Repeat controls, are disabled while a save is pending. Footer **Cancel** dismisses the form even while a request is pending. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - If you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**.
 - When both dates form a valid range, the form shows the inclusive calendar-day count beneath them and updates it as the dates change.
 - An accepted entry appears in the forward list when it ends on or after the start of the current company week and its resource is visible.
