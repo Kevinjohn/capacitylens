@@ -15,7 +15,7 @@
     "start:e2e": "node scripts/e2e_server.mjs db",
     "codegen": "node ace codegen",
     "test": "node ace test",
-    "coverage:report": "c8 report --all --include='app/**' --exclude='**/*.typecheck.ts' --temp-directory=coverage/tmp --reports-dir=coverage --reporter=text-summary --reporter=lcov",
+    "coverage:report": "c8 report --all --include='app/**' --include='database/seed_data/**' --exclude='**/*.typecheck.ts' --temp-directory=coverage/tmp --reports-dir=coverage --reporter=text-summary --reporter=lcov",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",

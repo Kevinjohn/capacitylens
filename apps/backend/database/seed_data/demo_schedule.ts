@@ -1,7 +1,7 @@
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import type { Allocation, AppData, TimeOff } from '@capacitylens/shared/types/entities'
-import { SEED_TIMESTAMP, SEED_WEEK, STUDIO } from '#services/seed/constants'
-import { seedDay } from '#services/seed/demo_days'
+import { SEED_TIMESTAMP, SEED_WEEK, STUDIO } from '#database/seed_data/constants'
+import { seedDay } from '#database/seed_data/demo_days'
 
 /** A day as [weeks after the seed week, weekday with 1 = Monday]. */
 type Day = readonly [week: number, weekday: number]

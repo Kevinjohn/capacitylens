@@ -5,8 +5,8 @@ import {
   buildPlaceholderCapacityDefaults,
 } from '@capacitylens/shared/types/entities'
 import { NEUTRAL_COLOR } from '@capacitylens/shared/lib/color'
-import { SEED_TIMESTAMP, STUDIO } from '#services/seed/constants'
-import { seedDay } from '#services/seed/demo_days'
+import { SEED_TIMESTAMP, STUDIO } from '#database/seed_data/constants'
+import { seedDay } from '#database/seed_data/demo_days'
 
 type DemoDiscipline = 'd-pm' | 'd-cs' | 'd-design' | 'd-dev' | 'd-backend' | 'd-qa' | 'd-copy'
 

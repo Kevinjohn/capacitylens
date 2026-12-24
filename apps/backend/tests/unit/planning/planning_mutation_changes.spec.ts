@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import { changesNothing, listAuditedEntities } from '#services/planning/mutation_changes'
 import type { WrittenRow } from '#services/planning/writer'
 import { writtenRows } from '#tests/helpers/unit/planning_operations'

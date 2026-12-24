@@ -6,7 +6,7 @@ As an evaluator, I want to compare the people booked on a project with their rem
 **Access:** Signed in as the disposable demo Owner with the seeded schedule and measured capacity.
 **Entry:** Schedule → Show filters → All projects → Queen Consolidated / Project Watchtower
 **Documentation:** [Find capacity for Project Watchtower](../../docs/getting-started/try-the-demo.md#find-capacity-for-project-watchtower)
-**Source:** [Seeded projects](../../../apps/backend/app/services/seed/org_tables.ts) · [Schedule filters](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx) · [Overview](../../../apps/frontend/src/components/capacity-overview/CapacityOverviewView.tsx)
+**Source:** [Seeded projects](../../../apps/backend/database/seed_data/org_tables.ts) · [Schedule filters](../../../apps/frontend/src/components/scheduler/SchedulerToolbarSections.tsx) · [Overview](../../../apps/frontend/src/components/capacity-overview/CapacityOverviewView.tsx)
 
 ## Acceptance criteria
 

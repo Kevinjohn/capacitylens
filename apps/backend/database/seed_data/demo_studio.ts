@@ -1,13 +1,13 @@
 import type { AppData, ISODate } from '@capacitylens/shared/types/entities'
-import { STUDIO } from '#services/seed/constants'
-import { buildAnnualClosures } from '#services/seed/annual_closures'
+import { STUDIO } from '#database/seed_data/constants'
+import { buildAnnualClosures } from '#database/seed_data/annual_closures'
 import {
   createDemoDisciplines,
   createDemoResources,
   matchDisciplineColor,
-} from '#services/seed/demo_roster'
-import { createDemoSchedule, matchDemoHours } from '#services/seed/demo_schedule'
-import { createDemoWork, matchClientColors } from '#services/seed/demo_work'
+} from '#database/seed_data/demo_roster'
+import { createDemoSchedule, matchDemoHours } from '#database/seed_data/demo_schedule'
+import { createDemoWork, matchClientColors } from '#database/seed_data/demo_work'
 
 /**
  * The fixture seed grown into the disposable demo's studio: seven disciplines, 37 active people,

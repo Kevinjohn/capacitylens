@@ -8,9 +8,7 @@ import {
 } from '#services/example_company'
 import logger from '@adonisjs/core/services/logger'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
-import type { LucidModel } from '@adonisjs/lucid/types/model'
-import { productModels } from '#services/models/product_models'
-import { rowAttributes } from '#services/models/row_attributes'
+import { ProductRowService } from '#services/product_row_service'
 import { StateRepositoryService } from '#services/state_repository_service'
 import { AuditService } from '#services/audit_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
@@ -34,15 +32,18 @@ export class ExampleDataService {
   #stateRepository: StateRepositoryService
   #audit: AuditService
   #planningRevisions: PlanningRevisionService
+  #productRows: ProductRowService
 
   constructor(
     stateRepository: StateRepositoryService,
     audit: AuditService,
-    planningRevisions: PlanningRevisionService
+    planningRevisions: PlanningRevisionService,
+    productRows: ProductRowService
   ) {
     this.#stateRepository = stateRepository
     this.#audit = audit
     this.#planningRevisions = planningRevisions
+    this.#productRows = productRows
   }
 
   /**
@@ -75,13 +76,7 @@ export class ExampleDataService {
       weekStartsOn: company.weekStartsOn ?? 1,
       now: new Date().toISOString(),
     })
-    for (const key of INSERT_ORDER) {
-      const Model: LucidModel = productModels[key]
-      await Model.createMany(
-        sample[key].map((row) => rowAttributes(Model, row)),
-        { client: trx }
-      )
-    }
+    await this.#productRows.insertRows(trx, INSERT_ORDER, sample)
     await this.#audit.writeAudit(trx, {
       companyId,
       actorId,

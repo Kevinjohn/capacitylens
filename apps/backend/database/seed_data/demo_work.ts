@@ -1,7 +1,7 @@
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import type { Activity, AppData, Client, Project } from '@capacitylens/shared/types/entities'
 import { NEUTRAL_COLOR } from '@capacitylens/shared/lib/color'
-import { SEED_TIMESTAMP, STUDIO } from '#services/seed/constants'
+import { SEED_TIMESTAMP, STUDIO } from '#database/seed_data/constants'
 
 type DemoWork = Pick<AppData, 'clients' | 'projects' | 'phases' | 'activities'>
 

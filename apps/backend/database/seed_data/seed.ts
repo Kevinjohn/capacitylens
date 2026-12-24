@@ -6,18 +6,18 @@ import {
   formatISODate,
 } from '@capacitylens/shared/lib/dateMath'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
-import { SEED_WEEK } from '#services/seed/constants'
-import { createOrgTables } from '#services/seed/org_tables'
-import { createResources } from '#services/seed/resources'
-import { createActivities } from '#services/seed/activities'
-import { createAllocations } from '#services/seed/allocations'
-import { createSchedule } from '#services/seed/schedule'
-import { buildAnnualClosures } from '#services/seed/annual_closures'
-import { leaveClosureGaps } from '#services/seed/closure_gaps'
-import { withDemoStudio } from '#services/seed/demo_studio'
+import { SEED_WEEK } from '#database/seed_data/constants'
+import { createOrgTables } from '#database/seed_data/org_tables'
+import { createResources } from '#database/seed_data/resources'
+import { createActivities } from '#database/seed_data/activities'
+import { createAllocations } from '#database/seed_data/allocations'
+import { createSchedule } from '#database/seed_data/schedule'
+import { buildAnnualClosures } from '#database/seed_data/annual_closures'
+import { leaveClosureGaps } from '#database/seed_data/closure_gaps'
+import { withDemoStudio } from '#database/seed_data/demo_studio'
 
 // Fictional seed data spans two companies to exercise server isolation. The disposable demo
-// selects only a-studio, grown into a 37-person studio in seven disciplines (seed/demoStudio.ts)
+// selects only a-studio, grown into a 37-person studio in seven disciplines (demo_studio.ts)
 // so its people lists run past one page. Its schedule includes overlapping allocations, limited-day
 // and part-time people, project-bound placeholders, partner studios, time off and annual closures.
 

@@ -289,7 +289,7 @@ test.group('company initialize command', () => {
         assert.equal(modeResponse.status, 200, modeBody)
         const { data: mode } = JSON.parse(modeBody) as { data: { masqueradeToken?: unknown } }
         assert.isString(mode.masqueradeToken)
-        const { seed } = await import('#services/seed/seed')
+        const { seed } = await import('#database/seed_data/seed')
         const { allocation } = await writeSmokeSchedule(
           origin,
           cookie,

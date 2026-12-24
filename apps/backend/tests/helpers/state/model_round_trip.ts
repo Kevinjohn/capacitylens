@@ -1,7 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import type { AppDataKey } from '@capacitylens/shared/types/entities'
 import Company from '#models/company'
 import { companyRows, productModels } from '#services/models/product_models'

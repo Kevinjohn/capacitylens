@@ -5,7 +5,6 @@ import { randomBytes } from 'node:crypto'
 import { inject } from '@adonisjs/core'
 import type { ApplicationService } from '@adonisjs/core/types'
 import db from '@adonisjs/lucid/services/db'
-import type { LucidModel } from '@adonisjs/lucid/types/model'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import type {
@@ -16,18 +15,20 @@ import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { NEUTRAL_COLOR, PRESET_COLORS } from '@capacitylens/shared/lib/color'
 import { addDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
-import { buildExternalCapacityDefaults } from '@capacitylens/shared/types/entities'
+import {
+  APP_DATA_WRITE_ORDER,
+  buildExternalCapacityDefaults,
+} from '@capacitylens/shared/types/entities'
 import type { AppData, Weekday } from '@capacitylens/shared/types/entities'
 import access from '#config/access_control'
 import capacitylens from '#config/capacitylens'
 import Company from '#models/company'
 import Resource from '#models/resource'
 import User from '#models/user'
-import { productModels } from '#services/models/product_models'
-import { rowAttributes } from '#services/models/row_attributes'
 import { AuditService } from '#services/audit_service'
 import { MemberResourceLinkService } from '#services/member_resources/member_resource_link_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
+import { ProductRowService } from '#services/product_row_service'
 
 /** Rows added to each list: more than one page of 25. */
 export const CAPTURE_ROWS = 30
@@ -139,15 +140,18 @@ export class DemoCaptureService {
   #planningRevisions: PlanningRevisionService
 
   #memberResourceLinks: MemberResourceLinkService
+  #productRows: ProductRowService
 
   constructor(
     audit: AuditService,
     planningRevisions: PlanningRevisionService,
-    memberResourceLinks: MemberResourceLinkService
+    memberResourceLinks: MemberResourceLinkService,
+    productRows: ProductRowService
   ) {
     this.#audit = audit
     this.#planningRevisions = planningRevisions
     this.#memberResourceLinks = memberResourceLinks
+    this.#productRows = productRows
   }
 
   /** The demo seed's Owner, refusing production, a missing seed or a second capture. */
@@ -329,14 +333,7 @@ export class DemoCaptureService {
           }
         }),
       }
-      for (const key of Object.keys(rows) as (keyof AppData)[]) {
-        const keyRows: readonly object[] = rows[key] ?? []
-        const Model: LucidModel = productModels[key]
-        await Model.createMany(
-          keyRows.map((row) => rowAttributes(Model, row)),
-          { client: trx }
-        )
-      }
+      await this.#productRows.insertRows(trx, APP_DATA_WRITE_ORDER, rows)
       await this.#audit.writeAudit(trx, {
         companyId: COMPANY_ID,
         actorId: ownerId,

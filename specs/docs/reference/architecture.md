@@ -43,7 +43,7 @@ apps/backend/
                           lifecycle
   commands/               app:upgrade, app:reset, company:initialize,
                           owner:reset-password
-  database/               migrations, schema rules and seeders
+  database/               migrations, schema rules, seeders and seed data
   tests/                  Japa: functional (HTTP and SQLite) and unit suites
 apps/frontend/src/
   components/             screens and editors, grouped by feature

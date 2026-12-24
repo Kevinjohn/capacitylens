@@ -107,7 +107,7 @@ apps/backend/
   bin/              console.ts, server.ts, test.ts
   commands/         Ace commands
   config/           one file per package
-  database/         migrations/, seeders/, schema.ts, schema_rules.ts, migration_helpers.ts
+  database/         migrations/, seeders/, seed_data/, schema.ts, schema_rules.ts, migration_helpers.ts
   providers/        service providers
   start/            env.ts, the preload files, routes.ts and routes/<area>.ts
   tests/            bootstrap.ts, unit/, functional/, helpers/, types/

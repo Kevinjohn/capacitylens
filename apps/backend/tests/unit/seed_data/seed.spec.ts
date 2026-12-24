@@ -16,12 +16,12 @@ import {
   type AppData,
 } from '@capacitylens/shared/types/entities'
 import { INTERNAL_CLIENT_NAME } from '@capacitylens/shared/data/internalClient'
-import { demoSeed, seed, seedForCurrentWeek } from '#services/seed/seed'
+import { demoSeed, seed, seedForCurrentWeek } from '#database/seed_data/seed'
 import {
   findEasterSunday,
   findIndependenceDay,
   findThanksgiving,
-} from '#services/seed/annual_closures'
+} from '#database/seed_data/annual_closures'
 import {
   buildCompanyExport,
   parseCompanyExport,

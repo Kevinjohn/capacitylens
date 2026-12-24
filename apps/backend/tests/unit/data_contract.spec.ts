@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import Resource from '#models/resource'
 import { rowAttributes } from '#services/models/row_attributes'
 import { insertProductRows } from '#tests/helpers/product_rows'
