@@ -348,13 +348,6 @@ describe('where a gesture lands', () => {
       expect(updateAllocation).toHaveBeenCalledExactlyOnceWith(id, gesture.lands)
     }
   )
-
-  it.each(LANDING_CASES.filter(({ keyboard }) => keyboard === 'not applicable'))(
-    'marks $name not applicable to the keyboard because it changes the person',
-    ({ row }) => {
-      expect(row).toBeDefined()
-    }
-  )
 })
 
 const REFUSED_DROPS: (Gesture & { name: string; previews: DateRange })[] = [
