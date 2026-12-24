@@ -66,7 +66,7 @@ The client preflight checks the effective working day. The server also checks wh
 
 - [AllocationBar busy state](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L369)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
-- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L126)
+- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L82)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L167)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L199)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L238)

@@ -66,8 +66,8 @@ The grip keeps the source row. Hours mode preserves daily load. A measured Days-
 
 - [AllocationBar busy state](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L369)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
-- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L70)
-- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L126)
+- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L46)
+- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L82)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L69)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L199)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L238)

@@ -125,7 +125,7 @@ of every implementation guarantee.
   company has turned disciplines off. The [rendered band](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L130)
   need not use that discipline ID.
 - Switching the draw mode alone does not invalidate the
-  [current lane gesture](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L108).
+  [current lane gesture](../../apps/frontend/src/components/scheduler/useResourceLaneInteraction.ts#L112).
   [The form open handler](../../apps/frontend/src/components/scheduler/SchedulerGrid.tsx#L130)
   reads the mode at release. Decide whether a mode change should cancel a gesture already in
   progress. See [Switch draw mode](toolbar/US-TBR-05-draw-mode.md).

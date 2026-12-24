@@ -225,7 +225,7 @@ export const AllocationBar = memo(function AllocationBarComponent(props: Allocat
   })
   const hidePopover = () => setPopoverOpen(false)
   const openPopover = () => {
-    if (gesture.getPhase() !== 'idle') return
+    if (gesture.isActive()) return
     setPopoverOpen(true)
   }
   const beginPointerGesture: PointerEventHandler<HTMLDivElement> | undefined = canEdit

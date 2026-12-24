@@ -66,8 +66,8 @@ The slide math uses literal calendar movement for Ignore working days or zero me
 
 - [AllocationBar busy state](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L369)
 - [AllocationBar.tsx](../../../apps/frontend/src/components/scheduler/AllocationBar.tsx#L210)
-- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L99)
-- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L126)
+- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L74)
+- [useDragResize.ts](../../../apps/frontend/src/hooks/useDragResize.ts#L82)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L199)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L238)
 - [useAllocationGesture.ts](../../../apps/frontend/src/components/scheduler/useAllocationGesture.ts#L373)

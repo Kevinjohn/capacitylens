@@ -415,7 +415,7 @@ export function useAllocationGesture({
 
   const [preview, setPreview] = useState<GesturePreview | null>(null)
   const scheduleFocus = useAllocationFocus(gridRoot)
-  const { onPointerDown: armPointerGesture, getPhase } = useDragResize({
+  const { onPointerDown: armPointerGesture, isActive } = useDragResize({
     indexAtClientX,
     onDragStart: () => useStore.getState().setDraggingAllocation(allocationId),
     onPreview: (input) => {
@@ -459,7 +459,7 @@ export function useAllocationGesture({
 
   return {
     isBlocks,
-    getPhase,
+    isActive,
     dragging: preview !== null,
     left,
     width,
