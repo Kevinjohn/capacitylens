@@ -106,6 +106,28 @@ describe('ResourceLane', () => {
     expect(screen.getByTestId('over-marker')).toHaveClass('bg-danger-cell')
   })
   it.each([
+    // With capture, the bookings a draw passes over would no longer show their details.
+    { gesture: 'draw', target: 'resource-lane', captured: false },
+    { gesture: 'drag', target: 'allocation-bar', captured: true },
+  ])('sets pointer capture to $captured for a $gesture', ({ target, captured }) => {
+    const dayStates = DAYS.map(() => dayState())
+    renderWithOwnerAndTooltip(<ResourceLane {...makeLaneProps({ dayStates, timeOff: [] })} />)
+    const pressed = screen.getByTestId(target)
+    fireEvent.pointerDown(pressed, { button: 0, pointerId: 1, clientX: 10 })
+    expect(pressed.hasPointerCapture(1)).toBe(captured)
+  })
+  it('does not open a booking when a finger taps it during a mouse drag', () => {
+    const onEdit = vi.fn()
+    renderWithOwnerAndTooltip(<ResourceLane {...makeLaneProps({ onEdit })} />)
+    const bar = screen.getByTestId('allocation-bar')
+    fireEvent.pointerDown(bar, { button: 0, pointerId: 1, pointerType: 'mouse', clientX: 10 })
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 60 })
+    const finger = { button: 0, pointerId: 2, pointerType: 'touch', isPrimary: true, clientX: 10 }
+    fireEvent.pointerDown(bar, finger)
+    fireEvent.pointerUp(document, finger)
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+  it.each([
     { gesture: 'draw', target: 'resource-lane' },
     { gesture: 'drag', target: 'allocation-bar' },
   ])('leaves no document listener behind when it closes during a $gesture', ({ target }) => {

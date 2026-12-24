@@ -344,5 +344,7 @@ test.describe('Schedule gestures by touch', () => {
     await commitPlanningChange(page, 'allocation.update', () => page.mouse.up())
     await expectClarkBarStartsOn(page, '2026-06-03')
     expect(writes).toHaveLength(1)
+    // A followed tap would have opened the booking's own form.
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })
