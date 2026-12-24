@@ -116,6 +116,18 @@ describe('ResourceLane', () => {
     fireEvent.pointerDown(pressed, { button: 0, pointerId: 1, clientX: 10 })
     expect(pressed.hasPointerCapture(1)).toBe(captured)
   })
+  it('draws nothing when another button is the last one released', () => {
+    const onDraw = vi.fn()
+    const dayStates = DAYS.map(() => dayState())
+    renderLane({ dayStates, timeOff: [], onDraw })
+    const lane = screen.getByTestId('resource-lane')
+    fireEvent.pointerDown(lane, { button: 0, pointerId: 1, clientX: 10 })
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 60 })
+    expect(screen.getByTestId('draw-preview')).toBeInTheDocument()
+    fireEvent.pointerUp(document, { button: 2, pointerId: 1, clientX: 60 })
+    expect(screen.queryByTestId('draw-preview')).not.toBeInTheDocument()
+    expect(onDraw).not.toHaveBeenCalled()
+  })
   it('does not open a booking when a finger taps it during a mouse drag', () => {
     const onEdit = vi.fn()
     renderWithOwnerAndTooltip(<ResourceLane {...makeLaneProps({ onEdit })} />)
