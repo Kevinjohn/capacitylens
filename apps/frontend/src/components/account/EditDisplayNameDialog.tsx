@@ -1,11 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  MAX_NAME_LENGTH,
-  countUnicodeCharacters,
-  normalizeUserText,
-  parseUserName,
-} from '@capacitylens/shared/lib/strings'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
 import {
   AUTH_STATUS_QUERY_KEY,
   api,
@@ -17,6 +12,7 @@ import { FormButtons, FormDialog, RequiredLegend, TextField } from '@/components
 import { FieldError } from '@/components/ui/field'
 import { m } from '@/i18n'
 import { resolveErrorMessage } from '@/lib/errorMessage'
+import { resolveNameFailureMessage } from '@/lib/validation'
 import { useStore } from '@/store/useStore'
 
 interface EditDisplayNameDialogProps {
@@ -55,14 +51,7 @@ export function EditDisplayNameDialog({
   }
 
   const canonicalName = parseUserName(name)
-  const validationError =
-    canonicalName === null && name !== currentName
-      ? !name.trim()
-        ? m.validation_name_required()
-        : countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH
-          ? m.validation_text_too_long()
-          : m.validation_text_invalid()
-      : null
+  const validationError = name !== currentName ? resolveNameFailureMessage(name) : null
   const displayError = apiError ?? validationError
   const unchanged = canonicalName === null || canonicalName === currentName
   const submitDisabled = busy || unchanged

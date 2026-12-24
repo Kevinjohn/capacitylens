@@ -1,13 +1,9 @@
 import { useId, useLayoutEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
-import {
-  MAX_NAME_LENGTH,
-  countUnicodeCharacters,
-  normalizeUserText,
-  parseUserName,
-} from '@capacitylens/shared/lib/strings'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
 import { m } from '@/i18n'
+import { resolveNameFailureMessage } from '@/lib/validation'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldGroup } from '@/components/ui/field'
 import { authApi } from './authApi'
@@ -19,13 +15,8 @@ type State =
 
 /** The browser's own checks before a request; the server validates again. */
 function describeSignUpError(name: string, email: string): string | null {
-  if (parseUserName(name) === null) {
-    if (!name.trim()) return m.invite_err_name_required()
-    if (countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH) {
-      return m.validation_text_too_long()
-    }
-    return m.validation_text_invalid()
-  }
+  const nameMessage = resolveNameFailureMessage(name, m.invite_err_name_required())
+  if (nameMessage) return nameMessage
   if (!isAccountEmail(email)) return m.identity_err_email()
   return null
 }

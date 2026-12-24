@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   parseName,
   parseText,
+  resolveNameFailureMessage,
   resolvePasswordLengthMessage,
   validatePresetColor,
   validateWorkingDays,
@@ -136,6 +137,34 @@ describe('parseText (optional fields)', () => {
     fail.mockClear()
     expect(parseText('a'.repeat(11), fail, { maxLength: 10 })).toBeNull()
     expect(fail).toHaveBeenCalledWith('name', m.validation_text_too_long())
+  })
+})
+
+describe('resolveNameFailureMessage', () => {
+  const required = 'Name is required.'
+  const tooLong = 'This is too long.'
+  const invalid = 'Remove emoji or special characters.'
+  it.each([
+    ['an empty name', '', required],
+    ['a blank name', ' \t ', required],
+    ['a single letter', 'A', null],
+    ['100 letters', 'a'.repeat(100), null],
+    ['101 letters', 'a'.repeat(101), tooLong],
+    ['100 supplementary letters, 200 code units', '𐐀'.repeat(100), null],
+    ['101 supplementary letters', '𐐀'.repeat(101), tooLong],
+    ['100 decomposed letters, counted after normalising', 'e\u0301'.repeat(100), null],
+    ['two letters around 150 spaces, counted after collapsing', `a${' '.repeat(150)}b`, null],
+    ['an emoji', 'Clark 🚀', invalid],
+    ['a control character', 'Clark\u0007', invalid],
+    ['60 emoji, 120 code units', '🚀'.repeat(60), invalid],
+    ['101 emoji, whose length is reported first', '🚀'.repeat(101), tooLong],
+  ])('resolves the message for %s', (_description, name, message) => {
+    expect(resolveNameFailureMessage(name)).toBe(message)
+  })
+
+  it('uses the wording passed in for a blank name only', () => {
+    expect(resolveNameFailureMessage(' ', 'Enter your name.')).toBe('Enter your name.')
+    expect(resolveNameFailureMessage('Clark 🚀', 'Enter your name.')).toBe(invalid)
   })
 })
 

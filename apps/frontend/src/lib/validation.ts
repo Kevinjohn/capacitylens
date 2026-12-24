@@ -11,6 +11,7 @@ import {
   MAX_NOTE_LENGTH,
   normalizeUserText,
   countUnicodeCharacters,
+  parseUserName,
 } from '@capacitylens/shared/lib/strings'
 import { m } from '@/i18n'
 
@@ -81,6 +82,23 @@ export function parseText(value: string, fail: Fail, options: TextOptions = {}):
 /** Require a clean name with at least MIN_NAME_CHARACTERS letters or digits. Returns the trimmed value, or null after fail(). */
 export function parseName(value: string, fail: Fail, field = 'name'): string | null {
   return parseText(value, fail, { field, required: true, requireNameCharacters: true })
+}
+
+/**
+ * Resolves the message for a person or company name that `parseUserName` refuses, or null when it
+ * accepts the name. Unlike `parseText`, a name that is both too long and holds disallowed
+ * characters reports its length.
+ */
+export function resolveNameFailureMessage(
+  name: string,
+  requiredMessage: string = m.validation_name_required()
+): string | null {
+  if (parseUserName(name) !== null) return null
+  if (!name.trim()) return requiredMessage
+  if (countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH) {
+    return m.validation_text_too_long()
+  }
+  return m.validation_text_invalid()
 }
 
 /** Resolves the message for a new password of the wrong length, or null when the length is allowed. */

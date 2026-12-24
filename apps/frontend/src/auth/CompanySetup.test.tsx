@@ -103,6 +103,18 @@ it('sends the selected Sunday week and IANA zone', async () => {
   )
 })
 
+it.each([
+  ['a name of 101 characters', 'a'.repeat(101), 'This is too long.'],
+  ['a name with an emoji', 'Wayne 🚀', 'Remove emoji or special characters.'],
+])('explains why it refuses %s', async (_description, name, message) => {
+  const { fetch } = stubFetch(() => Response.json({ companyId: 'wayne' }, { status: 201 }))
+  render(<CompanySetup onCreated={vi.fn()} onConflict={async () => false} onSignOut={vi.fn()} />)
+  fireEvent.change(screen.getByLabelText('Company name'), { target: { value: name } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 it('accepts 100 astral name characters and refuses 101 without truncating', async () => {
   const { fetch, requests } = stubFetch(() =>
     Response.json({ companyId: 'wayne' }, { status: 201 })

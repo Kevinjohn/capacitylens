@@ -199,6 +199,15 @@ describe('InviteAccept outcomes', () => {
     expect(await acceptances(fetch)).toHaveLength(0)
   })
 
+  it('asks for the name before checking the password', async () => {
+    const fetch = answer(Response.json({ data: preview }))
+    renderPage()
+    fireEvent.change(await screen.findByTestId('invite-name'), { target: { value: '   ' } })
+    fireEvent.click(screen.getByTestId('invite-submit'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your name.')
+    expect(await acceptances(fetch)).toHaveLength(0)
+  })
+
   it('validates disallowed and over-length names and canonicalizes whitespace before sending', async () => {
     const fetch = answer(Response.json({ data: preview }), async () =>
       Response.json({ errors: [{ code: 'E_EMAIL_IN_USE', message: 'In use.' }] }, { status: 409 })

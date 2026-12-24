@@ -1,12 +1,8 @@
 import { useId, useRef, useState } from 'react'
 import { m } from '@/i18n'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
-import {
-  MAX_NAME_LENGTH,
-  countUnicodeCharacters,
-  normalizeUserText,
-  parseUserName,
-} from '@capacitylens/shared/lib/strings'
+import { resolveNameFailureMessage } from '@/lib/validation'
+import { parseUserName } from '@capacitylens/shared/lib/strings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SettingsSection } from './SettingsSection'
@@ -44,14 +40,7 @@ export function SettingsCompanyOptions({
   }
   const canonicalName = parseUserName(name)
   const hasNameChange = canonicalName !== null && canonicalName !== companyName
-  const nameError =
-    canonicalName === null && name !== companyName
-      ? !name.trim()
-        ? m.validation_name_required()
-        : countUnicodeCharacters(normalizeUserText(name)) > MAX_NAME_LENGTH
-          ? m.validation_text_too_long()
-          : m.validation_text_invalid()
-      : null
+  const nameError = name !== companyName ? resolveNameFailureMessage(name) : null
 
   const saveName = async () => {
     if (!hasNameChange || saving) return
