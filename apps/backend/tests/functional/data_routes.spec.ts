@@ -10,7 +10,7 @@ import {
 import { trusted } from '#tests/helpers/data/data_owner'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import db from '@adonisjs/lucid/services/db'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import { insertProductRows } from '#tests/helpers/product_rows'
 import { readState } from '#tests/helpers/state_fixture'
 import { UserFactory } from '#database/factories/user_factory'

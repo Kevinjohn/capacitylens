@@ -1,5 +1,5 @@
 import type { AppData } from '@capacitylens/shared/types/entities'
-import { SEED_TIMESTAMP, STUDIO } from '#services/seed/constants'
+import { SEED_TIMESTAMP, STUDIO } from '#database/seed_data/constants'
 
 /** The seed time off and company closures. */
 export function createSchedule(): Pick<AppData, 'timeOff' | 'closures'> {

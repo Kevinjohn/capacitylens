@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ApiClient, ApiRequest, ApiResponse } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import Client from '#models/client'
 import Project from '#models/project'
 import TimeOff from '#models/time_off'

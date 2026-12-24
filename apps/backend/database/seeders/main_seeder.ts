@@ -1,6 +1,6 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import app from '@adonisjs/core/services/app'
-import { SeedRowService } from '#services/seed_row_service'
+import { SeedRowService } from '#database/seed_data/seed_row_service'
 
 /** Provides example data for Lucid to seed in development and test. */
 export default class MainSeeder extends BaseSeeder {

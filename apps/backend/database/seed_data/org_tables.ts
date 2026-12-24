@@ -2,7 +2,7 @@ import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildDefaultCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
-import { SEED_TIMESTAMP, STUDIO, LOFT } from '#services/seed/constants'
+import { SEED_TIMESTAMP, STUDIO, LOFT } from '#database/seed_data/constants'
 
 type OrgTables = Pick<AppData, 'companies' | 'disciplines' | 'clients' | 'projects' | 'phases'>
 

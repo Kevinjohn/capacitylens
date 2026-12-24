@@ -6,6 +6,7 @@ export default configApp(
     files: [
       'app/**/*.ts',
       'commands/**/*.ts',
+      'database/seed_data/**/*.ts',
       'hooks/**/*.ts',
       'providers/**/*.ts',
       'start/**/*.ts',
@@ -21,7 +22,7 @@ export default configApp(
     ignores: ['database/schema.ts'],
   },
   {
-    files: ['app/services/**/*.ts'],
+    files: ['app/services/**/*.ts', 'database/seed_data/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -55,7 +56,13 @@ export default configApp(
     // so they would report the framework rather than this code. no-unnecessary-type-assertion
     // stays off for the same reason: its fixer strips the `as` that narrows those any values. `curly` is enabled explicitly
     // because eslint-config-prettier, which the preset spreads last, turns the preset's own off.
-    files: ['app/**/*.ts', 'commands/**/*.ts', 'providers/**/*.ts', 'start/**/*.ts'],
+    files: [
+      'app/**/*.ts',
+      'commands/**/*.ts',
+      'database/seed_data/**/*.ts',
+      'providers/**/*.ts',
+      'start/**/*.ts',
+    ],
     rules: {
       'curly': ['error', 'multi-line'],
       'eqeqeq': ['error', 'always', { null: 'ignore' }],

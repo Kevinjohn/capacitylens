@@ -7,7 +7,7 @@ import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport, type CompanyExport } from '#services/export/company_export'
 import { readState } from '#tests/helpers/state_fixture'
 import hash from '@adonisjs/core/services/hash'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import {
   withSessionCookie,

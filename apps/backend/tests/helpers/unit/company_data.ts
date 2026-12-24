@@ -1,4 +1,4 @@
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import type { PlanningAccessGrant } from '#services/planning/access_grant'
 
 /** The seed with a private client and project and a time-off note in `a-studio`. */

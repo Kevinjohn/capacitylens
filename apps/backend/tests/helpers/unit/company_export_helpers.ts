@@ -1,5 +1,5 @@
 import InvalidImportException from '#exceptions/invalid_import_exception'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import {
   buildCompanyExport,
   parseCompanyExport,

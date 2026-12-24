@@ -2,7 +2,7 @@ import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildExternalCapacityDefaults } from '@capacitylens/shared/types/entities'
 import { NEUTRAL_COLOR } from '@capacitylens/shared/lib/color'
-import { SEED_TIMESTAMP, STUDIO, LOFT } from '#services/seed/constants'
+import { SEED_TIMESTAMP, STUDIO, LOFT } from '#database/seed_data/constants'
 
 const RESOURCES: AppData['resources'] = [
   {

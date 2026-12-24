@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { APP_DATA_KEYS, type AppDataKey } from '@capacitylens/shared/types/entities'
 import { buildInternalClientId } from '@capacitylens/shared/data/internalClient'
 import InvalidImportException from '#exceptions/invalid_import_exception'
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import {
   COMPANY_EXPORT_FORMAT,
   COMPANY_EXPORT_SCHEMA_VERSION,

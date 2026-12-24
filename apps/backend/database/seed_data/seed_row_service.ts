@@ -1,4 +1,4 @@
-import { seed } from '#services/seed/seed'
+import { seed } from '#database/seed_data/seed'
 import db from '@adonisjs/lucid/services/db'
 import type { LucidModel } from '@adonisjs/lucid/types/model'
 import type { AppDataKey } from '@capacitylens/shared/types/entities'

@@ -1,6 +1,6 @@
 import type { AppData, ISODate } from '@capacitylens/shared/types/entities'
 import { addDaysISO, assertFourDigitISODate, getWeekday } from '@capacitylens/shared/lib/dateMath'
-import { SEED_TIMESTAMP, STUDIO } from '#services/seed/constants'
+import { SEED_TIMESTAMP, STUDIO } from '#database/seed_data/constants'
 
 /** A four-digit ISO date; a year outside 0000–9999 throws a RangeError. */
 function isoDate(year: number, month: number, day: number): ISODate {

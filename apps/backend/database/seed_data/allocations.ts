@@ -1,6 +1,6 @@
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
 import type { AppData } from '@capacitylens/shared/types/entities'
-import { SEED_TIMESTAMP, STUDIO, LOFT } from '#services/seed/constants'
+import { SEED_TIMESTAMP, STUDIO, LOFT } from '#database/seed_data/constants'
 
 const ALLOCATIONS: AppData['allocations'] = [
   // Bruce: two overlapping bars on 06-03/06-04 -> stacks + over-allocated (8 + 4 > 8).
