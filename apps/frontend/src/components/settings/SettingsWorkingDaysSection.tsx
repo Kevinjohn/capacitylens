@@ -2,12 +2,13 @@ import { m } from '@/i18n'
 import type { listOrderedWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import { resolveWeekdayLabel, resolveWeekdayShortLabel } from '@/lib/weekdays'
 import type { listCompanyWorkingDays } from '@/store/selectors'
+import type { StoreState } from '@/store/useStore'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { SettingsSection } from './SettingsSection'
-import type { UpdateSetting } from './useSettingsViewModel'
 
 type WorkingDays = ReturnType<typeof listCompanyWorkingDays>
+type UpdateSetting = (patch: Parameters<StoreState['updateCompany']>[1]) => Promise<void>
 
 function WorkingDayCheckbox({
   canEdit,

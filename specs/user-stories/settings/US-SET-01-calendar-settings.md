@@ -7,7 +7,6 @@ As a company member, I want to see the company name, week start and time zone so
 **Entry:** Settings → Data and support → Company details
 **Documentation:** [Settings](../../docs/using/settings.md#calendar)
 **Source:** [SettingsCompanySections.tsx](../../../apps/frontend/src/components/settings/SettingsCompanySections.tsx)
-**Coverage:** [Two sessions renaming the company](../../../e2e/settings-calendar.db.spec.ts)
 
 Editors and higher can rename the company. The company name follows the same validation and canonicalization rules as first-company setup. Viewers see the name read-only. Week start and time zone remain read-only after setup.
 
@@ -25,9 +24,6 @@ Editors and higher can rename the company. The company name follows the same val
 - While saving, the name field is read-only and **Save name** becomes disabled **Saving…**.
 - Saving sends the canonical name through the ordinary company settings mutation. A failed request leaves the draft available for correction or retry and surfaces an error notice; a successful save displays the returned company name.
 - An accepted rename replaces the draft with the current company name.
-- If someone else changes any company setting after typing begins, **Save name** is refused and the first change stays stored. A notice says “Someone else changed the company settings, so your change wasn’t saved. Check the current settings, then try again.” The typed name stays in the field, and **Save name** works again without a reload.
-- If the name itself changed elsewhere, **Current name: …** appears beside the field while the draft remains.
-- Your own changes to other settings while typing do not refuse the rename.
 
 ## User flow
 
@@ -41,8 +37,6 @@ E -->|No| F["Show an accessible error; keep Save unavailable"]
 E -->|Yes| G["Save the canonical name"]
 G -->|Saved| H["See the new name"]
 G -->|Request fails| I["Keep the draft and show an error notice"]
-G -->|Someone else changed the settings| L["Keep the draft, say so and show the current name if it changed"]
-L --> G
 C -->|No| J["See the company name read-only"]
 B --> K["Open the help explanation if needed"]
 ```
@@ -57,11 +51,10 @@ flowchart TD
   bottom --> details["SettingsCompanyOptions renders the name field for Editors and higher, otherwise read-only text; formats week start and time-zone label"]
   details --> input["SettingsCompanyOptions normalizes and validates the draft; invalid values get an associated alert"]
   input -->|Valid change| save["Save name calls updateSetting with the canonical name"]
-  save --> update["useSettingsViewModel calls updateCompany with the company timestamp from when typing began; planningActions sends settings.update"]
+  save --> update["useSettingsViewModel calls updateCompany; planningActions sends settings.update"]
   update -->|Accepted| receipt["Planning receipt updates company state; the changed name replaces the draft"]
   update -->|Rejected| notice["useSettingsViewModel shows an error notice; local draft remains"]
-  update -->|E_STALE_REVISION| stale["Planning refreshes; the notice names the conflict and the draft takes the current timestamp for the next try"]
   details --> read["Render Week starts on and Time zone as read-only rows"]
 ```
 
-**Code references:** [SettingsView.tsx:45](../../../apps/frontend/src/components/settings/SettingsView.tsx#L45) · [SettingsView.tsx:87](../../../apps/frontend/src/components/settings/SettingsView.tsx#L87) · [SettingsCompanySections.tsx:33](../../../apps/frontend/src/components/settings/SettingsCompanySections.tsx#L33) · [useSettingsViewModel.ts:100](../../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L100) · [planningActions.ts:545](../../../apps/frontend/src/store/planningActions.ts#L555) · [strings.ts:72](../../../packages/shared/src/lib/strings.ts#L72) · [settings_intent_service.ts:32](../../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L32) · [DECISIONS.md](../../decisions.md#data-and-company-separation) · [company_import_service.ts:155](../../../apps/backend/app/services/company_import_service.ts#L155)
+**Code references:** [SettingsView.tsx:45](../../../apps/frontend/src/components/settings/SettingsView.tsx#L45) · [SettingsView.tsx:86](../../../apps/frontend/src/components/settings/SettingsView.tsx#L86) · [SettingsCompanySections.tsx:33](../../../apps/frontend/src/components/settings/SettingsCompanySections.tsx#L33) · [useSettingsViewModel.ts:76](../../../apps/frontend/src/components/settings/useSettingsViewModel.ts#L76) · [planningActions.ts:545](../../../apps/frontend/src/store/planningActions.ts#L555) · [strings.ts:72](../../../packages/shared/src/lib/strings.ts#L72) · [settings_intent_service.ts:32](../../../apps/backend/app/services/planning/handlers/settings_intent_service.ts#L32) · [DECISIONS.md](../../decisions.md#data-and-company-separation) · [company_import_service.ts:155](../../../apps/backend/app/services/company_import_service.ts#L155)

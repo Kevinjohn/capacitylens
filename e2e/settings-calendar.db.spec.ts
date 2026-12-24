@@ -1,7 +1,6 @@
 import { test, expect } from './dbFixtures'
 import AxeBuilder from '@axe-core/playwright'
-import { isPlanningMutation, openApp } from './browserTestKit'
-import { API, requireStateRows, serverState } from './serverTestState'
+import { openApp } from './browserTestKit'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
@@ -73,54 +72,6 @@ test.describe('Company details', () => {
     await expect(page.getByRole('textbox', { name: 'Company name' })).toHaveValue('Wayne Global')
     await page.getByRole('link', { name: 'Schedule' }).click()
     await expect(page.getByTestId('undo-button')).toBeDisabled()
-  })
-
-  test('refuses a rename from an out-of-date page, keeps the typed name and saves the next try', async ({
-    page,
-    request,
-    newObservedContext,
-  }) => {
-    const storedName = async () =>
-      requireStateRows(await serverState(request), 'companies').find(({ id }) => id === 'a-studio')
-        ?.name
-    await openApp(page, '/settings#data-and-support')
-    const secondContext = await newObservedContext()
-    const secondSignIn = await secondContext.request.post(`${API}/api/v1/auth/session`, {
-      data: { email: 'admin@admin.admin', password: 'auth-e2e-password-2026' },
-      headers: { 'sec-fetch-site': 'same-origin' },
-    })
-    expect(secondSignIn.status()).toBe(200)
-    const secondPage = await secondContext.newPage()
-    // A page learns of other people's changes from this stream, or from a check at most every 30
-    // seconds. openApp fixes the browser date, so without the stream the page stays out of date.
-    await secondPage.route('**/api/v1/companies/*/planning/events', (route) => route.abort())
-    await openApp(secondPage, '/settings#data-and-support')
-    const secondName = secondPage.getByRole('textbox', { name: 'Company name' })
-    await secondName.fill('Second Rename')
-
-    await page.getByRole('textbox', { name: 'Company name' }).fill('First Rename')
-    await page.getByRole('button', { name: 'Save name' }).click()
-    await expect.poll(storedName).toBe('First Rename')
-    await expect(secondPage.getByText(/^Current name/)).toHaveCount(0)
-
-    const saveSecondName = async () => {
-      const answered = secondPage.waitForResponse((response) =>
-        isPlanningMutation(response.request(), 'settings.update')
-      )
-      await secondPage.getByRole('button', { name: 'Save name' }).click()
-      return (await answered).status()
-    }
-    expect(await saveSecondName()).toBe(409)
-    await expect(secondPage.locator('[data-slot="toast"]:visible')).toContainText(
-      'Someone else changed the company settings, so your change wasn’t saved.'
-    )
-    await expect(secondPage.getByText('Current name: First Rename')).toBeVisible()
-    await expect(secondName).toHaveValue('Second Rename')
-    expect(await storedName()).toBe('First Rename')
-
-    expect(await saveSecondName()).toBe(200)
-    await expect.poll(storedName).toBe('Second Rename')
-    await expect(secondPage.getByRole('button', { name: 'Save name' })).toHaveCount(0)
   })
 
   test('keeps calendar conventions fixed and shows the company name field', async ({ page }) => {

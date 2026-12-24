@@ -14,8 +14,8 @@ import { SettingsSection } from './SettingsSection'
 import { SettingsDateFormatSection } from './SettingsDateFormatSection'
 import { SettingsWorkingDaysSection } from './SettingsWorkingDaysSection'
 import { CAPACITY_OVERVIEW_ACCESS_MESSAGES, SCHEDULING_MESSAGES } from './settingsLabels'
-import type { UpdateSetting } from './useSettingsViewModel'
 
+type UpdateSetting = (patch: Parameters<StoreState['updateCompany']>[1]) => Promise<void>
 type SettingsSchedulingSectionProps = {
   canEdit: boolean
   canManageCapacityOverviewAccess: boolean

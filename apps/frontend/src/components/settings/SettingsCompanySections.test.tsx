@@ -2,27 +2,20 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SettingsCompanyOptions } from './SettingsCompanySections'
-import type { UpdateSetting } from './useSettingsViewModel'
 
-const OPENED_AT = '2026-06-01T09:00:00.000Z'
-
-const makeUpdateSetting = () => vi.fn<UpdateSetting>().mockResolvedValue(OPENED_AT)
-
-function renderOptions(canEdit: boolean, updateSetting = makeUpdateSetting()) {
+function renderOptions(canEdit: boolean, updateSetting = vi.fn().mockResolvedValue(undefined)) {
   render(options(canEdit, updateSetting))
   return updateSetting
 }
 
 function options(
   canEdit: boolean,
-  updateSetting: UpdateSetting,
-  companyName = 'Wayne Enterprises',
-  updatedAt = OPENED_AT
+  updateSetting: () => Promise<void>,
+  companyName = 'Wayne Enterprises'
 ) {
   return (
     <SettingsCompanyOptions
       companyName={companyName}
-      updatedAt={updatedAt}
       weekStartsOn={1}
       timezone="Europe/London"
       canEdit={canEdit}
@@ -41,7 +34,7 @@ describe('SettingsCompanyOptions', () => {
     await user.type(name, 'Wayne Group')
     await user.click(screen.getByRole('button', { name: 'Save name' }))
 
-    expect(updateSetting).toHaveBeenCalledWith({ name: 'Wayne Group' }, OPENED_AT)
+    expect(updateSetting).toHaveBeenCalledWith({ name: 'Wayne Group' })
   })
 
   it('saves the canonical name for decomposed accents and collapsed whitespace', async () => {
@@ -52,7 +45,7 @@ describe('SettingsCompanyOptions', () => {
     await user.type(screen.getByRole('textbox', { name: 'Company name' }), '  Jose\u0301   Wayne  ')
     await user.click(screen.getByRole('button', { name: 'Save name' }))
 
-    expect(updateSetting).toHaveBeenCalledWith({ name: 'José Wayne' }, OPENED_AT)
+    expect(updateSetting).toHaveBeenCalledWith({ name: 'José Wayne' })
   })
 
   it('accepts setup-valid supplementary letters beyond the native input UTF-16 limit', async () => {
@@ -67,7 +60,7 @@ describe('SettingsCompanyOptions', () => {
     await user.type(input, name)
     await user.click(screen.getByRole('button', { name: 'Save name' }))
 
-    expect(updateSetting).toHaveBeenCalledWith({ name }, OPENED_AT)
+    expect(updateSetting).toHaveBeenCalledWith({ name })
   })
 
   it('does not offer a save action for whitespace that canonicalizes to the current name', async () => {
@@ -113,7 +106,7 @@ describe('SettingsCompanyOptions', () => {
 
   it('keeps keyboard focus on the field after Enter saves and the saved name arrives', async () => {
     const user = userEvent.setup()
-    const updateSetting = makeUpdateSetting()
+    const updateSetting = vi.fn().mockResolvedValue(undefined)
     const { rerender } = render(options(true, updateSetting))
     const input = screen.getByRole('textbox', { name: 'Company name' })
 
@@ -121,7 +114,7 @@ describe('SettingsCompanyOptions', () => {
     await user.type(input, 'Wayne Group{Enter}')
     rerender(options(true, updateSetting, 'Wayne Group'))
 
-    expect(updateSetting).toHaveBeenCalledWith({ name: 'Wayne Group' }, OPENED_AT)
+    expect(updateSetting).toHaveBeenCalledWith({ name: 'Wayne Group' })
     expect(screen.getByRole('textbox', { name: 'Company name' })).toHaveFocus()
     expect(screen.getByRole('textbox', { name: 'Company name' })).toHaveValue('Wayne Group')
   })
@@ -140,31 +133,15 @@ describe('SettingsCompanyOptions', () => {
     expect(screen.getByRole('button', { name: 'Save name' })).toBeEnabled()
   })
 
-  it('keeps the typed name and its first timestamp when the company changes while typing', async () => {
-    const user = userEvent.setup()
-    const updateSetting = makeUpdateSetting()
+  it('replaces a stale draft when the stored name changes elsewhere, such as through Undo', () => {
+    const updateSetting = vi.fn().mockResolvedValue(undefined)
     const { rerender } = render(options(true, updateSetting))
     const input = screen.getByRole('textbox', { name: 'Company name' })
 
-    await user.type(input, ' Group')
-    // The empty region must already exist for a screen reader to announce the text put in it.
-    const status = screen.getByRole('status')
-    expect(status).toBeEmptyDOMElement()
-    rerender(options(true, updateSetting, 'Wayne Global', '2026-06-01T09:05:00.000Z'))
-    expect(status).toHaveTextContent('Current name: Wayne Global')
-    await user.type(input, ' Ltd')
-    expect(input).toHaveValue('Wayne Enterprises Group Ltd')
-    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    fireEvent.change(input, { target: { value: 'Wayne Group' } })
+    rerender(options(true, updateSetting, 'Wayne Global'))
 
-    expect(updateSetting).toHaveBeenCalledWith({ name: 'Wayne Enterprises Group Ltd' }, OPENED_AT)
-  })
-
-  it('shows a name changed elsewhere when nothing is typed', () => {
-    const updateSetting = makeUpdateSetting()
-    const { rerender } = render(options(true, updateSetting))
-
-    rerender(options(true, updateSetting, 'Wayne Global', '2026-06-01T09:05:00.000Z'))
-
-    expect(screen.getByRole('textbox', { name: 'Company name' })).toHaveValue('Wayne Global')
+    expect(input).toHaveValue('Wayne Global')
+    expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
   })
 })
