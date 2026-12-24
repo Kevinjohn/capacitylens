@@ -235,7 +235,7 @@ first company assigns Owner after the admission and installation checks.
    The browser calculates capacity from confirmed data and the company date.
 2. [Planning actions](../../apps/frontend/src/store/planningActions.ts) can stop before sending a
    no-op or blocked action. [The session sender](../../apps/frontend/src/store/slices/planningSessionSlice.ts#L150)
-   refuses suspended writes. [The cache](../../apps/frontend/src/data/planning/planningCache.ts#L698)
+   refuses suspended writes. [The cache](../../apps/frontend/src/data/planning/planningCache.ts#L726)
    checks context and readiness, gives each intent a mutation UUID and queues additional eligible
    writes in order. It updates the observed revision before dispatch and chains the returned row
    timestamp into matching queued edits. The [pending overlay](../../apps/frontend/src/components/scheduler/pendingVisualOverlay.ts)
@@ -249,12 +249,12 @@ first company assigns Owner after the admission and installation checks.
    records the mutation ID, projects the changes and writes the audit entry in the transaction.
    The receipt includes the mutation ID, revision and projected changes, plus any archive impact or
    save advisory. A failed transaction leaves no partial change.
-4. [acceptReceipt](../../apps/frontend/src/data/planning/planningCache.ts#L495) checks ownership and
+4. [acceptReceipt](../../apps/frontend/src/data/planning/planningCache.ts#L521) checks ownership and
    the acknowledgement. A contiguous receipt without a company update applies directly while the
    company date is current. Otherwise the cache refreshes, applying the changes first only on a
    matching revision. A failed follow-up read does not reverse the commit. The user must reconcile
    before making further changes. Eligible receipts can update the browser’s schedule history.
-5. [Failure handling](../../apps/frontend/src/data/planning/planningCache.ts#L598) drops scope on 401.
+5. [Failure handling](../../apps/frontend/src/data/planning/planningCache.ts#L625) drops scope on 401.
    An ordinary 403 keeps the rows and reports the refusal. Stale edits reject queued writes and
    refresh. An ordinary 409 follows this path except for a changed View as member context. A reused
    mutation ID, invalid acknowledgement, timeout, lost response or server failure can leave the
@@ -330,7 +330,16 @@ standing pagination decision.
 passes a patch to `updateCompany` for the active company. The
 [Company name field](../../apps/frontend/src/components/settings/SettingsCompanySections.tsx)
 uses this path for Editors and higher; Viewers see read-only text. Name validation and
-normalisation match company setup, and a failed request preserves the draft. The store stops read-only writes and
+normalisation match company setup, and a failed request preserves the draft.
+
+Every company setting sends the company row's `updatedAt` as the page held it when the edit began:
+at the click, or when typing the name began. If someone else has changed the company settings since,
+the server refuses the save with `E_STALE_REVISION`. Planning refreshes to the current settings, a
+notice says someone else changed them, and the next try saves without a reload. The
+[planning cache](../../apps/frontend/src/data/planning/planningCache.ts) moves that timestamp past
+the same page's own confirmed settings saves, so quick changes by one person do not refuse each other.
+
+The store stops read-only writes and
 rejects invalid working days. `buildSettingsUpdate` limits the patch and omits no-op intents.
 [`SettingsIntentService.update`](../../apps/backend/app/services/planning/handlers/settings_intent_service.ts)
 owns the handler in the [shared write trace](#planning-reads-and-writes). It checks the extra
