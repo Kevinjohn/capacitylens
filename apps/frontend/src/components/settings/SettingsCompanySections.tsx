@@ -11,12 +11,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SettingsSection } from './SettingsSection'
 import type { Company } from '@capacitylens/shared/types/entities'
-import type { StoreState } from '@/store/useStore'
-
-type UpdateSetting = (patch: Parameters<StoreState['updateCompany']>[1]) => Promise<void>
+import type { UpdateSetting } from './useSettingsViewModel'
 
 type SettingsCompanyOptionsProps = {
   companyName: Company['name']
+  updatedAt: Company['updatedAt']
   weekStartsOn: NonNullable<Company['weekStartsOn']>
   timezone: NonNullable<Company['timezone']>
   canEdit: boolean
@@ -26,6 +25,7 @@ type SettingsCompanyOptionsProps = {
 /** Lets Editors and higher rename the company and shows its fixed calendar conventions. */
 export function SettingsCompanyOptions({
   companyName,
+  updatedAt,
   weekStartsOn,
   timezone,
   canEdit,
@@ -33,15 +33,16 @@ export function SettingsCompanyOptions({
 }: SettingsCompanyOptionsProps) {
   const nameErrorId = useId()
   const nameInputRef = useRef<HTMLInputElement>(null)
-  const [name, setName] = useState(companyName)
-  const [shownName, setShownName] = useState(companyName)
+  // The typed name, with the stored name and company timestamp from when typing began.
+  const [draft, setDraft] = useState<{
+    text: string
+    replaces: string
+    updatedAt: string | undefined
+  } | null>(null)
   const [saving, setSaving] = useState(false)
-  // A saved rename, Undo or another person's rename replaces the draft without remounting the
-  // field, so keyboard focus stays where it was.
-  if (shownName !== companyName) {
-    setShownName(companyName)
-    setName(companyName)
-  }
+  // The edit ends once the stored name is the typed one: saved, or typed back.
+  if (draft?.text === companyName) setDraft(null)
+  const name = draft?.text ?? companyName
   const canonicalName = parseUserName(name)
   const hasNameChange = canonicalName !== null && canonicalName !== companyName
   const nameError =
@@ -54,10 +55,11 @@ export function SettingsCompanyOptions({
       : null
 
   const saveName = async () => {
-    if (!hasNameChange || saving) return
+    if (!draft || !hasNameChange || saving) return
     setSaving(true)
     try {
-      await updateSetting({ name: canonicalName })
+      const retryUpdatedAt = await updateSetting({ name: canonicalName }, draft.updatedAt)
+      setDraft({ ...draft, text: canonicalName, updatedAt: retryUpdatedAt })
     } finally {
       setSaving(false)
       // Saving disables, then removes, the Save button; return focus to the field it came from.
@@ -106,12 +108,22 @@ export function SettingsCompanyOptions({
                     readOnly={saving}
                     aria-invalid={nameError !== null || undefined}
                     aria-describedby={nameError ? nameErrorId : undefined}
-                    onChange={(event) => setName(event.currentTarget.value)}
+                    onChange={(event) =>
+                      setDraft({
+                        ...(draft ?? { replaces: companyName, updatedAt }),
+                        text: event.currentTarget.value,
+                      })
+                    }
                   />
                   {hasNameChange && (
                     <Button type="submit" disabled={saving}>
                       {saving ? m.settings_company_name_saving() : m.settings_company_name_save()}
                     </Button>
+                  )}
+                  {draft && draft.replaces !== companyName && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {m.settings_company_name_current({ name: companyName })}
+                    </p>
                   )}
                   {nameError && (
                     <p id={nameErrorId} role="alert" className="text-sm text-destructive">

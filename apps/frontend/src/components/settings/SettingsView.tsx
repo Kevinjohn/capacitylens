@@ -72,6 +72,7 @@ function SettingsBottomSections({
         <SettingsCompanyOptions
           key={viewModel.activeCompany.id}
           companyName={viewModel.activeCompany.name}
+          updatedAt={viewModel.activeCompany.updatedAt}
           weekStartsOn={scheduling.weekStartsOn}
           timezone={scheduling.timezone}
           canEdit={viewModel.canEdit}

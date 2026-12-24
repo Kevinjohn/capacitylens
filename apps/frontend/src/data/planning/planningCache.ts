@@ -139,6 +139,31 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   }
   let attempt: AttemptOwner | null = null
   const writeQueue: QueuedWrite[] = []
+  // Every company timestamp this person's own settings saves replaced, mapped to their latest save.
+  const ownSettingsSaves = new Map<string, string>()
+
+  /** Moves a settings edit past this person's own later saves, so only someone else's refuses it. */
+  const followOwnSettingsSaves = (owner: AttemptOwner): void => {
+    const { execution } = owner.pending
+    if (execution.intent.operation !== 'settings.update' || !execution.expectedUpdatedAt) return
+    const latest = ownSettingsSaves.get(execution.expectedUpdatedAt)
+    if (latest === undefined) return
+    owner.pending = {
+      ...owner.pending,
+      execution: cloneImmutable({ ...execution, expectedUpdatedAt: latest }),
+    }
+  }
+
+  const recordOwnSettingsSave = (owner: AttemptOwner, receipt: PlanningMutationSuccess): void => {
+    const { intent, expectedUpdatedAt } = owner.pending.execution
+    if (intent.operation !== 'settings.update' || !expectedUpdatedAt) return
+    const saved = receipt.changes.upserts.find(({ entity }) => entity === 'companies')?.row
+    if (!saved?.updatedAt) return
+    for (const [replaced, latest] of ownSettingsSaves) {
+      if (latest === expectedUpdatedAt) ownSettingsSaves.set(replaced, saved.updatedAt)
+    }
+    ownSettingsSaves.set(expectedUpdatedAt, saved.updatedAt)
+  }
 
   const listQueuedPending = (): readonly PlanningPendingMutation[] =>
     writeQueue.map((entry) => entry.owner.pending)
@@ -258,6 +283,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     generation += 1
     readSequence += 1
     attempt = null
+    ownSettingsSaves.clear()
     rejectQueued(
       new PlanningCacheError('Planning context changed before the change could be sent.')
     )
@@ -514,6 +540,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
     const isContiguous = previousRevision === receipt.revision - 1
     const nonContiguousCommit = previousRevision !== null && receipt.revision > previousRevision + 1
     chainQueuedExpectedUpdatedAt(previousState.data, receipt)
+    recordOwnSettingsSave(owner, receipt)
 
     const updatesCompany = receipt.changes.upserts.some((upsert) => upsert.entity === 'companies')
     if (
@@ -671,6 +698,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
   }
 
   async function runAttempt(owner: AttemptOwner): Promise<PlanningMutationSuccess | null> {
+    followOwnSettingsSaves(owner)
     beginAttempt(owner)
     const controller = requestController()
     try {
