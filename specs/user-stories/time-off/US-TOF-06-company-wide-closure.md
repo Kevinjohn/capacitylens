@@ -18,7 +18,7 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 | Start | Date input | Required. Defaults to company Today.                                                            |
 | End   | Date input | Required. Defaults to company Today and cannot precede Start.                                   |
 
-- **Save** and the editors are disabled while a save is pending. Footer **Cancel** stays enabled, and a dispatched request can still settle.
+- **Save** and the editors are disabled while a save is pending. Footer **Cancel** stays enabled, and a dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - If you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**.
 - A closure is one inclusive company-calendar span. The form has no Resource or Repeat fields.
 - The Schedule band and capacity change apply to people and placeholders, including dates with personal absences. Closure appears in the forward list when its end reaches the company week.

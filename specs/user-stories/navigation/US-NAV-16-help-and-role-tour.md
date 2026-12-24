@@ -14,7 +14,7 @@ As a company member, I want help and guidance suited to my role so that I can le
 
 ## Acceptance criteria
 
-- The sidebar **Help** link opens Help, which offers **Show tour**, a **How CapacityLens works** button and a **Browse the user guides** link. **Show tour** opens the Schedule and steps through guidance for the active role; the mounted launcher is disabled while its own tour operation is busy or its permission status is unresolved. It accepts resolved or not-applicable permission. If another launcher is available during an active tour, it reuses the running tour promise. **How CapacityLens works** reopens the product orientation. Owners and Admins with resolved Diagnostics access also see a **Diagnostics** link with a line saying what it is for.
+- The sidebar **Help** link opens Help, which offers **Show tour**, a **How CapacityLens works** button and a **Browse the user guides** link. **Show tour** opens the Schedule and steps through guidance for the active role; a step whose control is not on screen appears centred; the mounted launcher is disabled while its own tour operation is busy or its permission status is unresolved. It accepts resolved or not-applicable permission. If another launcher is available during an active tour, it reuses the running tour promise. **How CapacityLens works** reopens the product orientation. Owners and Admins with resolved Diagnostics access also see a **Diagnostics** link with a line saying what it is for.
 
 ## User flow
 

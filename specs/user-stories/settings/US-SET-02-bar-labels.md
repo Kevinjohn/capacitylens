@@ -15,6 +15,8 @@ As a company member, I want to choose allocation bar labels so that schedule bar
 | Show client name  | Switch  | On by default; this device only. |
 | Show project name | Switch  | On by default; this device only. |
 
+The switches do not change the accessible name a Viewer hears, which always includes the project and client.
+
 ## User flow
 
 ```mermaid

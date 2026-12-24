@@ -14,7 +14,7 @@ As a hosting operator, I want to initialize the first company for an existing ad
 - Use this stopped-server recovery only when browser setup is unavailable. The command accepts an existing Owner email, company name and `--confirm-server-stopped`; it creates no identity, credential, invitation, admission record or membership approval.
 - The installation must have no company and no membership row. The selected identity must exist, use a local password, have a confirmed email and already be admitted. Unlike browser setup, this operator route does not require that it be the only identity. The operator flag records confirmation; the shared operator database guard checks its configured single-connection SQLite pool, an existing on-disk database and an exclusive SQLite lock, not process liveness.
 - The company name is required and limited to 1–100 Unicode code points. Initial settings use Monday as the week start and `Etc/GMT` as the time zone; the command offers no calendar arguments. These week-start and time-zone values are frozen from ordinary company edits. On success the existing native identity receives the Owner grant; the identity and its admission are not changed.
-- Invalid inputs, a populated installation or an ineligible identity are refused without creating company access. Continue with normal sign-in and verify the first company after success.
+- Invalid inputs, a populated installation, an ineligible identity or a database whose migrations do not match the build are refused without creating company access. Continue with normal sign-in and verify the first company after success.
 
 ## User flow
 

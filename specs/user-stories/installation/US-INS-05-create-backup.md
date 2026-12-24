@@ -18,7 +18,7 @@ As a hosting operator, I want to create and verify a database backup so that I c
 
 - Manual commands run with the same private environment and service user as the service. `db:backup create` writes to the configured backup root and may run online; confirm the local backup storage is mounted first.
 - A completed recovery point is a READY bundle whose database integrity, foreign keys and migration journal were checked and whose manifest records size and SHA-256. Use `db:backup list` and `db:backup verify --bundle <name>` to identify and check the intended bundle. `--directory <path>` lets list and verify inspect another backup root.
-- Manual create does not prune. Run [the separate prune action](US-INS-11-prune-backups.md) when retention is needed. Scheduled startup/daily creation is separate and prunes cooperatively only after successful creation.
+- Manual create does not prune. Run [the separate prune action](US-INS-11-prune-backups.md) when retention is needed. Scheduled startup/daily creation is separate and prunes cooperatively only after successful creation. A scheduled run is skipped while the previous one is still running.
 - A manual create failure does not prune existing recovery points. For scheduled creation, a later retention failure is reported separately and does not invalidate the new READY bundle. An interrupted bundle without READY is not a recovery point.
 - Readiness does not report backup health. Check command output/logs and the completed verified bundle independently.
 

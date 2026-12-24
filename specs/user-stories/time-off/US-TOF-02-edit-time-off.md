@@ -20,7 +20,7 @@ A date outside the supported four-digit-year domain shows **Enter a valid date w
 | Type     | Select     | Prefilled with the saved type; options Holiday, Sick, Unpaid or Other                                                                                                                          |
 | Note     | Text input | Optional, up to 1,000 characters. Effective Owners and Admins receive the current value and can clear it. Editor saves preserve the stored note.                                               |
 
-- **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled. A dispatched request can still settle.
+- **Save** and the editors are disabled while the request is pending. Footer **Cancel** remains enabled. A dispatched request can still settle. Escape or clicking outside closes a clean form. For a dirty form, it shows a warning and keeps the form open.
 - If you move **Start** past **End**, **End** moves to the same date. An equal or later **End** stays in place. Editing **End** never changes **Start**.
 - An accepted Save changes this entry only. Start and End are inclusive calendar dates. Working days, other time off and closures leave them as entered. An edit that ends before the current company week can leave the forward list.
 - When both dates form a valid range, the form shows the inclusive calendar-day count beneath them and updates it as the dates change.

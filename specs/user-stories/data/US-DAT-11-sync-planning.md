@@ -12,7 +12,7 @@ As a company member, I want my open schedule to refresh after a teammate saves c
 
 - The open planning view can pick up changes without a manual page reload. A notification prompts a normal permission-checked data read when the page is ready. Changes already reflected on the page do not trigger another read.
 - If the page is loading or saving, it retains the latest announced revision and checks for updates once ready. An accepted newer remote revision clears this page’s schedule Undo and Redo history.
-- Leaving the company closes its stream. View as member and browsers without EventSource use periodic revalidation. A failed data read follows [planning read recovery](../navigation/US-NAV-04-persist-error-banner.md).
+- Leaving the company closes its stream. View as member and browsers without EventSource use periodic revalidation. A person can have 10 live streams; opening another closes their oldest. The server holds 500 in total and refuses more with a 503. A failed data read follows [planning read recovery](../navigation/US-NAV-04-persist-error-banner.md).
 
 ## User flow
 

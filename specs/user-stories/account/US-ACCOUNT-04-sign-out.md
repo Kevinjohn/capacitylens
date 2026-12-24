@@ -10,7 +10,7 @@ As a signed-in person, I want to sign out of this browser so that this session e
 
 ## Acceptance criteria
 
-- Selecting **Sign out** ends the current browser session. Company records and other sign-ins are preserved. From a signed-in invitation, it reopens the currently active link while signed out, including a newer invitation opened while sign-out is pending. If a tokenless fragment replaces the link while sign-out is pending, reload opens the invitation page without a bearer; it never restores the older link. Other entries return to sign-in. If the request fails while the current screen still owns the action, it shows an inline error and offers a retry.
+- Selecting **Sign out** ends the current browser session. Company records and other sign-ins are preserved. Other open tabs in this browser clear their planning data and check the session again. From a signed-in invitation, it reopens the currently active link while signed out, including a newer invitation opened while sign-out is pending. If a tokenless fragment replaces the link while sign-out is pending, reload opens the invitation page without a bearer; it never restores the older link. Other entries return to sign-in. If the request fails while the current screen still owns the action, it shows an inline error and offers a retry.
 
 ## User flow
 

@@ -10,7 +10,7 @@ As an Editor, I want Internal work to have a built-in client grouping so that pr
 
 ## Acceptance criteria
 
-- The built-in **Internal** client is absent from Clients management.
+- The built-in **Internal** client is absent from Clients management. The planning API refuses to update, archive or restore it.
 - **Client** in Add/Edit project includes Internal; the Schedule **Filter by client** includes Internal.
 - Choosing the **Internal** activity kind hides the Project picker and saves a projectless activity. The Schedule filter for **Internal** matches work on an Internal project and projectless allocations with a known activity, including unattributed All projects work.
 

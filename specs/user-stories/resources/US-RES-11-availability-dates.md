@@ -17,7 +17,7 @@ As an Editor, I want to set a person’s availability dates so that capacity is 
 | Start date | Date field | People only. Optional, inclusive, initially blank on create and prefilled on edit |
 | End date   | Date field | People only. Optional, inclusive, initially blank on create and prefilled on edit |
 
-- **Save** accepts a blank bound and rejects an End date before Start date. Clearing a saved date makes that side unbounded. Existing allocations keep their dates when the availability dates change.
+- **Save** accepts a blank bound and rejects an End date before Start date. Clearing a saved date makes that side unbounded. Existing allocations keep their dates when the availability dates change. A new allocation, or one whose assignee, dates or **Ignore working days** setting changes, is refused when any scheduled day falls outside the availability dates. **Ignore working days** does not lift that limit.
 - If you move **Start date** past a filled **End date**, **End date** moves to the same date. An equal or later End stays in place, and a blank End stays blank. Editing **End date** never changes **Start date**.
 - When creating a person with an **End date** before the company's **Today**, or changing an existing End date to a date before Today, Save asks **End date in the past** and **The end date is in the past. Was that intentional?** **Yes** continues the save; **No** closes the confirmation and keeps the form and draft open. Editing another field while leaving an already-past End date unchanged does not ask again. Placeholders do not have availability dates or this confirmation.
 - A date outside the supported four-digit-year domain shows **Enter a valid date with a four-digit year.** on the affected field and keeps the form open.

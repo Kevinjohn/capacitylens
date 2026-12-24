@@ -12,6 +12,7 @@ As an Owner or Admin, I want to copy diagnostics so that I can share useful trou
 
 - Diagnostics is not in the left menu. Owners and Admins open it from the **Diagnostics** link on Help or from the command palette; Editors and Viewers see neither, and `/diagnostics` redirects them to the schedule.
 - An Admin **View as member** projection can open Diagnostics. The sensitive server read is refused, so the report shows server observations as unavailable.
+- If the database or migration check fails, the report shows the server as reachable and the database as unavailable.
 - While the server observation is pending, **Copy diagnostics** is disabled and indicates that the check is in progress. After a successful observation or a real read failure, copying is enabled and copies exactly the displayed report. It shows confirmation or a clipboard error. Reopening Diagnostics starts a fresh observation.
 
 ## User flow

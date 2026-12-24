@@ -10,7 +10,7 @@ As an Owner, I want to confirm the exact import operation so that my password ca
 
 ## Acceptance criteria
 
-- Enter the current **Password** and use **Continue** in [Preview and replace company data](US-DAT-02-import-json.md). The confirmation request carries no import document; it binds the previewed company revision and the canonical parsed document's lowercase SHA-256 digest (64 hexadecimal characters). It expires after five minutes and is for this one action.
+- Enter the current **Password** and use **Continue** in [Preview and replace company data](US-DAT-02-import-json.md). The confirmation request carries no import document; it binds the previewed company revision and the canonical parsed document's lowercase SHA-256 digest (64 hexadecimal characters). It expires after five minutes and is for this one action. It works only in the sign-in session that made it. Five wrong passwords within a minute block confirmation for 20 minutes.
 
 - **Cancel** returns to the replacement warning. A password refusal leaves its form open. If planning has unsettled changes, the browser stops before sending the apply. A stale apply is refused, rolls back the proof spend and requires a new preview.
 
