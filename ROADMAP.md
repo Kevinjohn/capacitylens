@@ -7,11 +7,8 @@ deliberate boundaries and standing product choices, see [specs/decisions.md](spe
 Currently at **`0.104.1-beta`** on AdonisJS 7, React, and SQLite, shipping single-image Docker
 releases and pre-built Linux `x64`/`arm64` release tarballs.
 
-## 2027-01-04 – 2027-01-17 · VitePress removal and feedback integration
+## 2027-01-04 – 2027-01-17 · Feedback integration
 
-- Migrate the documentation site from `vitepress@1.6.4` to Astro Starlight so docs align on Vite 8 +
-  Rolldown, retire Vue and the Vite 6 graph, and simplify the standalone `file://` build
-  ([#2924](https://github.com/Kevinjohn/capacitylens/issues/2924)).
 - Review remaining `pnpm` overrides and pinned dependency ranges
   ([#2686](https://github.com/Kevinjohn/capacitylens/issues/2686)).
 - Fold in early beta feedback, publish third-party directory listings

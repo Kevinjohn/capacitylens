@@ -3,8 +3,6 @@ title: How CapacityLens is tested
 description: The automated checks used to validate CapacityLens and what each one covers.
 ---
 
-# How CapacityLens is tested
-
 Contributor check commands are listed in [`CONTRIBUTING.md`](https://github.com/Kevinjohn/capacitylens/blob/main/.github/CONTRIBUTING.md).
 
 The suites cover the frontend, backend and shared workspace packages.

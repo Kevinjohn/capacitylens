@@ -388,8 +388,8 @@ test('documentation sources build and check the site and end-to-end specs are re
 
 test('documentation tests and config run through docs steps, never frontend test files', () => {
   for (const path of [
-    'scripts/docs/docs-lightbox.test.ts',
-    'scripts/docs/generateDocumentationComponentId.test.ts',
+    'scripts/docs/docs-standalone.test.ts',
+    'scripts/docs/markdown.test.ts',
     'scripts/docs/vitest.config.ts',
     'scripts/docs/tsconfig.json',
   ])
@@ -693,6 +693,15 @@ test('a documentation-only change formats and needs no application build', () =>
   )
   assert.equal(staticScope(['README.md', 'apps/frontend/src/App.tsx']).scope, 'full')
   assert.equal(staticScope(['package.json']).scope, 'full')
+})
+
+test('the documentation site code is linted and type-checked like other code', () => {
+  for (const path of ['specs/docs/astro.config.mts', 'specs/docs/src/site.ts']) {
+    assert.equal(staticScope([path]).scope, 'full')
+    const steps = planChecks([path], everything)
+    assert.ok(!step(steps, 'typecheck').skip)
+    assert.ok(step(steps, 'lint: 1 file(s)').args.includes(path))
+  }
 })
 
 test('a backend source change runs the specs that import it, with the reason and a build', () => {

@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Schedule and change work
-
 Book a person's time against an activity on [Schedule](/using/read-the-schedule), then move,
 change or remove it. Only an Editor, Admin or Owner can book or change work.
 

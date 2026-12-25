@@ -3,8 +3,6 @@ title: Privacy
 description: What data CapacityLens stores, what stays in the browser, and what a self-hosting operator is responsible for.
 ---
 
-# Privacy
-
 **In short, for Owners.** Everyone in the company can see the schedule. Time-off notes are
 limited to Owners and Admins, and the real names behind
 [code names](/using/projects#hide-a-client-or-project-name) to the Owner. The data lives on your own server, so your installer or hosting provider can reach

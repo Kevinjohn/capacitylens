@@ -1,0 +1,72 @@
+/* Quick-start steps: wrap an ordered list in <div class="steps"> and start each
+   item that has a screenshot with it. The screenshot becomes a thumbnail beside
+   the step, so the whole route stays scannable; selecting it still opens it full
+   size. Numbers are drawn as badges because a grid item loses its list marker.
+   On a narrow screen the thumbnail sits above the step text instead. */
+.sl-markdown-content .steps > ol {
+  list-style: none;
+  padding-left: 0;
+  counter-reset: step;
+}
+
+.sl-markdown-content .steps > ol > li {
+  counter-increment: step;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  column-gap: 1.5rem;
+  align-items: start;
+  margin: 0 0 1.75rem;
+  padding-left: 2.75rem;
+}
+
+.sl-markdown-content .steps > ol > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0.1rem;
+  left: 0;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--sl-color-text-accent);
+  color: var(--sl-color-text-invert);
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.9rem;
+  text-align: center;
+}
+
+.sl-markdown-content .steps > ol > li > * {
+  grid-column: 1 / -1;
+}
+
+.sl-markdown-content .steps > ol > li > p:first-child:has(> starlight-image-zoom-zoomable) {
+  grid-column: 2;
+  grid-row: 1 / span 9;
+  margin: 0.2rem 0 0;
+}
+
+.sl-markdown-content .steps > ol > li:has(> p:first-child > starlight-image-zoom-zoomable) > :not(:first-child) {
+  grid-column: 1;
+}
+
+.sl-markdown-content .steps > ol > li > p:first-child:not(:has(> starlight-image-zoom-zoomable)),
+.sl-markdown-content .steps > ol > li:has(> p:first-child > starlight-image-zoom-zoomable) > p:nth-child(2) {
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .sl-markdown-content .steps > ol > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sl-markdown-content .steps > ol > li > p:first-child:has(> starlight-image-zoom-zoomable),
+  .sl-markdown-content .steps > ol > li:has(> p:first-child > starlight-image-zoom-zoomable) > :not(:first-child) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .sl-markdown-content .steps > ol > li > p:first-child:has(> starlight-image-zoom-zoomable) {
+    margin-bottom: 0.75rem;
+  }
+}

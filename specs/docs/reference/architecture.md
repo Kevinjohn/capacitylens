@@ -3,8 +3,6 @@ title: Architecture
 description: Where each CapacityLens capability lives, how a planning write travels from route to commit, and which tests establish each guarantee.
 ---
 
-# Architecture
-
 This page is for contributors reading the code for the first time. It names the module that owns
 each capability, the transaction it runs in, where authorization is checked, where the response is
 projected, and the tests that pin it. Product rules and framework departures are recorded in
@@ -386,7 +384,7 @@ Confirm Action with Password 0.8.0 requires. SQLite Backup 0.6.0 exposes `Backup
 use `db:backup`. Masquerade 0.9.0 initializes its store when first resolved, after provider boot,
 so CapacityLens uses Lucid's database service in the Masquerade configuration.
 
-## Beta import contract (implementation) {#beta-import-implementation}
+## Beta import contract (implementation)
 
 The reader-facing rules are in [Settings](/using/settings#beta-import-contract); this section is the
 implementation contract.

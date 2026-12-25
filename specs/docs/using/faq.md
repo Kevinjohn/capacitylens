@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Day-to-day FAQ
-
 <span id="i-cant-find-my-name"></span>
 
 ## Why can't I find my name?

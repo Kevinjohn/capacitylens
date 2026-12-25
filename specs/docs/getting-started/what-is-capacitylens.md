@@ -3,8 +3,6 @@ title: What is CapacityLens?
 description: A shared, week-by-week view of who is busy, who has room and who is about to be overloaded, for small agencies.
 ---
 
-# What is CapacityLens?
-
 ![The Schedule view with people grouped by discipline, allocation bars, over-allocated days in red, utilisation percentages, a holiday block and placeholder rows](../screenshots/flows/schedule.jpg)
 
 CapacityLens is a shared schedule for a small agency: self-hosted resource scheduling and

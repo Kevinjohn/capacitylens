@@ -3,8 +3,6 @@ title: Monitoring
 description: Monitor liveness, database readiness, backup results and privacy-safe application logs.
 ---
 
-# Monitoring
-
 Probe the application through the same trusted proxy that serves users. Use the two dedicated
 health endpoints for process supervision:
 

@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Install and run CapacityLens
-
 CapacityLens runs as one Node process and stores company data in SQLite. These steps are for
 whoever manages your hosting. That person also handles backups, upgrades and service health.
 Start at [Install CapacityLens](/self-hosting/install) to check host requirements and choose an

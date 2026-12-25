@@ -8,8 +8,6 @@ next: false
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
-# Choose company settings
-
 Set the scheduling rules and features everyone in the company shares. Open **Settings** near the
 bottom of the left menu. Editors can change most of these; only Owners and Admins can change
 **Overview access**.

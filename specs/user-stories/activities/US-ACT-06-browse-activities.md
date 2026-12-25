@@ -8,7 +8,7 @@ As a company member, I want to browse the activity catalogue by work kind and pr
 
 **Entry:** Menu → **Activities** (`/activities`), or select an activity in the command palette.
 
-**Documentation:** [Activities](../../docs/using/activities.md#activities)
+**Documentation:** [Activities](../../docs/using/activities.md)
 
 **Source:** [ActivityList](../../../apps/frontend/src/components/activities/ActivityList.tsx#L281)
 

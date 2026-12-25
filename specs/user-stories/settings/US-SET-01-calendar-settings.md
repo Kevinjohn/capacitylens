@@ -5,7 +5,7 @@ As a company member, I want to see the company name, week start and time zone so
 **Status:** Current
 **Access:** Editors and higher can rename; Viewers read company details.
 **Entry:** Settings → Data and support → Company details
-**Documentation:** [Settings](../../docs/using/settings.md#calendar)
+**Documentation:** [Settings](../../docs/using/settings.md#company-details)
 **Source:** [SettingsCompanySections.tsx](../../../apps/frontend/src/components/settings/SettingsCompanySections.tsx)
 
 Editors and higher can rename the company. The company name follows the same validation and canonicalization rules as first-company setup. Viewers see the name read-only. Week start and time zone remain read-only after setup.

@@ -8,8 +8,6 @@ next: false
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
-# Appoint an Admin
-
 Invite one person as Admin to run the company day to day. You stay the Owner.
 
 ![Team & access showing Invite someone with Admin, an email address and Create invite](../screenshots/flows/invite_admin_role_form.jpg)

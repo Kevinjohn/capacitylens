@@ -3,8 +3,6 @@ title: Open source and contributing
 description: Get support, report a problem, improve the documentation, or contribute code to CapacityLens.
 ---
 
-# Open source and contributing
-
 Get help, report a problem or contribute a change. CapacityLens is open source under the GNU
 General Public License v3.0 or later. Read the
 [source code](https://github.com/Kevinjohn/capacitylens) and the full

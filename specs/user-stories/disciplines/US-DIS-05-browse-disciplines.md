@@ -8,7 +8,7 @@ As a company member, I want to see the active disciplines and their colours so t
 
 **Entry:** Menu → **Disciplines** (`/disciplines`). A direct visit with disciplines disabled returns to Schedule.
 
-**Documentation:** [Disciplines](../../docs/using/disciplines.md#disciplines)
+**Documentation:** [Disciplines](../../docs/using/disciplines.md)
 
 **Source:** [DisciplineRoute](../../../apps/frontend/src/router.tsx#L106) · [DisciplineList](../../../apps/frontend/src/components/disciplines/DisciplineList.tsx#L18)
 

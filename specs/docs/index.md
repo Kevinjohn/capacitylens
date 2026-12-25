@@ -1,9 +1,7 @@
 ---
-title: Documentation
+title: Who's free next week?
 description: See who is busy and who has room, week by week. Find your role and get started in a few short steps.
 ---
-
-# Who's free next week?
 
 At most small agencies, the answer lives in one person's head, a colour-coded spreadsheet or a
 Friday-afternoon group chat. Work gets promised to people who are already full, and spare

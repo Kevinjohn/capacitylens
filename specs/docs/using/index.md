@@ -9,8 +9,6 @@ next: false
 <span id="when-you-are-done"></span>
 <span id="what-s-next"></span>
 
-# See your work
-
 Someone at your agency has invited you. CapacityLens shows what you're booked on, when, and
 who else is busy. You don't need to install or set up anything.
 
