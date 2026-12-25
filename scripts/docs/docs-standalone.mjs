@@ -86,6 +86,9 @@ for (const file of files.filter((f) => f.endsWith('.html'))) {
       const [path, hash] = (url.endsWith('/capacitylens') ? url + '/' : url).split('#');
       return `${name}="${toRelative(pageDir, path)}${hash ? '#' + hash : ''}"`;
     })
+    // Long code blocks and wide tables scroll sideways, so the keyboard has to reach them.
+    .replaceAll('<pre data-language=', '<pre tabindex="0" data-language=')
+    .replaceAll('<table>', '<table tabindex="0">')
     // Removing scripts can leave indentation on otherwise empty lines.
     // Normalise it here so a rebuild is byte-for-byte stable.
     .replace(/[^\S\r\n]+$/gm, '');

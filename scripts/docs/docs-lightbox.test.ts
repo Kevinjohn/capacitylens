@@ -206,6 +206,14 @@ describe('docs image lightbox', () => {
   })
 })
 
+describe('docs code blocks and tables', () => {
+  it('lets the keyboard focus each one, so wide content can be scrolled', () => {
+    const blocks = pages.flatMap((page) => page.html.match(/<(?:pre|table)\b[^>]*>/g) ?? [])
+    expect(blocks.length).toBeGreaterThan(5)
+    expect(blocks.filter((tag) => !tag.includes('tabindex="0"'))).toEqual([])
+  })
+})
+
 describe('docs image build hygiene', () => {
   it('keeps generated HTML free of trailing whitespace', () => {
     const offenders = pages.filter((page) => /[^\S\r\n]+$/m.test(page.html))

@@ -3,6 +3,8 @@
   --sl-color-accent-low: #dbe6fd;
   --sl-color-accent: #2563eb;
   --sl-color-accent-high: #1d4ed8;
+  /* The darker blue stays readable on the grey behind linked code. */
+  --sl-color-text-accent: var(--sl-color-accent-high);
   --sl-color-bg-nav: var(--sl-color-bg);
   --sl-text-h1: 2rem;
   --sl-text-h2: 1.5rem;
@@ -214,14 +216,6 @@ html:has(.cl-toggle:checked) {
   .sl-markdown-content .steps > ol > li > p:first-child:has(> label.cl-zoom) {
     margin-bottom: 0.75rem;
   }
-}
-
-/* Tables fill the text column instead of shrinking to their content.
-   (Starlight defaults tables to display:block for horizontal scrolling, which
-   also makes them shrink-to-fit; our tables are narrow enough not to need it.) */
-.sl-markdown-content table {
-  display: table;
-  width: 100%;
 }
 
 /* Top-align cell content: with tall rows (the glossary), a vertically centred
