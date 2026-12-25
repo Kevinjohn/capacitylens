@@ -15,6 +15,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { join, relative, dirname, resolve } from 'node:path';
@@ -39,6 +40,9 @@ const walk = (dir) =>
 
 const files = walk(siteDir);
 
+// A link to a folder opens a file listing from disk, so only files count as pages.
+const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
+
 // Map an absolute base-rooted URL to one relative to the page's directory.
 // A trailing slash means the directory's index page.
 const toRelative = (pageDir, absolutePath) => {
@@ -56,14 +60,15 @@ for (const file of files.filter((f) => f.endsWith('.html'))) {
   const html = readFileSync(file, 'utf8')
     // Browsers refuse to load module files under file://, so self-contained scripts go inline.
     // Search and the "On this page" outline import other modules, so they work only when served.
-    .replace(/<script type="module" src="\/capacitylens\/([^"]+)"><\/script>/g, (tag, script) => {
+    // A script containing a closing tag would end early if inlined; left linked, it fails docs:test.
+    .replace(new RegExp(`<script type="module" src="${BASE}([^"]+)"></script>`, 'g'), (tag, script) => {
       const source = readFileSync(join(siteDir, script), 'utf8').trim();
-      return /\bimport\b/.test(source) ? tag : `<script type="module">${source}</script>`;
+      return /\bimport\b|<\/script/i.test(source) ? tag : `<script type="module">${source}</script>`;
     })
-    .replace(/(href|src)="(\/capacitylens\/[^"]*|\/capacitylens)"/g, (attribute, name, url) => {
+    .replace(new RegExp(`(href|src)="(${BASE}[^"]*|${BASE.slice(0, -1)})"`, 'g'), (attribute, name, url) => {
       // The 404 page is served at any depth, so its links have to stay absolute.
       if (relative(siteDir, file) === '404.html') return attribute;
-      const [path, hash] = (url.endsWith('/capacitylens') ? url + '/' : url).split('#');
+      const [path, hash] = (url === BASE.slice(0, -1) ? BASE : url).split('#');
       return `${name}="${toRelative(pageDir, path)}${hash ? '#' + hash : ''}"`;
     })
     // Wide tables scroll sideways, so the keyboard has to reach them.
@@ -124,9 +129,9 @@ for (const file of walk(siteDir).filter((f) => f.endsWith('.html') || f.endsWith
   for (const target of localTargets(readFileSync(file, 'utf8'))) {
     // Only the hosted 404 page still has base-rooted URLs, which the check above guarantees.
     const resolved = target.startsWith(BASE)
-      ? join(siteDir, target.slice(BASE.length))
+      ? join(siteDir, target.slice(BASE.length) || 'index.html')
       : resolve(dirname(file), target);
-    if (target.startsWith('/') !== target.startsWith(BASE) || !existsSync(resolved)) {
+    if (target.startsWith('/') !== target.startsWith(BASE) || !isFile(resolved)) {
       broken.push(`${relative(siteDir, file)} → ${target}`);
     }
   }
@@ -144,7 +149,7 @@ const idsOf = (page) => {
 for (const file of files.filter((f) => f.endsWith('.html') && relative(siteDir, f) !== '404.html')) {
   for (const [, path, section] of readFileSync(file, 'utf8').matchAll(/href="([^"#:]*)#([^"]+)"/g)) {
     const page = path ? resolve(dirname(file), path) : file;
-    if (existsSync(page) && !idsOf(page).has(decodeURIComponent(section)))
+    if (isFile(page) && !idsOf(page).has(decodeURIComponent(section)))
       broken.push(`${relative(siteDir, file)} → ${path}#${section}`);
   }
 }

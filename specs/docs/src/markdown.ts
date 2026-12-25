@@ -16,7 +16,7 @@ export function siteLinks() {
     for (const { tagName, properties } of elementsIn(tree)) {
       const href = properties?.href;
       if (tagName !== "a" || !properties || typeof href !== "string") continue;
-      if (/^https?:/.test(href)) continue;
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) continue;
       if (href.startsWith("/")) properties.href = siteHref(href);
       else properties.href = href.replace(/\.md(?=#|$)/, ".html");
     }

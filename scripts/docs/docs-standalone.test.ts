@@ -79,7 +79,7 @@ describe('docs scripts', () => {
   it('ships the theme picker, and the copy button wherever there is code', () => {
     const missing = pages.filter(
       (page) =>
-        !page.html.includes('starlight-theme-select`,') ||
+        !/customElements\.define\([`'"]starlight-theme-select[`'"]/.test(page.html) ||
         (page.html.includes('class="expressive-code"') && !page.html.includes('.clipboard'))
     )
     expect(missing.map((page) => page.name)).toEqual([])

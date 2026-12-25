@@ -4,9 +4,10 @@ export const BASE = "/capacitylens/";
 /** The public address of the published documentation, used for canonical, sitemap and feedback links. */
 export const SITE_URL = `https://kevinjohn.github.io${BASE}`;
 
-/** Turns an authored site link such as `/using/faq#top` into its served URL, keeping `/using/` section links. */
+/** Turns an authored site link such as `/using/faq#top` or `/using/faq.md` into its served URL, keeping `/using/` section links. */
 export const siteHref = (link: string): string => {
-  const [path = "", hash] = link.split("#");
+  const [authored = "", hash] = link.split("#");
+  const path = authored.replace(/\.md$/, "");
   const extension = /\/$|\.\w+$/.test(path) ? "" : ".html";
   return `${BASE}${path.slice(1)}${extension}${hash ? `#${hash}` : ""}`;
 };
