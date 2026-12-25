@@ -221,3 +221,28 @@ export const [readStoredWeekSnapOverride] = createBooleanPreference({
   key: WEEK_SNAP_OVERRIDE_KEY,
   fallback: true,
 })
+
+const LAST_COMPANY_STORAGE_KEY = `${STORAGE_KEY_PREFIX}lastCompanyId`
+
+/** Reads the last-selected company id from browser storage, or null when unset or unavailable. */
+export function readStoredLastCompanyId(): string | null {
+  try {
+    const raw = localStorage.getItem(LAST_COMPANY_STORAGE_KEY)
+    return typeof raw === 'string' && raw.length > 0 ? raw : null
+  } catch {
+    return null
+  }
+}
+
+/** Persists or clears the last-selected company id in browser storage. */
+export function writeStoredLastCompanyId(companyId: string | null): void {
+  try {
+    if (companyId === null || companyId.length === 0) {
+      localStorage.removeItem(LAST_COMPANY_STORAGE_KEY)
+    } else {
+      localStorage.setItem(LAST_COMPANY_STORAGE_KEY, companyId)
+    }
+  } catch {
+    // A failed device-preference write loses only this browser choice; the session keeps its in-memory value.
+  }
+}

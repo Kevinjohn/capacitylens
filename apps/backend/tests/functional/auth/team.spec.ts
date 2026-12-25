@@ -274,15 +274,24 @@ test.group('GET /api/v1/companies/:companyId/team', (group) => {
     )
   })
 
-  test('refuses a database holding a second company', async ({ client, assert }) => {
+  test('reads only the caller company when a second company exists and refuses the rival', async ({
+    client,
+    assert,
+  }) => {
     const ownerId = await createIdentity(ownerEmail, { name: 'Bruce Wayne' })
     await createFixtureCompanyForOwner(ownerId, 'Wayne Enterprises', companyId)
     const owner = await User.findOrFail(ownerId)
     const rivalId = await createIdentity('lex.luthor@luthor.example', { name: 'Lex Luthor' })
     await createFixtureCompanyForOwner(rivalId, 'LexCorp', 'b-lexcorp')
 
-    const refused = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
-    refused.assertStatus(409)
-    assert.equal(firstError(refused).code, 'E_MULTIPLE_COMPANIES')
+    const own = await signedInAs(client.visit('api.team.show', { companyId }), owner).send()
+    own.assertStatus(200)
+    assert.equal(own.body().data.viewerRole, 'owner')
+
+    const rival = await signedInAs(
+      client.visit('api.team.show', { companyId: 'b-lexcorp' }),
+      owner
+    ).send()
+    rival.assertStatus(403)
   })
 })

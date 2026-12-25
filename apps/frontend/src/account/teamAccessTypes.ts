@@ -64,8 +64,9 @@ export interface AdmissionRequest {
   approval: AdmissionQueueStatus
 }
 
-/** The status, search text and page cursor of one admission request list read. */
+/** The status, company scope, search text and page cursor of one admission request list read. */
 export interface AdmissionListQuery {
+  companyId?: string
   status: AdmissionQueueStatus
   search?: string
   cursor?: string

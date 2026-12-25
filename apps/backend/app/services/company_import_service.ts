@@ -106,10 +106,8 @@ export class CompanyImportService {
     }
   }
 
-  // Scheduling IDs are primary keys across every company, so a document exported from another
-  // company on this server cannot be inserted while that company still holds the same rows. Refusing
-  // here keeps preview and apply in agreement instead of surfacing a constraint failure after the
-  // Owner has confirmed with a password.
+  // Record IDs are table-global UUIDs, so colliding IDs cannot be inserted; refusing here with an
+  // opaque conflict keeps preview and apply in agreement without naming another company.
   async #assertNoForeignIdCollision(
     trx: TransactionClientContract,
     companyId: string,

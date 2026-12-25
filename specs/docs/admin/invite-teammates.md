@@ -134,6 +134,6 @@ follow the [existing-account steps](/sign-in/#join-through-an-invitation).
 
 A new account for the same person needs a fresh invitation, or an Owner or Admin's approval.
 
-Each installation serves one company.
+Each company manages its own members, invitations and admission decisions independently.
 
 Next: [Admin FAQ](/admin/faq) — fix a stuck invitation.

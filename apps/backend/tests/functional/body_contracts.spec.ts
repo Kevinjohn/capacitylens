@@ -23,6 +23,10 @@ const contracts: Record<string, BodyContract> = {
     body: () => ({ name: 'Wayne Enterprises', weekStartsOn: 1, timeZone: 'Etc/GMT' }),
     scalar: { weekStartsOn: '1' },
   },
+  'api.companies.store': {
+    body: () => ({ name: 'Stark Industries', weekStartsOn: 1, timeZone: 'Etc/GMT' }),
+    scalar: { weekStartsOn: '1' },
+  },
   'api.import_previews.store': {
     body: (companyId) => ({ companyId, document: {} }),
     untyped: ['document'],

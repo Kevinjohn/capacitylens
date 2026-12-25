@@ -76,4 +76,30 @@ export class AuthorizationService {
       .map((membership) => String(membership.scopeId))
       .sort()
   }
+
+  /** Whether the user holds an active Owner membership in at least one company. */
+  async isOwnerOfAnyCompany(userId: string, trx: Reader): Promise<boolean> {
+    const memberships = await access.memberships.listForUser(userId, trx)
+    return memberships.some(
+      (membership) => membership.status === 'active' && membership.role === 'owner'
+    )
+  }
+
+  /** Active company ids where the user holds the given permission, in ascending order. */
+  async listManageableCompanyIds(
+    userId: string,
+    permission: PermissionKey,
+    trx: Reader
+  ): Promise<string[]> {
+    const memberships = await access.memberships.listForUser(userId, trx)
+    return memberships
+      .filter(
+        (membership) =>
+          membership.status === 'active' &&
+          isRole(membership.role) &&
+          access.can(membership.role, permission)
+      )
+      .map((membership) => String(membership.scopeId))
+      .sort()
+  }
 }

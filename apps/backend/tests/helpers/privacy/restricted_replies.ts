@@ -252,6 +252,7 @@ export const replies: Record<string, Exposure> = {
   },
   'api.company_anonymisations.store': { none: COUNTS },
   'api.companies.index': { none: IDENTITY },
+  'api.companies.store': { none: IDENTITY },
   'api.admission_decisions.store': { none: IDENTITY },
   'api.memberships.store': { none: IDENTITY },
   'api.admission_requests.index': { none: IDENTITY },

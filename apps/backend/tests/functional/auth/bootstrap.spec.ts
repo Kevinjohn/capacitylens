@@ -130,7 +130,7 @@ test.group('GET /api/v1/bootstrap', (group) => {
     )
   })
 
-  test('reports ambiguous company directory when more than one company exists', async ({
+  test('returns all active companies in alphabetical order when more than one company exists', async ({
     client,
     assert,
   }) => {
@@ -139,15 +139,26 @@ test.group('GET /api/v1/bootstrap', (group) => {
       password: 'Krypton-Pass-2026!',
       name: 'Clark Kent',
     })
-    await createFixtureCompanyForOwner(owner.id, 'Daily Planet')
-    await createFixtureCompanyForOwner(owner.id, 'Justice League')
+    const dailyPlanetId = await createFixtureCompanyForOwner(owner.id, 'Daily Planet')
+    const justiceLeagueId = await createFixtureCompanyForOwner(owner.id, 'Justice League')
 
     const response = await client.visit('api.bootstrap.show').loginAs(owner)
     response.assertStatus(200)
     const body = response.body().data
 
     assert.equal(body.session?.authenticated, true)
-    assert.deepEqual(body.companies, { ambiguous: true, items: [] })
+    assert.equal(body.companies?.ambiguous, false)
+    assert.deepEqual(
+      body.companies?.items.map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        role: entry.role,
+      })),
+      [
+        { id: dailyPlanetId, name: 'Daily Planet', role: 'owner' },
+        { id: justiceLeagueId, name: 'Justice League', role: 'owner' },
+      ]
+    )
   })
 
   test('returns active masquerade without session or company directory', async ({

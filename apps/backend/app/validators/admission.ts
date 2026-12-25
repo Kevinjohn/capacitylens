@@ -1,8 +1,9 @@
 import vine from '@vinejs/vine'
-import { listSearch, userIdParam } from '#validators/request_rules'
+import { companyIdParam, listSearch, userIdParam } from '#validators/request_rules'
 
 /** Unknown query fields remain ignored; cursor is opaque and may be empty. */
 export const admissionQueryValidator = vine.create({
+  companyId: companyIdParam().optional(),
   status: vine.enum(['pending', 'approved', 'rejected', 'revoked']).optional(),
   search: listSearch(),
   cursor: vine
@@ -23,5 +24,6 @@ export const admissionQueryValidator = vine.create({
  */
 export const decideAdmissionValidator = vine.create({
   decision: vine.enum(['approve', 'reject']),
+  companyId: companyIdParam().optional(),
   params: vine.object({ userId: userIdParam() }),
 })

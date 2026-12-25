@@ -14,6 +14,8 @@ import {
   writeStoredBarLabelPrefs,
   DEFAULT_BAR_LABEL_PREFS,
   STORAGE_KEY_PREFIX,
+  readStoredLastCompanyId,
+  writeStoredLastCompanyId,
 } from './displayPrefs'
 
 describe('sidebar preference', () => {
@@ -296,5 +298,42 @@ describe('sidebar default (viewport-derived)', () => {
       throw new Error('blocked')
     }) as unknown as typeof window.matchMedia
     expect(readDefaultSidebarOpen()).toBe(true)
+  })
+})
+
+describe('last-selected company preference', () => {
+  beforeEach(() => {
+    localStorage.removeItem('capacitylens/lastCompanyId')
+  })
+
+  it('reads null when unset or blank', () => {
+    expect(readStoredLastCompanyId()).toBeNull()
+    localStorage.setItem('capacitylens/lastCompanyId', '')
+    expect(readStoredLastCompanyId()).toBeNull()
+  })
+
+  it('round-trips a company id and clears when set to null', () => {
+    writeStoredLastCompanyId('company-b')
+    expect(localStorage.getItem('capacitylens/lastCompanyId')).toBe('company-b')
+    expect(readStoredLastCompanyId()).toBe('company-b')
+    writeStoredLastCompanyId(null)
+    expect(localStorage.getItem('capacitylens/lastCompanyId')).toBeNull()
+    expect(readStoredLastCompanyId()).toBeNull()
+  })
+
+  it('tolerates blocked storage on read and write', () => {
+    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    })
+    try {
+      expect(readStoredLastCompanyId()).toBeNull()
+      expect(() => writeStoredLastCompanyId('company-b')).not.toThrow()
+    } finally {
+      getSpy.mockRestore()
+      setSpy.mockRestore()
+    }
   })
 })

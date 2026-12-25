@@ -20,7 +20,7 @@ export default class InvitationDeliveriesController {
   async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const { params } = await request.validateUsing(resendInvitationValidator)
     const { id } = params
-    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId, id)
     if (!this.#companyInvitations.isMailConfigured()) {
       const view = await this.#invitations.issueWithoutMail(() =>
         accountKit.invitations.resend({ actorId, invitationId: id })

@@ -46,13 +46,25 @@ test.group('installation company', (group) => {
     }
   })
 
-  test('fails closed on a multi-company directory without offering a selection', async ({
+  test('lists every active company in a multi-company directory sorted by name', async ({
     client,
+    assert,
   }) => {
     const owner = await seedDataOwner(false)
-    await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
-    await createFixtureCompanyForOwner(owner.id, 'Stark Industries')
+    const wayneId = await createFixtureCompanyForOwner(owner.id, 'Wayne Enterprises')
+    const starkId = await createFixtureCompanyForOwner(owner.id, 'Stark Industries')
     const directory = await signedInAs(client.visit('api.companies.index'), owner).send()
-    directory.assertStatus(409)
+    directory.assertStatus(200)
+    assert.deepEqual(
+      directory.body().data.map((entry: { id: string; name: string; role: string }) => ({
+        id: entry.id,
+        name: entry.name,
+        role: entry.role,
+      })),
+      [
+        { id: starkId, name: 'Stark Industries', role: 'owner' },
+        { id: wayneId, name: 'Wayne Enterprises', role: 'owner' },
+      ]
+    )
   })
 })

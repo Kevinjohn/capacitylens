@@ -24,6 +24,7 @@ export interface ApiDefinition {
     }
     companies: {
       index: typeof routes['api.companies.index']
+      store: typeof routes['api.companies.store']
     }
     importPreviews: {
       store: typeof routes['api.import_previews.store']

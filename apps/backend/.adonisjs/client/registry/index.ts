@@ -56,6 +56,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"]],
     types: placeholder as Registry['api.companies.index']['types'],
   },
+  'api.companies.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/companies',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"]],
+    types: placeholder as Registry['api.companies.store']['types'],
+  },
   'api.import_previews.store': {
     methods: ["POST"],
     pattern: '/api/v1/import/preview',

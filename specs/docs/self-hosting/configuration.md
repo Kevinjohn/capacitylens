@@ -36,7 +36,7 @@ Run it as the service user from `apps/backend/build` with the service environmen
 [the setup-link command](/self-hosting/install-without-docker#5-open) for the complete invocation.
 The person who accepts the link chooses a password, creates the company and becomes its Owner.
 Everyone after that needs approval from an Owner or Admin: accepting their invitation records it,
-and anyone else asks for it. Each installation serves one company.
+and anyone else asks for it. Existing Owners can create additional companies on the installation.
 
 Set `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` to a comma-separated list, for example
 `example.com,example.org`, to also require one of those address domains. Unset, any invited address

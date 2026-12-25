@@ -74,7 +74,7 @@ export default class InvitationsController {
   async destroy({ signIn, request, response }: HttpContext) {
     const { params } = await request.validateUsing(revokeInvitationValidator)
     const { id } = params
-    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId, id)
     await accountKit.invitations.revoke({ actorId, invitationId: id })
     return response.noContent()
   }

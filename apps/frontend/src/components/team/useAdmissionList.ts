@@ -63,6 +63,7 @@ export function useAdmissionList(status: AdmissionQueueStatus, search: string, e
     admissionListQueryOptions(
       scope,
       {
+        ...(scope.companyId ? { companyId: scope.companyId } : {}),
         status,
         ...(search === '' ? {} : { search }),
         ...(cursor === undefined ? {} : { cursor }),

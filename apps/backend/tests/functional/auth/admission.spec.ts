@@ -792,7 +792,7 @@ test.group('address confirmation', (group) => {
     assert.equal(firstError(confirmed).code, 'E_VERIFICATION_COMMITTED')
   })
 
-  test('a database holding two companies refuses membership completion and the company list', async ({
+  test('a database holding two companies refuses ambiguous self-membership while listing enterable companies', async ({
     client: api,
     assert,
   }) => {
@@ -803,16 +803,8 @@ test.group('address confirmation', (group) => {
     completed.assertStatus(409)
     assert.equal(firstError(completed).code, 'E_MULTIPLE_COMPANIES')
     const companies = await as(user).get(api.visit('api.companies.index'))
-    companies.assertStatus(409)
-    assert.deepEqual(companies.body(), {
-      errors: [
-        {
-          code: 'E_MULTIPLE_COMPANIES',
-          message:
-            'This installation has more than one company. Contact the administrator to resolve it.',
-        },
-      ],
-    })
+    companies.assertStatus(200)
+    assert.deepEqual(companies.body(), { data: [] })
   })
   test('a sign-in revoked after the account gate cannot list or decide admissions', async ({
     client: api,

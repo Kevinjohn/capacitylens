@@ -62,21 +62,25 @@ the code, user stories and tests, not here.
   connection). PostgreSQL 16 is an optional future target requiring explicit owner approval before
   implementation; both engines must preserve identical application behaviour and integrity
   guarantees.
-- Every installation serves one company (no UI company switcher or multi-company creation), while
-  company scoping, memberships and cross-company-safe internals stay enforced on the server through
-  one company-limit boundary. Database triggers reject cross-company references in the scheduling
-  graph; member-to-resource links are checked transactionally.
+- An installation may serve one or more companies. First-company bootstrap creates the initial
+  company when the database is empty; existing Owners can create additional companies through
+  `POST /api/v1/companies`, and people with more than one active membership switch companies from
+  the sidebar header (persisting the last-selected company in device `localStorage`). Company
+  scoping, memberships, admission isolation and cross-company-safe internals stay enforced on the
+  server. Database triggers reject cross-company references in the scheduling graph;
+  member-to-resource links are checked transactionally.
 - Planning reads return the access grant, integer company revision, company today and
   role-projected company slice from one transaction (returning no slice when `ifRevision` matches).
   Ordinary planning edits use a single mutation route (no per-entity CRUD routes) with per-row
   optimistic concurrency (`expectedUpdatedAt`, returning 409 `E_STALE_REVISION` on mismatch),
   client-minted mutation UUIDs for idempotency, and hard deletes that detach surviving children.
   Lost write replies prompt a refetch and never replay the write.
-- Planning entities, companies and users use string primary keys (client-minted for newly created
-  planning rows). Empty optionals are `null` on the wire, in storage and in exports, never coerced
-  from empty strings. Ordinary writes reject invalid input rather than repairing it; blind writes
-  preserve hidden fields; unknown fields are stripped on ordinary routes and refused on identity,
-  membership and import routes.
+- Planning entities, companies and users use table-global UUID primary keys (client-minted UUIDs
+  for newly created planning rows). Every create path rejects non-UUID IDs, and create and import
+  return one opaque conflict answer that reads the same whoever holds the ID. Empty optionals are
+  `null` on the wire, in storage and in exports, never coerced from empty strings. Ordinary writes
+  reject invalid input rather than repairing it; blind writes preserve hidden fields; unknown
+  fields are stripped on ordinary routes and refused on identity, membership and import routes.
 - Portable export is the only import source. Exports are server-built and role-projected (full or
   redacted), never containing identity, session, membership or admission records. Import is
   Owner-only, atomic, non-undoable, rejects redacted or malformed documents, binds source rows to
