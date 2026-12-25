@@ -22,6 +22,196 @@ interface CsvImportDialogProps {
   onSubmit: () => void
 }
 
+interface ColumnGuideRow {
+  column: string
+  required: boolean
+  format: string
+  aliases: string | null
+}
+
+function entityHint(entity: CsvImportEntity): string {
+  switch (entity) {
+    case 'people':
+      return m.data_csv_entity_hint_people()
+    case 'clients':
+      return m.data_csv_entity_hint_clients()
+    case 'projects':
+      return m.data_csv_entity_hint_projects()
+  }
+}
+
+function columnGuideRows(entity: CsvImportEntity): ColumnGuideRow[] {
+  switch (entity) {
+    case 'people':
+      return [
+        {
+          column: 'name',
+          required: true,
+          format: m.data_csv_guide_people_name_format(),
+          aliases: m.data_csv_guide_people_name_aliases(),
+        },
+        {
+          column: 'job_title',
+          required: false,
+          format: m.data_csv_guide_people_job_title_format(),
+          aliases: m.data_csv_guide_people_job_title_aliases(),
+        },
+        {
+          column: 'employment_type',
+          required: false,
+          format: m.data_csv_guide_people_employment_format(),
+          aliases: m.data_csv_guide_people_employment_aliases(),
+        },
+        {
+          column: 'engagement',
+          required: false,
+          format: m.data_csv_guide_people_engagement_format(),
+          aliases: null,
+        },
+        {
+          column: 'working_hours_per_day',
+          required: false,
+          format: m.data_csv_guide_people_hours_format(),
+          aliases: m.data_csv_guide_people_hours_aliases(),
+        },
+        {
+          column: 'working_days',
+          required: false,
+          format: m.data_csv_guide_people_days_format(),
+          aliases: m.data_csv_guide_people_days_aliases(),
+        },
+        {
+          column: 'discipline',
+          required: false,
+          format: m.data_csv_guide_people_discipline_format(),
+          aliases: m.data_csv_guide_people_discipline_aliases(),
+        },
+        {
+          column: 'colour',
+          required: false,
+          format: m.data_csv_guide_colour_format(),
+          aliases: m.data_csv_guide_colour_aliases(),
+        },
+      ]
+    case 'clients':
+      return [
+        {
+          column: 'name',
+          required: true,
+          format: m.data_csv_guide_clients_name_format(),
+          aliases: m.data_csv_guide_clients_name_aliases(),
+        },
+        {
+          column: 'colour',
+          required: false,
+          format: m.data_csv_guide_colour_format(),
+          aliases: m.data_csv_guide_colour_aliases(),
+        },
+      ]
+    case 'projects':
+      return [
+        {
+          column: 'name',
+          required: true,
+          format: m.data_csv_guide_projects_name_format(),
+          aliases: m.data_csv_guide_projects_name_aliases(),
+        },
+        {
+          column: 'client',
+          required: true,
+          format: m.data_csv_guide_projects_client_format(),
+          aliases: m.data_csv_guide_projects_client_aliases(),
+        },
+        {
+          column: 'colour',
+          required: false,
+          format: m.data_csv_guide_colour_format(),
+          aliases: m.data_csv_guide_colour_aliases(),
+        },
+      ]
+  }
+}
+
+function CsvFormatGuide({
+  entity,
+  defaultOpen,
+}: {
+  entity: CsvImportEntity
+  defaultOpen: boolean
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  const rows = columnGuideRows(entity)
+
+  return (
+    <div className="rounded-md border border-line bg-muted/30" data-testid="csv-format-guide">
+      <button
+        type="button"
+        data-testid="csv-format-guide-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-medium text-ink hover:bg-muted/50"
+      >
+        <span>{m.data_csv_guide_toggle()}</span>
+        <span aria-hidden="true" className="text-muted-foreground">
+          {open ? '▾' : '▸'}
+        </span>
+      </button>
+
+      {open && (
+        <div
+          className="flex flex-col gap-3 border-t border-line px-3 py-2.5"
+          data-testid="csv-format-guide-body"
+        >
+          <div className="max-h-52 overflow-auto rounded border border-line bg-surface">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead className="sticky top-0 bg-muted/80 text-muted-foreground">
+                <tr className="border-b border-line">
+                  <th scope="col" className="px-2.5 py-1.5 font-medium">
+                    {m.data_csv_guide_col_header()}
+                  </th>
+                  <th scope="col" className="px-2.5 py-1.5 font-medium">
+                    {m.data_csv_guide_col_format()}
+                  </th>
+                  <th scope="col" className="px-2.5 py-1.5 font-medium">
+                    {m.data_csv_guide_col_aliases()}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.column} className="border-b border-line last:border-b-0">
+                    <td className="whitespace-nowrap px-2.5 py-1.5 align-top">
+                      <div className="flex items-center gap-1.5">
+                        <code className="font-mono text-[11px] font-medium text-ink">
+                          {row.column}
+                        </code>
+                        <Badge variant={row.required ? 'default' : 'secondary'}>
+                          {row.required ? m.data_csv_guide_required() : m.data_csv_guide_optional()}
+                        </Badge>
+                      </div>
+                    </td>
+                    <td className="px-2.5 py-1.5 align-top text-muted-foreground">{row.format}</td>
+                    <td className="px-2.5 py-1.5 align-top text-muted-foreground">
+                      {row.aliases ?? '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="m-0 flex list-disc flex-col gap-1 pl-4 text-xs text-muted-foreground">
+            <li>{m.data_csv_guide_tip_preview()}</li>
+            <li>{m.data_csv_guide_tip_additive()}</li>
+            <li>{m.data_csv_guide_tip_extra()}</li>
+            <li>{m.data_csv_guide_tip_export()}</li>
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function outcomeBadgeVariant(outcome: CsvRowOutcome): 'default' | 'secondary' | 'danger' {
   switch (outcome) {
     case 'create':
@@ -229,7 +419,17 @@ export function CsvImportDialog({
             ariaLabelledby="csv-import-entity-label"
             disabled={busy}
           />
+          <p className="text-xs text-muted-foreground" data-testid="csv-entity-hint">
+            {entityHint(entity)}
+          </p>
         </div>
+
+        {/* Open by default so users see every expected column & format immediately; collapses once a preview loads. */}
+        <CsvFormatGuide
+          key={`${entity}:${preview === null ? 'guide' : 'preview'}`}
+          entity={entity}
+          defaultOpen={preview === null}
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button

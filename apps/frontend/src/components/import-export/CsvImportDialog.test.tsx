@@ -208,4 +208,46 @@ describe('CSV import flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     expect(screen.getByText('Client 26')).toBeInTheDocument()
   })
+
+  it('shows the inline columns & format guide before upload, updates per entity and collapses on preview', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          data: {
+            entity: 'projects',
+            baseRevision: 3,
+            totalRows: 1,
+            counts: { create: 1, skip: 0, error: 0, disciplines: 0 },
+            ignoredHeaders: [],
+            rows: [{ rowNumber: 2, label: 'Gotham Portal', outcome: 'create', reason: null }],
+          },
+        })
+      )
+    )
+
+    render(
+      <PermissionContext.Provider value={permissionValue('editor', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    )
+
+    fireEvent.click(screen.getByTestId('import-csv'))
+    expect(screen.getByTestId('csv-format-guide-body')).toBeInTheDocument()
+    expect(screen.getByText('working_hours_per_day')).toBeInTheDocument()
+    expect(screen.getByTestId('csv-entity-hint')).toHaveTextContent('new discipline names')
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Projects' }))
+    expect(screen.getByTestId('csv-entity-hint')).toHaveTextContent('Import clients first')
+    expect(screen.getByText('client')).toBeInTheDocument()
+
+    selectCsvFile('name,client\nGotham Portal,Wayne Enterprises', 'projects.csv')
+    expect(await screen.findByTestId('csv-preview-summary')).toHaveTextContent(
+      '1 to add · 0 skipped · 0 errors'
+    )
+    // Collapses automatically once the preview table renders, and can be re-opened on click.
+    expect(screen.queryByTestId('csv-format-guide-body')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('csv-format-guide-toggle'))
+    expect(screen.getByTestId('csv-format-guide-body')).toBeInTheDocument()
+  })
 })
