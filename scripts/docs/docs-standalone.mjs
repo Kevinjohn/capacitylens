@@ -75,7 +75,7 @@ for (const file of files.filter((f) => f.endsWith('.html'))) {
         `<script type="module">${readFileSync(join(siteDir, script), 'utf8').trim()}</script>`,
     )
     .replace(/(href|src)="(\/capacitylens\/[^"]*|\/capacitylens)"/g, (attribute, name, url) => {
-      // The 404 page is served at any depth, so its home link has to stay absolute.
+      // The 404 page is served at any depth, so its links have to stay absolute.
       if (relative(siteDir, file) === '404.html') return attribute;
       const [path, hash] = (url.endsWith('/capacitylens') ? url + '/' : url).split('#');
       return `${name}="${toRelative(pageDir, path)}${hash ? '#' + hash : ''}"`;
@@ -109,16 +109,9 @@ writeFileSync(
 // attribute values and CSS url(). Code blocks legitimately mention paths and
 // external URLs that contain the word.
 const leftoverPattern = new RegExp(`(href|src)="${BASE}|url\\(${BASE.replaceAll('/', '\\/')}`);
-const hosted404HomeHref = `${BASE}index.html`;
 const leftovers = walk(siteDir)
   .filter((f) => f.endsWith('.html') || f.endsWith('.css'))
-  .filter((f) => {
-    const html = readFileSync(f, 'utf8');
-    // The generated 404 keeps this one base-rooted link for nested hosted routes.
-    const checked =
-      relative(siteDir, f) === '404.html' ? html.replace(`href="${hosted404HomeHref}"`, '') : html;
-    return leftoverPattern.test(checked);
-  })
+  .filter((f) => relative(siteDir, f) !== '404.html' && leftoverPattern.test(readFileSync(f, 'utf8')))
   .map((f) => relative(siteDir, f));
 if (leftovers.length > 0) {
   console.error(`docs-standalone: absolute ${BASE} URLs remain in: ${leftovers.join(', ')}`);
@@ -143,11 +136,11 @@ const localTargets = (html) => {
 const broken = [];
 for (const file of walk(siteDir).filter((f) => f.endsWith('.html') || f.endsWith('.css'))) {
   for (const target of localTargets(readFileSync(file, 'utf8'))) {
-    // A root-relative URL has no meaning under file://. It points at the
-    // filesystem root, except the 404 home link, which its file script rewrites.
-    const hosted404Home = relative(siteDir, file) === '404.html' && target === hosted404HomeHref;
-    const resolved = target.startsWith('/') ? null : resolve(dirname(file), target);
-    if (!hosted404Home && (!resolved || !existsSync(resolved))) {
+    // Only the hosted 404 page still has base-rooted URLs, which the check above guarantees.
+    const resolved = target.startsWith(BASE)
+      ? join(siteDir, target.slice(BASE.length))
+      : resolve(dirname(file), target);
+    if (target.startsWith('/') !== target.startsWith(BASE) || !existsSync(resolved)) {
       broken.push(`${relative(siteDir, file)} → ${target}`);
     }
   }

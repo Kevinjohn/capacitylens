@@ -1,9 +1,6 @@
 ---
 title: Install CapacityLens
 description: Choose a Linux release archive, a tagged source build or Docker Compose.
-next:
-  label: Install without Docker
-  link: /self-hosting/install-without-docker
 ---
 
 CapacityLens `0.104.1-beta` is a fresh-install baseline. Install from a release tag on a Linux host

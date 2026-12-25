@@ -388,7 +388,7 @@ test('documentation sources build and check the site and end-to-end specs are re
 
 test('documentation tests and config run through docs steps, never frontend test files', () => {
   for (const path of [
-    'scripts/docs/docs-lightbox.test.ts',
+    'scripts/docs/docs-standalone.test.ts',
     'scripts/docs/generateDocumentationComponentId.test.ts',
     'scripts/docs/vitest.config.ts',
     'scripts/docs/tsconfig.json',

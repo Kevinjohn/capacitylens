@@ -105,7 +105,6 @@ export default defineConfig([
     '!specs/docs/astro.config.mts',
     '!specs/docs/src/',
     '!specs/docs/src/**/*',
-    'scripts/docs/docs-lightbox.js',
     'scripts/docs/docs-standalone.mjs',
   ]),
 

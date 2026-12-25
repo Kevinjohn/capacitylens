@@ -44,8 +44,8 @@ into an opening paragraph, steps and "What's next" template.
 
 When three or more steps each have their own screenshot, wrap the ordered list in
 `<div class="steps">` and make the screenshot the first paragraph of each item. Each step is
-numbered, with its screenshot as a thumbnail beside it, and the screenshot still opens in the
-lightbox. A full-window capture is unreadable at thumbnail size, so step images are crops of a
+numbered, with its screenshot as a thumbnail beside it, and the screenshot still opens full
+size. A full-window capture is unreadable at thumbnail size, so step images are crops of a
 real capture showing just the dialog or panel the step is about, saved under
 `specs/docs/screenshots/steps/` (crop only, never resample; pin a crop of a publication-reviewed
 image too). Each role guide's start page uses this pattern for its quick start:
@@ -145,17 +145,13 @@ to make it look substantial.
   capture. Sensitive screenshots listed in `screenshots/publication-review.json` are SHA-256
   pinned; after changing one, inspect it at full size for usable credentials before updating its
   reviewed digest.
-- **Screenshots open in a viewport-fitted lightbox, so capture them large.** A plain
-  `![alt](path)` is automatically wrapped in a lightbox: the image keeps its natural size
-  when it fits and shrinks to fit the padded viewport when it does not. Capture at least
+- **Screenshots open full size when selected, so capture them large.** The
+  `starlight-image-zoom` plugin does this for every plain `![alt](path)`: the image keeps its
+  natural size when it fits and shrinks to fit the window when it does not. Capture at least
   ~1400px wide and don't downscale before committing — the text column is only ~690px.
   Nothing to write in the Markdown, and nothing to opt into. The one image that does not
   get it is one you have made a link yourself (`[![alt](path)](target)`), since the click
-  has to mean one thing or the other. The checkbox and labels provide click and Space
-  behaviour without changing history; the published and standalone docs carry a small
-  handler so Escape or Tab closes the lightbox. The standalone 404 link points to the
-  hosted base so nested fallback URLs work; its inline script makes the link relative
-  when opened from disk. Never reach for a lightbox library.
+  has to mean one thing or the other.
 - **Commands are copy-pasteable.** One command per block, no `$` prompts, and the
   expected output (or the relevant part of it) shown after.
 - **No cards.** Prose, lists, tables and steps only. Tables are for genuinely tabular

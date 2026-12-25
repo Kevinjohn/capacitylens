@@ -1,12 +1,6 @@
 ---
 title: Install without Docker
 description: Install a Linux release archive or build a release tag and run it under systemd behind an HTTPS proxy on a Linux host.
-prev:
-  label: Install CapacityLens
-  link: /self-hosting/install
-next:
-  label: Configuration
-  link: /self-hosting/configuration
 ---
 
 Use a verified Linux release archive or build the tagged source. Both use a process manager

@@ -3,108 +3,9 @@
   --sl-mobile-toc-height: 0rem;
 }
 
-/* Click a screenshot to open its viewport-fitted overlay. The build-time markup
-   in src/markdown.ts uses one checkbox, so opening and closing by click
-   or Space does not add history entries. A small inline
-   keyboard handler lets Escape or Tab close an open overlay. */
-
-/* The checkbox must remain focusable and operable with Space, so it cannot use display:none or hidden. */
-.sl-markdown-content .cl-toggle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.sl-markdown-content label.cl-zoom {
-  display: inline-block;
-  cursor: zoom-in;
-}
-
-/* Show the invisible checkbox’s keyboard focus on the image so focus remains visible. */
-.sl-markdown-content .cl-toggle:focus-visible + label.cl-zoom img {
-  outline: 2px solid var(--sl-color-accent);
-  outline-offset: 3px;
-}
-
-.cl-lightbox {
-  display: none;
-  position: fixed;
-  inset: 0;
-  /* Starlight spaces adjacent blocks, which would leave a strip of page above the overlay. */
-  margin: 0;
-  /* Above everything Starlight positions, including the fixed header. */
-  z-index: 200;
-  align-items: center;
-  justify-content: center;
-  /* The image below is capped to this box, so nothing should overflow. These are
-     a safety net for the case where it does anyway (a viewport shorter than the
-     minimum padding, say): scroll to the rest rather than clipping it, and
-     `safe` keeps the top reachable instead of centring it out of view. */
-  overflow: auto;
-  align-items: safe center;
-  padding: clamp(1rem, 4vw, 3rem);
-  background: rgba(15, 23, 42, 0.92);
-  cursor: zoom-out;
-}
-
-/* Starlight isolates the article's stacking context, which would leave the header and sidebars above the overlay. */
-.main-pane:has(.cl-toggle:checked) {
-  isolation: auto;
-}
-
-/* Each toggle controls only its adjacent overlay; a general sibling selector would reveal later screenshots too. */
-.cl-toggle:checked + .cl-zoom + .cl-lightbox {
-  display: flex;
-}
-
-/* The page behind a fixed overlay still scrolls, which loses the reader's place
-   (and rubber-bands under the backdrop on iOS). No script needed. */
-html:has(.cl-toggle:checked) {
-  overflow: hidden;
-}
-
-/* Cap both axes to the padded viewport and never enlarge beyond natural size, so screenshot details stay visible and sharp. */
-.cl-lightbox img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  border: 0;
-  border-radius: 4px;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
-}
-
-/* Clicking anywhere closes, so say so. Taken out of flow rather than left as a
-   flex item, or it would sit beside the image and squeeze it; fixed rather than
-   absolute so it stays in the corner while a tall image is scrolled. */
-.cl-lightbox::after {
-  content: "Close";
-  position: fixed;
-  top: clamp(0.5rem, 2vw, 1.5rem);
-  right: clamp(0.5rem, 2vw, 1.5rem);
-  padding: 0.35rem 0.85rem;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  color: #fff;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-/* A printed page should show the screenshots in the flow of the text, never a
-   full-page overlay that happens to be open. */
-@media print {
-  .cl-lightbox {
-    display: none !important;
-  }
-}
-
 /* Quick-start steps: wrap an ordered list in <div class="steps"> and start each
    item that has a screenshot with it. The screenshot becomes a thumbnail beside
-   the step, so the whole route stays scannable; the lightbox still opens it full
+   the step, so the whole route stays scannable; selecting it still opens it full
    size. Numbers are drawn as badges because a grid item loses its list marker.
    On a narrow screen the thumbnail sits above the step text instead. */
 .sl-markdown-content .steps > ol {
@@ -144,18 +45,18 @@ html:has(.cl-toggle:checked) {
   grid-column: 1 / -1;
 }
 
-.sl-markdown-content .steps > ol > li > p:first-child:has(> label.cl-zoom) {
+.sl-markdown-content .steps > ol > li > p:first-child:has(> starlight-image-zoom-zoomable) {
   grid-column: 2;
   grid-row: 1 / span 9;
   margin: 0.2rem 0 0;
 }
 
-.sl-markdown-content .steps > ol > li:has(> p:first-child > label.cl-zoom) > :not(:first-child) {
+.sl-markdown-content .steps > ol > li:has(> p:first-child > starlight-image-zoom-zoomable) > :not(:first-child) {
   grid-column: 1;
 }
 
-.sl-markdown-content .steps > ol > li > p:first-child:not(:has(> label.cl-zoom)),
-.sl-markdown-content .steps > ol > li:has(> p:first-child > label.cl-zoom) > p:nth-child(2) {
+.sl-markdown-content .steps > ol > li > p:first-child:not(:has(> starlight-image-zoom-zoomable)),
+.sl-markdown-content .steps > ol > li:has(> p:first-child > starlight-image-zoom-zoomable) > p:nth-child(2) {
   margin-top: 0;
 }
 
@@ -164,13 +65,13 @@ html:has(.cl-toggle:checked) {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .sl-markdown-content .steps > ol > li > p:first-child:has(> label.cl-zoom),
-  .sl-markdown-content .steps > ol > li:has(> p:first-child > label.cl-zoom) > :not(:first-child) {
+  .sl-markdown-content .steps > ol > li > p:first-child:has(> starlight-image-zoom-zoomable),
+  .sl-markdown-content .steps > ol > li:has(> p:first-child > starlight-image-zoom-zoomable) > :not(:first-child) {
     grid-column: 1;
     grid-row: auto;
   }
 
-  .sl-markdown-content .steps > ol > li > p:first-child:has(> label.cl-zoom) {
+  .sl-markdown-content .steps > ol > li > p:first-child:has(> starlight-image-zoom-zoomable) {
     margin-bottom: 0.75rem;
   }
 }

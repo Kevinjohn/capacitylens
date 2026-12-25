@@ -49,5 +49,5 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm run docs:build
-      - name: Check the built site's image lightbox
+      - name: Test the built site
         run: pnpm run docs:test

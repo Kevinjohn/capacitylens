@@ -1,15 +1,11 @@
-import { readFileSync } from "node:fs";
 import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import { defineConfig, passthroughImageService } from "astro/config";
+import starlightImageZoom from "starlight-image-zoom";
 import { ports } from "../../packages/tooling/ports.mjs";
-import { imageLightbox, siteLinks } from "./src/markdown.ts";
+import { siteLinks } from "./src/markdown.ts";
 import { sidebar } from "./src/sidebar.ts";
 import { BASE, SITE_URL } from "./src/site.ts";
-
-// Inline, because pages opened from file:// cannot depend on a separate bundle.
-// Click-to-close still works through CSS when JavaScript is unavailable.
-const escapeClosesLightbox = readFileSync(new URL("../../scripts/docs/docs-lightbox.js", import.meta.url), "utf8").trimEnd();
 
 // Astro would default to 4321 for every worktree and then drift to the next free port.
 // Pin both servers to the documentation port lane instead (packages/tooling/ports.mjs).
@@ -32,7 +28,7 @@ export default defineConfig({
   // Screenshots are published byte for byte as reviewed (STYLE.md), never resampled or re-encoded.
   image: { service: passthroughImageService() },
   markdown: {
-    processor: unified({ smartypants: false, rehypePlugins: [siteLinks, imageLightbox] }),
+    processor: unified({ rehypePlugins: [siteLinks] }),
   },
 
   integrations: [
@@ -41,8 +37,9 @@ export default defineConfig({
       description:
         "Documentation for CapacityLens — a self-hosted helicopter view of who is busy, free, or overworked, week by week.",
       locales: { root: { label: "English", lang: "en-GB" } },
-      head: [{ tag: "script", attrs: { "data-cl-inline": true }, content: escapeClosesLightbox }],
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/Kevinjohn/capacitylens" }],
+      // Captions would cover the bottom of a tall screenshot.
+      plugins: [starlightImageZoom({ showCaptions: false })],
       sidebar,
       routeMiddleware: "./src/routeData.ts",
       customCss: ["./src/styles/custom.css"],
@@ -55,8 +52,6 @@ export default defineConfig({
       markdown: { processedDirs: ["."] },
       // Search fetches its index, which file:// pages cannot do.
       pagefind: false,
-      // src/pages/404.astro is self-contained, because a hosted 404 is served at any depth.
-      disable404Route: true,
     }),
   ],
 });
