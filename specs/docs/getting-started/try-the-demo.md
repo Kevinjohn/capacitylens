@@ -3,8 +3,6 @@ title: Try the demo
 description: See CapacityLens running with demo data in about two minutes, using a disposable local server.
 ---
 
-# Try the demo
-
 Run a fictional agency's schedule on your own machine. The command starts the full server and web
 app with disposable SQLite storage. Schedule changes survive refresh and reset when you restart
 the command. Display preferences may stay in your browser. To keep real data, [install CapacityLens](/self-hosting/install) instead.

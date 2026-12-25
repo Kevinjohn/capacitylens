@@ -3,8 +3,6 @@ title: Glossary
 description: The plain-language meaning of every term these docs use, from activity to user.
 ---
 
-# Glossary
-
 Each term links to the page that covers it in depth.
 
 | Term | Meaning |

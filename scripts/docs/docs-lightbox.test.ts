@@ -4,8 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// Inspect the built standalone site because its script stripping can break a
-// JavaScript-driven lightbox that appears to work in development. The site is not
+// Inspect the built standalone site, which is what readers open. The site is not
 // committed: run `pnpm run docs:build`, then `pnpm run docs:test`.
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -108,20 +107,15 @@ describe('docs image lightbox', () => {
     expect(broken).toEqual([])
   })
 
-  it('ships only the single inline standalone enhancement script', () => {
-    // docs-standalone.mjs strips every script except the data-cl-keep one; if others
-    // come back, a script-based lightbox could look like it works locally while being
-    // deleted from the real artifact. The allowlist is checked strictly, an external
-    // src would be a request the file:// build cannot make, and a second inline script
-    // means the exception has quietly become a general-purpose escape hatch.
+  it('ships no script a page opened from disk could not load', () => {
+    // Browsers block module files and imports under file://, so a script that is not inline
+    // would work on the hosted site and silently fail in the standalone copy.
     const offenders = pages.flatMap((page) => {
-      const scripts = [...page.html.matchAll(/<script\b([^>]*)>/gi)].map((match) =>
-        capture(match, 1)
+      const scripts = [...page.html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+      const unloadable = scripts.filter(
+        (match) => /\ssrc=/.test(capture(match, 1)) || /\bimport\b/.test(capture(match, 2))
       )
-      const unexpected = scripts.filter(
-        (attrs) => !attrs.includes('data-cl-keep') || attrs.includes('src=')
-      )
-      return scripts.length > 1 || unexpected.length > 0 ? [{ name: page.name, scripts }] : []
+      return unloadable.length > 0 ? [{ name: page.name, count: unloadable.length }] : []
     })
 
     expect(offenders).toEqual([])
@@ -129,7 +123,7 @@ describe('docs image lightbox', () => {
 
   it('embeds the same standalone enhancement script on every page', () => {
     const mismatched = pages.filter((page) => {
-      const script = page.html.match(/<script\b[^>]*data-cl-keep[^>]*>([\s\S]*?)<\/script>/)?.[1]
+      const script = page.html.match(/<script\b[^>]*data-cl-inline[^>]*>([\s\S]*?)<\/script>/)?.[1]
       return script !== publishedRuntime
     })
     expect(mismatched.map((page) => page.name)).toEqual([])
@@ -141,9 +135,9 @@ describe('docs image lightbox', () => {
     if (!page) throw new Error('The built documentation must include 404.html')
     expect(page.html).toContain('href="/capacitylens/index.html"')
 
-    const script = page.html.match(/<script\b[^>]*data-cl-keep[^>]*>([\s\S]*?)<\/script>/)?.[1]
+    const script = page.html.match(/<script\b[^>]*data-cl-inline[^>]*>([\s\S]*?)<\/script>/)?.[1]
     expect(script).toBeDefined()
-    if (script === undefined) throw new Error('The 404 page must include the retained script')
+    if (script === undefined) throw new Error('The 404 page must include the inline script')
 
     const homeLink: { current?: { setAttribute: ReturnType<typeof vi.fn> } } = {}
     const querySelector = vi.fn(() => homeLink.current)
@@ -178,9 +172,9 @@ describe('docs image lightbox', () => {
     const page = pages.find((candidate) => candidate.name === '404.html')
     expect(page).toBeDefined()
     if (!page) throw new Error('The built documentation must include 404.html')
-    const script = page.html.match(/<script\b[^>]*data-cl-keep[^>]*>([\s\S]*?)<\/script>/)?.[1]
+    const script = page.html.match(/<script\b[^>]*data-cl-inline[^>]*>([\s\S]*?)<\/script>/)?.[1]
     expect(script).toBeDefined()
-    if (script === undefined) throw new Error('The 404 page must include the retained script')
+    if (script === undefined) throw new Error('The 404 page must include the inline script')
 
     const link = { setAttribute: vi.fn() }
     const querySelector = vi.fn(() => link)
@@ -206,11 +200,11 @@ describe('docs image lightbox', () => {
   })
 })
 
-describe('docs code blocks and tables', () => {
+describe('docs tables', () => {
   it('lets the keyboard focus each one, so wide content can be scrolled', () => {
-    const blocks = pages.flatMap((page) => page.html.match(/<(?:pre|table)\b[^>]*>/g) ?? [])
-    expect(blocks.length).toBeGreaterThan(5)
-    expect(blocks.filter((tag) => !tag.includes('tabindex="0"'))).toEqual([])
+    const tables = pages.flatMap((page) => page.html.match(/<table\b[^>]*>/g) ?? [])
+    expect(tables.length).toBeGreaterThan(5)
+    expect(tables.filter((tag) => !tag.includes('tabindex="0"'))).toEqual([])
   })
 })
 
@@ -223,10 +217,10 @@ describe('docs image build hygiene', () => {
 
 const runtime = readFileSync(join(ROOT, 'scripts/docs/docs-lightbox.js'), 'utf8')
 const publishedRuntimeMatch = readFileSync(join(SITE, 'index.html'), 'utf8').match(
-  /<script\b[^>]*data-cl-keep[^>]*>([\s\S]*?)<\/script>/
+  /<script\b[^>]*data-cl-inline[^>]*>([\s\S]*?)<\/script>/
 )
 if (publishedRuntimeMatch === null) {
-  throw new Error('Published docs must contain the retained lightbox runtime')
+  throw new Error('Published docs must contain the lightbox runtime')
 }
 const publishedRuntime = capture(publishedRuntimeMatch, 1)
 

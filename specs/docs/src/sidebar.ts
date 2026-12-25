@@ -1,9 +1,6 @@
 import type { StarlightUserConfig } from "@astrojs/starlight/types";
-import type { StarlightRouteData } from "@astrojs/starlight/route-data";
 
-type SidebarEntry = StarlightRouteData["sidebar"][number];
-
-/** One top-level group per guide. Every page belongs to exactly one, and routeData.ts shows only that one. */
+/** One top-level group per guide. Every page belongs to exactly one. */
 export const sidebar: NonNullable<StarlightUserConfig["sidebar"]> = [
   {
     label: "Start here",
@@ -107,20 +104,3 @@ export const sidebar: NonNullable<StarlightUserConfig["sidebar"]> = [
     ],
   },
 ];
-
-/** The groups leading to the current page, then the page itself; empty when the page is not listed. */
-export const trailToCurrent = (entries: SidebarEntry[]): SidebarEntry[] => {
-  for (const entry of entries) {
-    if (entry.type === "link") {
-      if (entry.isCurrent) return [entry];
-      continue;
-    }
-    const below = trailToCurrent(entry.entries);
-    if (below.length > 0) return [entry, ...below];
-  }
-  return [];
-};
-
-/** Every link in the entries, including those in nested groups, in reading order. */
-export const linksIn = (entries: SidebarEntry[]): Extract<SidebarEntry, { type: "link" }>[] =>
-  entries.flatMap((entry) => (entry.type === "link" ? [entry] : linksIn(entry.entries)));

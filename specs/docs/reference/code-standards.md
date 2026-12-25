@@ -3,8 +3,6 @@ title: Code standards
 description: How CapacityLens code is formatted, named, documented and reviewed across the backend, frontend and shared packages.
 ---
 
-# Code standards
-
 This page is the standard for code in `apps/backend`, `apps/frontend` and `packages/shared`. It
 is for contributors and reviewers. The rules apply to new code and to code you are already
 changing. Existing differences are tracked debt, not licence to add more. Wire fields, SQL

@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Join your team
-
 <span id="steps"></span>
 
 Accept your agency's emailed invitation and open its schedule. The invitation names the company

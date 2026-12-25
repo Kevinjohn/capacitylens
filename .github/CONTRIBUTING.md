@@ -308,7 +308,7 @@ steps or treat experimental checks as a new support commitment.
 
 ## Reference records
 
-- The [beta import contract](../specs/docs/reference/architecture.md#beta-import-implementation)
+- The [beta import contract](../specs/docs/reference/architecture.md#beta-import-contract-implementation)
   defines the import/export document and its server-side apply.
 
 ## Releases

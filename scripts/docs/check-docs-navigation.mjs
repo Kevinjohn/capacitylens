@@ -13,7 +13,7 @@ const walk = (dir) =>
 const htmlFiles = walk(siteDir).filter((file) => file.endsWith('.html'));
 const sidebarTargets = new Set();
 
-// The guide's page list only: the surrounding <nav> also repeats the header links for narrow screens.
+// The page list only: the surrounding <nav> also repeats the header links for narrow screens.
 const sidebarOf = (html) =>
   html.match(/<sl-sidebar-state-persist\b[\s\S]*?<\/sl-sidebar-state-persist>/)?.[0];
 
@@ -63,19 +63,6 @@ for (const targetFile of sidebarTargets) {
     failures.push(
       `${relative(siteDir, targetFile)}: expected one current sidebar link to this page, found ${sidebarCurrent.length}`,
     );
-  }
-
-  const guide = html.match(/<details class="guide-navigation">[\s\S]*?<\/details>/)?.[0];
-  if (guide) {
-    const guideCurrent = [...guide.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*aria-current="page"/g)];
-    const correctGuideCurrent = guideCurrent.filter(([, href]) =>
-      resolvesTo(href, targetFile),
-    ).length;
-    if (guideCurrent.length !== 1 || correctGuideCurrent !== 1) {
-      failures.push(
-        `${relative(siteDir, targetFile)}: expected one current native guide link to this page, found ${guideCurrent.length}`,
-      );
-    }
   }
 }
 

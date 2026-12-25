@@ -12,8 +12,6 @@ next: false
 <span id="why-do-some-actions-ask-me-to-confirm-my-sign-in"></span>
 <span id="what-does-the-technical-installer-need-from-me"></span>
 
-# Owner FAQ
-
 ## Can I stop after I appoint an Admin?
 
 Yes. Once their row in **Team & access** shows **Admin**, send them

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { headingAnchors, imageLightbox, siteLinks } from '../../specs/docs/src/markdown.ts'
+import { imageLightbox, siteLinks } from '../../specs/docs/src/markdown.ts'
 
-type Node = Parameters<ReturnType<typeof headingAnchors>>[0]
+type Node = Parameters<ReturnType<typeof siteLinks>>[0]
 
-const text = (value: string): Node => ({ type: 'text', value })
 const element = (
   tagName: string,
   properties: Record<string, unknown>,
@@ -11,42 +10,13 @@ const element = (
 ): Node => ({ type: 'element', tagName, properties, children })
 const root = (...children: Node[]): Node => ({ type: 'root', children })
 
-describe('published heading anchors', () => {
-  const anchorsOf = (...headings: string[]) => {
-    const tree = root(...headings.map((heading) => element('h2', {}, text(heading))))
-    headingAnchors()(tree)
-    return tree.children?.map(({ properties }) => properties?.id)
-  }
-
-  it.each([
-    ['What’s next', 'what-s-next'],
-    ["Why can't I find my name?", 'why-can-t-i-find-my-name'],
-    ['1. Create the service', '_1-create-the-service'],
-    ['Team & access', 'team-access'],
-    ['Café \\ bar', 'cafe-bar'],
-  ])('keeps the address of %j', (heading, anchor) => {
-    expect(anchorsOf(heading)).toEqual([anchor])
-  })
-
-  it('numbers repeated headings', () => {
-    expect(anchorsOf('Steps', 'Steps', 'Steps')).toEqual(['steps', 'steps-1', 'steps-2'])
-  })
-
-  it('uses an authored id and removes it from the visible heading', () => {
-    const heading = element('h3', {}, text('Company details {#calendar}'))
-    headingAnchors()(root(heading))
-    expect(heading.properties?.id).toBe('calendar')
-    expect(heading.children).toEqual([text('Company details')])
-  })
-})
-
 describe('site links', () => {
   it.each([
     ['/', '/capacitylens/'],
     ['/#which-one-are-you', '/capacitylens/#which-one-are-you'],
     ['/admin/', '/capacitylens/admin/'],
     ['/using/faq', '/capacitylens/using/faq.html'],
-    ['/using/settings#calendar', '/capacitylens/using/settings.html#calendar'],
+    ['/using/settings#company-details', '/capacitylens/using/settings.html#company-details'],
     ['./code-standards.md#tests', './code-standards.html#tests'],
     ['#steps', '#steps'],
   ])('serves %j as %j', (authored, served) => {

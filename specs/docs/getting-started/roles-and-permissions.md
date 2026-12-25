@@ -3,8 +3,6 @@ title: Roles and permissions
 description: What each of the four roles can see and do, and why a sign-in, a company membership and a place on the schedule are separate.
 ---
 
-# Roles and permissions
-
 Choose a role for someone, or find out why a control is missing. Roles are nested: **Viewer < Editor < [Admin](/reference/glossary#admin) < [Owner](/reference/glossary#owner)**. The
 server enforces them; hiding a control in the interface is not the only protection.
 

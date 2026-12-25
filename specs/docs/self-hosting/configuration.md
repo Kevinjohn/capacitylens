@@ -3,8 +3,6 @@ title: Configuration
 description: Configure the AdonisJS application, SQLite database, sign-in, mail, backups and trusted proxy.
 ---
 
-# Configuration
-
 Start from `packaging/release/capacitylens.env.example` in the repository. Keep the environment file
 outside the clone, restrict its permissions, and never commit or log its contents.
 Restart the single backend process after changing its environment.
@@ -21,7 +19,7 @@ Restart the single backend process after changing its environment.
 | `CAPACITYLENS_PUBLIC_URL` | Optional public-origin override shared by emailed links, cookies and transport security. Bare HTTP(S) origin only: no credentials, path, query or fragment. Production requires HTTPS; development/test allow HTTP only on `localhost`, `127.0.0.1` or `[::1]`. |
 
 With the service stopped, run the database upgrade from the build directory as the service user
-with its environment file. See [first start](/self-hosting/install-without-docker#_4-upgrade-the-database-and-start-the-service)
+with its environment file. See [first start](/self-hosting/install-without-docker#4-upgrade-the-database-and-start-the-service)
 and [upgrades](/self-hosting/upgrades#upgrade-to-a-new-tag) for the commands. The application uses
 one SQLite connection and one writer process per database file.
 
@@ -35,7 +33,7 @@ node ace.js admission:bootstrap owner@example.com
 ```
 
 Run it as the service user from `apps/backend/build` with the service environment. See
-[the setup-link command](/self-hosting/install-without-docker#_5-open) for the complete invocation.
+[the setup-link command](/self-hosting/install-without-docker#5-open) for the complete invocation.
 The person who accepts the link chooses a password, creates the company and becomes its Owner.
 Everyone after that needs approval from an Owner or Admin: accepting their invitation records it,
 and anyone else asks for it. Each installation serves one company.

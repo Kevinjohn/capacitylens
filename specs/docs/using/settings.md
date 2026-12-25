@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Settings
-
 Choose how the schedule looks in your browser, and set the planning rules your whole company
 shares.
 
@@ -178,7 +176,7 @@ file and company. Cancel leaves the company unchanged. If the company changed si
 preview again before retrying. If the schedule cannot refresh after the import, select **Reload**.
 If Settings closes before you can reload, the page reloads automatically.
 
-### Beta import contract {#beta-import-contract}
+### Beta import contract
 
 Import replaces the selected company's scheduling records and supported settings atomically. It
 keeps scheduling IDs in the file and existing member-to-person links, which means every linked person
@@ -205,7 +203,7 @@ select **Reload** to see the updated schedule. If the outcome is uncertain, sele
 check the current data. Leaving Settings reloads the page even if you dismissed the warning.
 The disposable demo requires the same password confirmation. Restarting its command resets the demo data.
 
-### Company details {#calendar}
+### Company details
 
 Editors and higher can rename the company here; Viewers see its name read-only. Week start sets
 where each week begins. Time zone decides which date counts as "today". You choose both at setup

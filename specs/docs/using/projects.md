@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Clients and projects
-
 Set up the clients and projects your bookings are made against. A client owns projects. A booking always uses an [activity](/using/activities) and may count
 towards a project. Only an Editor, Admin or
 Owner can add or change them.

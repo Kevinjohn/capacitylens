@@ -1,14 +1,13 @@
 // Turn the Astro build in docs/ (built from the specs/docs/ sources) into standalone
-// pages that open straight from disk (file://), with no web server and no JavaScript
-// apart from small inline enhancements tagged with data-cl-keep.
+// pages that open straight from disk (file://), with no web server.
 //
-// Astro renders every page's full content into its HTML, so the only things standing
-// between the build and a double-clickable site are:
+// Astro renders every page's full content into its HTML and inlines most scripts, so the
+// only things standing between the build and a double-clickable site are:
 //   1. absolute URLs rooted at the deploy base (/capacitylens/...), which the
 //      browser resolves against the filesystem root under file://
-//   2. section index pages, which Astro writes as admin.html rather than the
+//   2. the code block script, which Astro links as a separate module file
+//   3. section index pages, which Astro writes as admin.html rather than the
 //      published admin/index.html
-//   3. Starlight's enhancement scripts, which are modules and cannot load under file://
 // The same output still works when served over HTTP (GitHub Pages), because relative
 // links resolve the same way there.
 //
@@ -68,37 +67,27 @@ const toRelative = (pageDir, absolutePath) => {
 let pages = 0;
 for (const file of files.filter((f) => f.endsWith('.html'))) {
   const pageDir = dirname(file);
-  let html = readFileSync(file, 'utf8');
-  // Starlight's scripts go except for small inline enhancements tagged with data-cl-keep. They need
-  // no bundle or network request under file://, and one rewrites the hosted 404 home link for
-  // file:// access. Repeat until stable so a removal cannot splice a new tag from its neighbours.
-  for (let previous; previous !== html;) {
-    previous = html;
-    html = html.replace(/<script\b([^>]*)>[\s\S]*?<\/script\b[^>]*>/gi, (tag, attrs) =>
-      attrs.includes('data-cl-keep') ? tag : '',
-    );
-  }
-
-  html = html
+  const html = readFileSync(file, 'utf8')
+    // Browsers refuse to load module files under file://, so the code block script goes inline.
+    .replace(
+      /<script type="module" src="\/capacitylens\/([^"]+)"><\/script>/g,
+      (_, script) =>
+        `<script type="module">${readFileSync(join(siteDir, script), 'utf8').trim()}</script>`,
+    )
     .replace(/(href|src)="(\/capacitylens\/[^"]*|\/capacitylens)"/g, (attribute, name, url) => {
       // The 404 page is served at any depth, so its home link has to stay absolute.
       if (relative(siteDir, file) === '404.html') return attribute;
       const [path, hash] = (url.endsWith('/capacitylens') ? url + '/' : url).split('#');
       return `${name}="${toRelative(pageDir, path)}${hash ? '#' + hash : ''}"`;
     })
-    // Long code blocks and wide tables scroll sideways, so the keyboard has to reach them.
-    .replaceAll('<pre data-language=', '<pre tabindex="0" data-language=')
+    // Wide tables scroll sideways, so the keyboard has to reach them.
     .replaceAll('<table>', '<table tabindex="0">')
-    // Removing scripts can leave indentation on otherwise empty lines.
-    // Normalise it here so a rebuild is byte-for-byte stable.
+    // Strip trailing whitespace so a rebuild is byte-for-byte stable.
     .replace(/[^\S\r\n]+$/gm, '');
 
   writeFileSync(file, html);
   pages++;
 }
-
-// The scripts are no longer referenced by anything.
-for (const file of files.filter((f) => f.endsWith('.js'))) rmSync(file);
 
 // Astro splits its sitemap into an index and parts, and lists section pages at their unpublished
 // addresses. The site keeps the single sitemap.xml that robots.txt names.

@@ -5,7 +5,7 @@ As a hosting operator, I want to issue an audited password reset link for an eli
 **Status:** Operator
 **Access:** Hosting operator who confirms the service is stopped; target must have a local password and be the sole active Owner of at least one company.
 **Entry:** `owner:reset-password <email> --confirm-server-stopped`
-**Documentation:** [Recover a sole Owner's local password](https://kevinjohn.github.io/capacitylens/self-hosting/backups-and-restore.html#recover-a-sole-owner-s-local-password)
+**Documentation:** [Recover a sole Owner's local password](https://kevinjohn.github.io/capacitylens/self-hosting/backups-and-restore.html#recover-a-sole-owners-local-password)
 **Source:** [owner_reset_password.ts](../../../apps/backend/commands/owner_reset_password.ts); [OwnerRecoveryService](../../../apps/backend/app/services/operator/owner_recovery_service.ts)
 **Coverage:** [owner_reset_command.spec.ts](../../../apps/backend/tests/unit/owner_reset_command.spec.ts)
 

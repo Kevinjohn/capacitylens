@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Overview
-
 See who has room for more work, one week per column. By default only Owners and Admins can open
 it.
 

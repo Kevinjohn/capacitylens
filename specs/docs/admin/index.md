@@ -10,8 +10,6 @@ next: false
 <span id="when-you-are-done"></span>
 <span id="what-s-next"></span>
 
-# Get the schedule ready
-
 You set the work. Five steps take a new company to a schedule the team can use. You don't need
 the Owner or installation guides.
 

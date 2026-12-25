@@ -1,6 +1,6 @@
 ---
 // Hosted 404s are served at any depth, so this page carries its own styles and an absolute home link.
-// The retained script makes that link relative when the page is opened from disk.
+// The inline script makes that link relative when the page is opened from disk.
 import standaloneScript from "../../../../scripts/docs/docs-lightbox.js?raw";
 import { BASE } from "../site.ts";
 ---
@@ -12,7 +12,7 @@ import { BASE } from "../site.ts";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>404 | CapacityLens</title>
     <meta name="description" content="Not Found" />
-    <script is:inline data-cl-keep set:html={standaloneScript.trimEnd()} />
+    <script is:inline data-cl-inline set:html={standaloneScript.trimEnd()} />
     <style is:inline>
       body {
         margin: 0;

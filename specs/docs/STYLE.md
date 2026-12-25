@@ -152,9 +152,9 @@ to make it look substantial.
   Nothing to write in the Markdown, and nothing to opt into. The one image that does not
   get it is one you have made a link yourself (`[![alt](path)](target)`), since the click
   has to mean one thing or the other. The checkbox and labels provide click and Space
-  behaviour without changing history; the published and standalone docs retain a small
+  behaviour without changing history; the published and standalone docs carry a small
   handler so Escape or Tab closes the lightbox. The standalone 404 link points to the
-  hosted base so nested fallback URLs work; its retained script makes the link relative
+  hosted base so nested fallback URLs work; its inline script makes the link relative
   when opened from disk. Never reach for a lightbox library.
 - **Commands are copy-pasteable.** One command per block, no `$` prompts, and the
   expected output (or the relevant part of it) shown after.
@@ -187,7 +187,8 @@ the name of a deployment mode.
 
 ## Front matter
 
-Every page sets a `title` and a one-line `description` in front matter. The
+Every page sets a `title` and a one-line `description` in front matter. The title is
+also the page's heading, so the text starts without a `#` heading of its own. The
 description is what search results and link previews show — write it as an answer,
 not a label.
 
@@ -197,6 +198,6 @@ A docs change is done when:
 
 1. `pnpm run docs:build` passes with no dead-link errors.
 2. The page renders correctly in the built site — checked by eye, in the browser,
-   including the sidebar position, breadcrumbs and "On this page" outline.
+   including the sidebar position and "On this page" outline, in the light and dark themes.
 3. Every new term is either everyday language or linked to the glossary.
 4. Screenshots show the current UI, or an agreed preview clearly labels its temporary placeholders.

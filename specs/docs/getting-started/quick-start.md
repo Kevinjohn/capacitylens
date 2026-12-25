@@ -3,8 +3,6 @@ title: Quick start
 description: The whole setup on one page, for the person doing all of it. Install, create the company, add your people and work, and make the first booking.
 ---
 
-# Quick start
-
 <span id="get-started-quickly"></span>
 
 Whoever manages your hosting installs CapacityLens. The company Owner then names the company
@@ -19,7 +17,7 @@ Start with [Install CapacityLens](/self-hosting/install) to check host requireme
 
 1. **Install and build.** Clone the release tag into
    `/opt/capacitylens`, install the locked dependencies and use the
-   [production build command](/self-hosting/install-without-docker#clone-install-and-build).
+   [production build command](/self-hosting/install-without-docker#2-install-from-a-pre-built-release-tarball-recommended).
 
 2. **Configure and start it.** Follow the [native installation guide](/self-hosting/install-without-docker) to configure the service and run it behind your HTTPS proxy.
 
