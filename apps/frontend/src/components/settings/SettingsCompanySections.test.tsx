@@ -5,6 +5,9 @@ import { createDeferred } from '@/test/createDeferred'
 import { resetStoreWithCompany, DEFAULT_COMPANY_ID } from '@/test/fixtures'
 import { SettingsCompanyOptions } from './SettingsCompanySections'
 
+// Compiling the whole message catalogue can outlast the default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 })
+
 afterEach(() => vi.unstubAllGlobals())
 
 beforeEach(async () => {

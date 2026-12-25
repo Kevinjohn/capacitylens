@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { baseLocale, getLocale, locales } from '@capacitylens/i18n/runtime'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from '@capacitylens/shared/types/entities'
@@ -18,6 +18,9 @@ import {
   syncLocale,
 } from '@/i18n'
 import { compilePseudoLocaleI18n } from '@/test/pseudoLocaleI18n'
+
+// Compiling the whole message catalogue can outlast the default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 })
 
 afterEach(() => {
   delete document.documentElement.dataset.defaultLanguage

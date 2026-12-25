@@ -11,6 +11,9 @@ import { PermissionContext } from '@/auth/permissionContext'
 import { OwnerPermissions } from '@/test/ownerPermissions'
 import { permissionValue } from '@/test/permissionGrants'
 
+// Compiling the whole message catalogue can outlast the default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 })
+
 const render = (ui: ReactNode) =>
   rtlRender(
     <MemoryRouter

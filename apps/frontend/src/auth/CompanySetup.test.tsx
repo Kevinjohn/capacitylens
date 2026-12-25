@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { CompanySetup } from './CompanySetup'
 import { createRequestLog } from '@/test/fetchRequests'
 
+// Compiling the whole message catalogue can outlast the default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 })
+
 afterEach(() => vi.unstubAllGlobals())
 
 /** Stub fetch with fresh replies in order, repeating the last, and record what each call sends. */

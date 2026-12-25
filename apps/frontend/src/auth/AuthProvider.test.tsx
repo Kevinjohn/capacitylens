@@ -5,6 +5,9 @@ import { AUTH_INVALIDATION_STORAGE_KEY } from './signOut'
 import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 import { createDeferred } from '@/test/createDeferred'
 
+// Compiling the whole message catalogue can outlast the default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 })
+
 const authBootstrapMocks = vi.hoisted(() => ({
   masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
     active: false,
