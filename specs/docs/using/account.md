@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Account
-
 Check who you're signed in as, review your company permissions, edit your display name, change your password or delete your account. Every member can use it, including a Viewer.
 
 ![Account showing Your identity, Your access, Edit name and the Security actions](../screenshots/flows/using_account_1.png)

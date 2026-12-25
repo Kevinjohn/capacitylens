@@ -8,8 +8,6 @@ next: false
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
-# Prepare clients and work
-
 Create the clients, projects and activities that the booking form offers. Internal and
 All-projects activities don't need a client or project first.
 

@@ -8,8 +8,6 @@ next: false
 <span id="regular-tasks"></span>
 <span id="what-s-next"></span>
 
-# Ongoing administration
-
 Keep access, working patterns and closures up to date as people and work change.
 
 ## Do a weekly check

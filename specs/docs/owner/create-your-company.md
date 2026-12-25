@@ -9,8 +9,6 @@ next: false
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
-# Access your company
-
 Your installer gives you a private, one-time setup link. Opening it previews the invitation.
 Accept it to create your sign-in, then create the company to become its Owner.
 

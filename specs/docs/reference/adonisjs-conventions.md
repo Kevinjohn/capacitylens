@@ -3,8 +3,6 @@ title: AdonisJS conventions
 description: The AdonisJS 7 layout, naming, vocabulary and per-layer rules that the CapacityLens backend follows, and where it deliberately differs.
 ---
 
-# AdonisJS conventions
-
 This page is the standard for how `apps/backend` is laid out and written as an AdonisJS 7
 application. It is for contributors and reviewers. Someone who knows AdonisJS should find every
 file where the framework puts it, named as the framework names it and called what the framework

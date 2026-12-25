@@ -46,7 +46,7 @@ account service or database.
 - **Credential changes.** `onCredentialsChangedTransaction` records the change against every company
   the identity belongs to.
 
-## Package policies and host configuration {#what-the-kit-decides}
+## Package policies and host configuration
 
 Account Kit applies its password policy, token lifetimes, throttling, credential and session rules,
 and calls the configured delivery adapter. CapacityLens configures seven-day invitations,

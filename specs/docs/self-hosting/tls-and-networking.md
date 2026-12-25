@@ -3,8 +3,6 @@ title: TLS and networking
 description: Terminate TLS at a trusted public edge and keep the CapacityLens application listener private.
 ---
 
-# TLS and networking
-
 Terminate public HTTPS at the host's trusted edge proxy. The AdonisJS application listens on a
 private interface and serves both the web app and API. Internal TLS generation and renewal are not
 part of the current application. Do not expose the application port directly to the internet.

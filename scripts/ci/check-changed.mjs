@@ -62,8 +62,9 @@ const uiPrimitiveInput =
   /^(?:apps\/frontend\/src\/components\/ui\/|\.mcp\.json$|scripts\/maintenance\/(?:check-ui-primitives|ui-registry)\.mjs$)/
 // Dependency and workspace changes can break any package without touching its sources.
 const workspaceInput = /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/
-// Paths that format:check covers but lint and the type-check do not.
-const documentationOnly = /^(?:specs\/|docs\/)|\.md$/
+// Paths that format:check covers but lint and the type-check do not. The documentation site's own
+// TypeScript is code.
+const documentationOnly = /^(?!specs\/docs\/.+\.m?ts$)(?:specs\/|docs\/)|\.md$/
 // Backend inputs a spec import cannot map: permissions, company data access, middleware, schema and
 // migrations, configuration, test infrastructure and package files. Any change here runs the
 // whole suite.
@@ -271,7 +272,7 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const frontendTests = present.filter((path) => frontendTest.test(path))
   const frontendLint = presentCode.filter((path) => path.startsWith('apps/frontend/'))
   const rootLint = presentCode.filter((path) =>
-    /^(?:scripts|e2e|packages\/tooling|packages\/shared\/(?:src|tests))\//.test(path)
+    /^(?:scripts|e2e|specs\/docs|packages\/tooling|packages\/shared\/(?:src|tests))\//.test(path)
   )
   const backendLint = presentCode.filter((path) => path.startsWith('apps/backend/'))
   const related = presentCode.filter((path) =>

@@ -3,8 +3,6 @@ title: Reviews and compliance
 description: Status of CapacityLens's security reviews and compliance records for the beta series.
 ---
 
-# Reviews and compliance
-
 CapacityLens moved to a new product baseline starting with `v0.100.0-beta`.
 
 The earlier pre-beta alpha security records — including the OWASP ASVS 5.0.0 ledger (alpha4 /

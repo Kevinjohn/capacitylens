@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Disciplines
-
 Create the groups, such as Design or Development, that organise people on Schedule and give their
 rows a shared colour.
 

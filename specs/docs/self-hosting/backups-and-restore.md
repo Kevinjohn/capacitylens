@@ -3,8 +3,6 @@ title: Backups and restore
 description: Protect and restore the native SQLite database using verified bundles and the AdonisJS backup commands.
 ---
 
-# Backups and restore
-
 CapacityLens stores a company's data in one SQLite database. Keep the live database outside the
 backup directory, with access limited to the service user. Use plain filesystem paths, not `file:`
 URIs. Scheduled, pre-migration and reset backups require **local storage only**; network filesystems

@@ -1,15 +1,8 @@
 ---
 title: Install without Docker
 description: Install a Linux release archive or build a release tag and run it under systemd behind an HTTPS proxy on a Linux host.
-prev:
-  text: Install CapacityLens
-  link: /self-hosting/install
-next:
-  text: Configuration
-  link: /self-hosting/configuration
+next: false
 ---
-
-# Install without Docker
 
 Use a verified Linux release archive or build the tagged source. Both use a process manager
 behind an HTTPS proxy on the same machine. These steps use systemd and Node 24,
@@ -37,7 +30,7 @@ sudo install -d -o capacitylens -g capacitylens -m 0700 /var/lib/capacitylens /v
 
 Install the supported Node 24 version on the host and verify it with `node --version`.
 
-### 2. Install from a pre-built release tarball (recommended) {#clone-install-and-build}
+### 2. Install from a pre-built release tarball (recommended)
 
 For releases that include native archives, choose the archive for your host (`linux-x64` or `linux-arm64`) and download it with
 `SHA256SUMS.txt`. The archives contain the compiled server, built web app, production dependencies and
@@ -99,7 +92,7 @@ Keep open access disabled.
 Mail is optional for the first Owner: the bootstrap link is printed on the server and company
 creation needs no email. Without the `CAPACITYLENS_MAIL_*` settings, Team & access shows a single-use invitation link to share privately. Open sign-up and password
 reset by email are unavailable. Owner password recovery uses the stopped-server
-[`owner:reset-password` command](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password).
+[`owner:reset-password` command](/self-hosting/backups-and-restore#recover-a-sole-owners-local-password).
 See [Configuration](/self-hosting/configuration) for sign-in, mail, proxy and optional settings.
 
 ### 4. Upgrade the database and start the service

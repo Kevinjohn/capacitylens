@@ -80,6 +80,6 @@ loop-workflow.md
 flow-review.md
 _code-review-2026-07-17-below-cap.md
 
-# VitePress (the docs/ build output is published by the Pages workflow, not committed)
+# Astro (the docs/ build output is published by the Pages workflow, not committed)
 /docs/
-specs/docs/.vitepress/cache
+specs/docs/.astro/

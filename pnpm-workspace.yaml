@@ -21,14 +21,15 @@ resolvePeersFromWorkspaceRoot: false
 dedupePeerDependents: false
 
 overrides:
-  # VitePress 1.x declares Vite 5 but its Vue plugin accepts Vite 6; use an updated 6.x release.
-  vitepress>vite: ^6.4.6
   # Temporary paired override until test-exclude > 8.0.0 adopts glob 15 + minimatch 11 (#2686).
   # glob@13 inspects Minimatch#set with `instanceof RegExp` (broken under minimatch@11), so
   # test-exclude>glob must move to ^15.0.0 alongside minimatch >= 11.0.8 (GHSA-g3hv-75wg-m249,
   # GHSA-c859-jr93-m5j4).
   test-exclude>glob: ^15.0.0
   test-exclude>minimatch: ^11.0.8
+  # Astro loads svgo only for its optional SVG optimiser, which the documentation site does not use. Leaving it
+  # out keeps vulnerable domutils and css-what releases out of the tree (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr).
+  astro>svgo: '-'
 
 # pnpm 11 blocks dependency postinstall scripts by default; esbuild's is the one we
 # trust and need (it links the platform binary Vite/Vitest shell out to). Keep the

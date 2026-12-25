@@ -3,8 +3,6 @@ title: Deploy on a managed host
 description: Run a built CapacityLens clone on a managed Linux host with a persistent data directory and HTTPS proxy.
 ---
 
-# Deploy on a managed host
-
 See [Install CapacityLens](/self-hosting/install) for host requirements and deployment routes.
 
 Use a managed host that lets you run a persistent Node process as a dedicated site user. Labels

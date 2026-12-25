@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Help
-
 Start a short tour for your role, reopen the introduction, or open these guides. Every role can
 use it, even after Getting started has gone. Owners and Admins also see a link to Diagnostics.
 

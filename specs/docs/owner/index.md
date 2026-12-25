@@ -10,8 +10,6 @@ next: false
 <span id="when-you-are-done"></span>
 <span id="what-s-next"></span>
 
-# Access your company
-
 Create your sign-in, name the company and give someone its day-to-day running. Whoever manages
 hosting remains responsible for the server, backups and upgrades.
 

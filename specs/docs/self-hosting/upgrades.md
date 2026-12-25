@@ -1,9 +1,7 @@
 ---
-title: Upgrades
+title: Upgrade CapacityLens
 description: Start a new beta with a fresh database and optionally bring your planning data across from an earlier beta.
 ---
-
-# Upgrade CapacityLens
 
 **Each beta needs a fresh database.** Before the first stable release, migrations can change in
 place. You cannot upgrade an alpha or beta database in place.
@@ -93,9 +91,9 @@ in place, whether or not it passes that check. Start a fresh database instead:
 
 1. Stop the service and keep the old database file where it is.
 2. Point `CAPACITYLENS_DB` at a new, unused path.
-3. Follow [the native upgrade and start steps](/self-hosting/install-without-docker#_4-upgrade-the-database-and-start-the-service)
+3. Follow [the native upgrade and start steps](/self-hosting/install-without-docker#4-upgrade-the-database-and-start-the-service)
    to initialise the new database under the application's service user and environment.
-4. [Print a setup link](/self-hosting/install-without-docker#_5-open) and send it to the Owner, who
+4. [Print a setup link](/self-hosting/install-without-docker#5-open) and send it to the Owner, who
    recreates the company and invites everyone again.
 
 ## Member-view state

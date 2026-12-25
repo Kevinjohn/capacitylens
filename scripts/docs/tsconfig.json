@@ -1,7 +1,8 @@
 {
   "extends": "../../apps/frontend/tsconfig.node.json",
   "compilerOptions": {
+    "types": ["node", "astro/client"],
     "tsBuildInfoFile": "../../node_modules/.tmp/tsconfig.docs.tsbuildinfo"
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../../specs/docs/astro.config.mts", "../../specs/docs/src/**/*.ts"]
 }

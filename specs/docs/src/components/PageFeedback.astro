@@ -1,0 +1,23 @@
+---
+import { publicUrl } from "../site.ts";
+
+const FEEDBACK_FORM = "https://github.com/Kevinjohn/capacitylens/issues/new?template=documentation.yml";
+
+// Built from the source path and the public site address, so the offline copy reports the public URL and
+// no local path, query string or account detail reaches the form.
+const href = `${FEEDBACK_FORM}&page=${encodeURIComponent(publicUrl(Astro.locals.starlightRoute.entry))}`;
+---
+
+<p class="page-feedback">
+  <a href={href} target="_blank" rel="noopener">Report a problem with this page</a>
+</p>
+
+<style>
+  .page-feedback {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+  }
+  a {
+    color: var(--sl-color-text-accent);
+  }
+</style>

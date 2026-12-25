@@ -99,12 +99,12 @@ export default defineConfig([
     // Paraglide generates this runtime from committed sources, so linting skips it.
     'packages/i18n/dist',
     'reports',
-    // Lint the guarded VitePress config; the remaining documentation tree is prose.
+    // Lint the documentation site's own code; the remaining documentation tree is prose.
     'docs',
     'specs/docs/**/*',
-    '!specs/docs/.vitepress/',
-    '!specs/docs/.vitepress/config.mts',
-    'scripts/docs/docs-lightbox.js',
+    '!specs/docs/astro.config.mts',
+    '!specs/docs/src/',
+    '!specs/docs/src/**/*',
     'scripts/docs/docs-standalone.mjs',
   ]),
 
@@ -181,7 +181,7 @@ export default defineConfig([
       'apps/frontend/vite.config.ts',
       'e2e/playwright.config.ts',
       'scripts/dev/dev-fullstack.mjs',
-      'specs/docs/.vitepress/config.mts',
+      'specs/docs/astro.config.mts',
       'e2e/authTestKit.ts',
       'apps/backend/scripts/e2e_server.mjs',
     ],
