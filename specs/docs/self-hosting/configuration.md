@@ -36,7 +36,9 @@ Run it as the service user from `apps/backend/build` with the service environmen
 [the setup-link command](/self-hosting/install-without-docker#5-open) for the complete invocation.
 The person who accepts the link chooses a password, creates the company and becomes its Owner.
 Everyone after that needs approval from an Owner or Admin: accepting their invitation records it,
-and anyone else asks for it. Existing Owners can create additional companies on the installation.
+and anyone else asks for it. An existing Owner can create another company with
+`POST /api/v1/companies`; the app has no control for it yet. Anyone who belongs to more than one
+company switches between them at the top of the sidebar.
 
 Set `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` to a comma-separated list, for example
 `example.com,example.org`, to also require one of those address domains. Unset, any invited address
@@ -48,7 +50,9 @@ When it is on, email delivery is configured and the company exists, the sign-in 
 password from the confirmation email; nobody is signed in until then. The server refuses open
 sign-up until the first company exists. A person who signs up still needs a confirmed address and
 approval from an Owner or Admin before joining. When no Owner or Admin can decide,
-the operator can approve the account with `admission:approve`.
+the operator can approve the account with `admission:approve`. Use that command only while the
+installation has one company: it does not choose a company, so with more than one the approved person
+cannot join any.
 
 SQL audit records remain active for every installation; no setting disables them.
 

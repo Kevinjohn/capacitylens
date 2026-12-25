@@ -40,15 +40,6 @@ export class InstallationCompanyService {
     return rows[0] ? String(rows[0].id) : null
   }
 
-  /** The installation's sole company and its name, both null before first setup. */
-  async getInstallationCompany(client?: QueryClientContract) {
-    const companyId = await this.getInstallationCompanyId(client)
-    const company = companyId
-      ? await Company.query({ client }).where('id', companyId).select('name').first()
-      : null
-    return { companyId, companyName: company?.name ?? null }
-  }
-
   /** Whether any identity exists yet; before the first one, sign-in offers setup instead. */
   async hasAnyIdentity(client?: QueryClientContract): Promise<boolean> {
     return Boolean(await User.query({ client }).select('id').first())

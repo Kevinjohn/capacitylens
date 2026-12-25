@@ -12,7 +12,7 @@ As a hosting operator, I want to approve an eligible account when no Owner or Ad
 ## Acceptance criteria
 
 - Use `admission:approve <email>` when an existing account needs approval and no Owner or Admin can provide it. The command takes the account email; it does not create an identity or set a password.
-- The approval is admission evidence only. It does not create company membership or a resource link. The person signs in and selects **Join company** if they have no membership; an Owner or Admin still needs to link them to a schedulable person.
+- The approval is admission evidence only. It does not create company membership or a resource link. The person signs in and selects **Join company** if they have no membership. This works only while the installation has one company; with more than one, joining is refused with 409 because the approval names no company, so an Owner or Admin must approve the person instead. An Owner or Admin still needs to link them to a schedulable person.
 - The command records operator approval if approval is required and the account can be resolved. It does not first test the configured email-domain or verification requirements; either can still block the account's later admission check. The registered `admission:grant-invitation` command refuses because this installation does not require invitation evidence.
 - If the target is refused, resolve the admission reason or ask an Owner/Admin to use the ordinary **Waiting for approval** flow where available.
 

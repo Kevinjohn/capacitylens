@@ -37,8 +37,9 @@ browser journey was run. An unavailable user flow is explicitly labelled. See [t
 - Signed-in people can manage their own account. Confirmation, admission and membership may limit
   access to company screens. A schedulable resource is separate from an account or membership.
 - View as member is read-only. Device display preferences and navigation do not grant write access.
-- The product serves one company. The disposable demo uses the real server and sign-in; changes
-  survive refresh and reset on command restart.
+- An installation serves one or more companies. An Owner creates another through the API, and anyone
+  with more than one active membership switches company in the sidebar header. The disposable demo
+  uses the real server and sign-in; changes survive refresh and reset on command restart.
 - Feature switches can hide disciplines, placeholders, external parties, inline activity creation,
   Task and Overview. An absence caused by a configured switch is not a removed feature.
 

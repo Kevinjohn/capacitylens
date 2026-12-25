@@ -41,7 +41,7 @@ test.group('installation company', (group) => {
         status: 409,
         code: 'E_MULTIPLE_COMPANIES',
         message:
-          'This installation has more than one company. Accounts need a single-company database.',
+          'This installation has more than one company, so you cannot choose one to join. Ask an Owner or Admin to invite you at a different email address.',
       })
     }
   })

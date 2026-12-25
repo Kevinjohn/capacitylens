@@ -45,8 +45,10 @@ copyable) and stops the old one working. An invitation never adds the person to 
 
 The link shows your company name and the invited role. The invitee enters their name, chooses a
 password and selects **Accept invitation**. An invitation creates a new sign-in. Creating, resending
-and accepting an invitation all refuse an address that already has an account. Accepting your
-invitation also approves the person, so they open the schedule with the invited role straight away.
+and accepting an invitation all refuse an address that already has an account, including one that
+belongs to another company on the same installation. Adding an existing account to a second company
+is not available yet; invite the person at a different address. Accepting your invitation also
+approves the person, so they open the schedule with the invited role straight away.
 If an existing account is waiting for access, approve it under **Waiting for approval**.
 [Sign-in and access](/sign-in/#join-through-an-invitation) has their steps.
 
