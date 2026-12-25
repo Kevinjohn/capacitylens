@@ -387,6 +387,18 @@ export function parseCsvText(rawText: string): CsvParseResult {
   if (!headerRecord || isBlankRow(headerRecord.cells)) {
     return { kind: 'error', code: 'missingHeader', message: 'CSV file is missing a header row.' }
   }
+  // Extra values mean an unquoted comma shifted the row, so its cells sit under the wrong headers.
+  const shifted = records.find(
+    (record) => !isBlankRow(record.cells.slice(headerRecord.cells.length))
+  )
+  if (shifted) {
+    return {
+      kind: 'error',
+      code: 'malformed',
+      rowNumber: shifted.rowNumber,
+      message: `Row ${shifted.rowNumber} has more values than the header row. Put double quotes around any value that contains a comma.`,
+    }
+  }
 
   return {
     kind: 'ok',
@@ -455,7 +467,8 @@ export function mapCsvHeaders(
 
 /**
  * Parses a working-days cell such as `Mon;Tue;Wed;Thu;Fri` or `1;2;3;4;5` into a sorted, unique
- * weekday array. Returns `null` when empty or containing any unrecognised token. Pure.
+ * weekday array. Returns `null` when empty, when containing any unrecognised token, or for a lone
+ * digit, which spreadsheets use for a number of days per week. Pure.
  */
 export function parseCsvWorkingDays(raw: string): Weekday[] | null {
   const tokens = raw
@@ -463,7 +476,7 @@ export function parseCsvWorkingDays(raw: string): Weekday[] | null {
     .split(/[;|,/\s]+/)
     .map((token) => token.trim().toLowerCase())
     .filter((token) => token.length > 0)
-  if (tokens.length === 0) return null
+  if (tokens.length === 0 || /^\d$/.test(raw.trim())) return null
 
   const seen = new Set<Weekday>()
   for (const token of tokens) {

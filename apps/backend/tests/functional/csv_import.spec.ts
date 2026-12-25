@@ -150,6 +150,7 @@ test.group('csv import', (group) => {
       'name,client,colour',
       'Gotham Portal,Wayne Enterprises,#5c34d4',
       'Front Page Redesign,Daily Planet,',
+      'Studio Website,Internal,',
     ].join('\n')
 
     const projectPreview = await signedInAs(
@@ -160,7 +161,7 @@ test.group('csv import', (group) => {
       .send()
     projectPreview.assertStatus(200)
     assert.deepEqual(projectPreview.body().data.counts, {
-      create: 2,
+      create: 3,
       skip: 0,
       error: 0,
       disciplines: 0,
@@ -177,10 +178,12 @@ test.group('csv import', (group) => {
       })
       .send()
     projectApply.assertStatus(200)
-    assert.equal(projectApply.body().data.created, 2)
+    assert.equal(projectApply.body().data.created, 3)
 
     const state = await readState(companyId, true)
-    assert.equal(state.projects.length, 2)
+    assert.equal(state.projects.length, 3)
+    const studio = state.projects.find((row) => row.name === 'Studio Website')
+    assert.equal(studio?.clientId, state.clients.find((row) => row.builtin === true)?.id)
     const gotham = state.projects.find((row) => row.name === 'Gotham Portal')
     const wayne = state.clients.find((row) => row.name === 'Wayne Enterprises')
     assert.equal(gotham?.clientId, wayne?.id)
@@ -325,6 +328,25 @@ test.group('csv import', (group) => {
     projectProbe.assertStatus(200)
     assert.equal(projectProbe.body().data.rows[0].outcome, 'error')
     assert.include(projectProbe.body().data.rows[0].reason, 'was not found')
+
+    // The code name Editors see does match, and the replies carry only that name.
+    const codeNameClient = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'clients', csv: 'name\nProject Owl' })
+      .send()
+    codeNameClient.assertStatus(200)
+    assert.equal(codeNameClient.body().data.rows[0].outcome, 'skip')
+    const codeNameProject = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'projects', csv: 'name,client\nNew Work,Project Owl' })
+      .send()
+    codeNameProject.assertStatus(200)
+    assert.equal(codeNameProject.body().data.rows[0].outcome, 'create')
+    assert.equal(codeNameProject.body().data.rows[0].label, 'New Work ("Project Owl")')
 
     // Archived public clients cannot accept new imported projects.
     await Client.create({

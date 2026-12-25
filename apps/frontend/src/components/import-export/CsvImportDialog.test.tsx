@@ -116,6 +116,11 @@ describe('CSV import flow', () => {
     expect(screen.getByText('Ignored unrecognised columns: Notes')).toBeInTheDocument()
     const submit = screen.getByTestId('csv-import-submit')
     expect(submit).toBeEnabled()
+    // Enter in the preview filter submits the form; only the button may import.
+    const form = submit.closest('form')
+    if (!form) throw new Error('The import dialog must be a form.')
+    fireEvent.submit(form)
+    expect(submit).toBeEnabled()
     fireEvent.click(submit)
 
     await waitFor(() => expect(applyPayloads).toHaveLength(1))

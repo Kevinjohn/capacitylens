@@ -20,8 +20,11 @@ dry-run preview so I can move off a spreadsheet without re-entering every record
   invalid colour/hours/working days, or unknown/archived client).
 - While any row has an error, committing is disabled in the UI and refused by the server so partial
   corrupt data is never written.
-- Non-Owners match only public clients and projects so a CSV preview cannot reveal private client or
-  project real names.
+- Clients and projects match by the name the importer sees: Owners match private real names, and
+  everyone else matches private code names, so a CSV preview cannot reveal a private real name.
+  Projects can name the built-in **Internal** client.
+- A row with more values than the header is refused, because an unquoted comma has shifted its
+  columns.
 - Confirming a valid preview atomically inserts the new rows (and any new disciplines named by
   imported people) against the previewed company revision, records an audit entry, advances the
   planning revision and refreshes the UI. A stale revision is refused with 409.

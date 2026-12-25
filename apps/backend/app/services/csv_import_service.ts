@@ -13,6 +13,7 @@ import {
 } from '@capacitylens/shared/data/csvImport'
 import { INTERNAL_CLIENT_NAME } from '@capacitylens/shared/data/internalClient'
 import { canSeePrivateNames, type Role } from '@capacitylens/shared/domain/access'
+import { normalizeCodeName, redactPrivateName } from '@capacitylens/shared/domain/privateNames'
 import { isPresetColor } from '@capacitylens/shared/lib/color'
 import { createId } from '@capacitylens/shared/lib/id'
 import {
@@ -99,6 +100,16 @@ interface TextCellResult {
 
 const DEFAULT_WORKING_DAYS: readonly Weekday[] = [1, 2, 3, 4, 5]
 const INSERT_ORDER = ['disciplines', 'resources', 'clients', 'projects'] as const
+
+/** The name this role sees: a private client or project shows non-Owners its quoted code name. */
+function resolveVisibleName(row: Client | Project, role: Role): string {
+  return canSeePrivateNames(role) ? row.name : redactPrivateName(row).name
+}
+
+/** Match key for client and project names; the quotation marks around a code name are not data. */
+function buildNameKey(name: string): string {
+  return normalizeUserText(normalizeCodeName(name.normalize('NFC'))).toLowerCase()
+}
 
 function readCell(cells: readonly string[], index: number | undefined): string {
   if (index === undefined) return ''
@@ -369,13 +380,10 @@ function planClientRows(options: {
   now: string
 }): { previewRows: CsvPreviewRow[]; clients: Client[] } {
   const { rows, columns, state, companyId, role, now } = options
-  const canSeePrivate = canSeePrivateNames(role)
-  // Non-owners only match against public clients so CSV preview never discloses hidden real names.
-  const visibleClients = state.clients.filter(
-    (client) => client.builtin !== true && (canSeePrivate || client.isPrivate !== true)
-  )
+  // Match the names this role sees, so a preview never discloses a hidden real name.
+  const ordinaryClients = state.clients.filter((client) => client.builtin !== true)
   const existingNames = new Set(
-    visibleClients.map((client) => normalizeUserText(client.name.normalize('NFC')).toLowerCase())
+    ordinaryClients.map((client) => buildNameKey(resolveVisibleName(client, role)))
   )
   const seenNames = new Set<string>()
 
@@ -392,7 +400,7 @@ function planClientRows(options: {
     const label = nameResult.value ?? (readCell(row.cells, columns.name).trim() || '(blank name)')
 
     if (nameResult.value) {
-      const nameKey = nameResult.value.toLowerCase()
+      const nameKey = buildNameKey(nameResult.value)
       if (nameKey === INTERNAL_CLIENT_NAME.toLowerCase()) {
         previewRows.push({
           rowNumber: row.rowNumber,
@@ -435,13 +443,13 @@ function planClientRows(options: {
       continue
     }
 
-    seenNames.add(nameResult.value.toLowerCase())
+    seenNames.add(buildNameKey(nameResult.value))
     clients.push({
       ...NULLABLE_FIELDS.clients,
       id: createId(),
       companyId,
       name: nameResult.value,
-      color: colorResult.value ?? resolveDefaultCsvColor(visibleClients.length + clients.length),
+      color: colorResult.value ?? resolveDefaultCsvColor(ordinaryClients.length + clients.length),
       builtin: null,
       createdAt: now,
       updatedAt: now,
@@ -466,25 +474,19 @@ function planProjectRows(options: {
   now: string
 }): { previewRows: CsvPreviewRow[]; projects: Project[] } {
   const { rows, columns, state, companyId, role, now } = options
-  const canSeePrivate = canSeePrivateNames(role)
-  // Restrict client and project matching to rows visible to this role so private real names stay hidden.
+  // Match the names this role sees, so private real names stay hidden.
   const clientsByName = new Map<string, Client>()
   for (const client of state.clients) {
-    if (client.builtin === true) continue
-    if (!canSeePrivate && client.isPrivate === true) continue
-    const key = normalizeUserText(client.name.normalize('NFC')).toLowerCase()
+    const key = buildNameKey(resolveVisibleName(client, role))
     const existing = clientsByName.get(key)
     if (!existing || (existing.archivedAt !== null && client.archivedAt === null)) {
       clientsByName.set(key, client)
     }
   }
   const existingProjects = new Set(
-    state.projects
-      .filter((project) => canSeePrivate || project.isPrivate !== true)
-      .map(
-        (project) =>
-          `${project.clientId}\0${normalizeUserText(project.name.normalize('NFC')).toLowerCase()}`
-      )
+    state.projects.map(
+      (project) => `${project.clientId}\0${buildNameKey(resolveVisibleName(project, role))}`
+    )
   )
   const seenProjects = new Set<string>()
 
@@ -510,23 +512,24 @@ function planProjectRows(options: {
 
     const label = nameResult.value ?? (readCell(row.cells, columns.name).trim() || '(blank name)')
     const matchedClient = clientResult.value
-      ? clientsByName.get(clientResult.value.toLowerCase())
+      ? clientsByName.get(buildNameKey(clientResult.value))
       : undefined
 
     if (clientResult.value && !matchedClient) {
       errors.push(`Client "${clientResult.value}" was not found. Add or import clients first.`)
     } else if (matchedClient && matchedClient.archivedAt !== null) {
       errors.push(
-        `Client "${matchedClient.name}" is archived. Restore it before importing projects.`
+        `Client "${clientResult.value}" is archived. Restore it before importing projects.`
       )
     }
 
     if (errors.length === 0 && nameResult.value && matchedClient) {
-      const projectKey = `${matchedClient.id}\0${nameResult.value.toLowerCase()}`
+      const projectKey = `${matchedClient.id}\0${buildNameKey(nameResult.value)}`
+      const projectLabel = `${nameResult.value} (${resolveVisibleName(matchedClient, role)})`
       if (existingProjects.has(projectKey)) {
         previewRows.push({
           rowNumber: row.rowNumber,
-          label: `${nameResult.value} (${matchedClient.name})`,
+          label: projectLabel,
           outcome: 'skip',
           reason: 'Already exists for this client.',
         })
@@ -535,7 +538,7 @@ function planProjectRows(options: {
       if (seenProjects.has(projectKey)) {
         previewRows.push({
           rowNumber: row.rowNumber,
-          label: `${nameResult.value} (${matchedClient.name})`,
+          label: projectLabel,
           outcome: 'skip',
           reason: 'Duplicate project in this file.',
         })
@@ -559,7 +562,7 @@ function planProjectRows(options: {
       })
       previewRows.push({
         rowNumber: row.rowNumber,
-        label: `${nameResult.value} (${matchedClient.name})`,
+        label: projectLabel,
         outcome: 'create',
         reason: null,
       })

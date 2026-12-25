@@ -428,14 +428,22 @@ export function CsvImportDialog({
     <FormDialog
       title={m.data_csv_dialog_title()}
       onClose={onClose}
-      onSubmit={onSubmit}
+      // Enter in the preview filter submits the form, and an import cannot be undone, so only the
+      // button imports.
+      onSubmit={() => {}}
       warnOnDirty={false}
       footer={
         <>
           <Button size="sm" type="button" variant="outline" onClick={onClose} disabled={busy}>
             {m.form_cancel()}
           </Button>
-          <Button size="sm" type="submit" data-testid="csv-import-submit" disabled={!canApply}>
+          <Button
+            size="sm"
+            type="button"
+            data-testid="csv-import-submit"
+            onClick={onSubmit}
+            disabled={!canApply}
+          >
             {confirmLabel}
           </Button>
         </>

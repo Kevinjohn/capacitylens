@@ -177,8 +177,12 @@ written:
   `working_hours_per_day`, `working_days`, `discipline` and `colour` (common header aliases such as
   `Full Name`, `Role`, `Hours`, `Team` and `Color` are recognised, and extra columns are ignored).
 - **Clients** accepts `name` (required) and optional `colour`.
-- **Projects** accepts `name` and `client` (both required, matching an active client) plus optional
-  `colour`.
+- **Projects** accepts `name` and `client` (both required, matching an active client or `Internal`)
+  plus optional `colour`.
+
+Put double quotes around any value that contains a comma. List `working_days` as days (`Mon;Tue;Wed`
+or `1;2;3`), not as a number of days per week. If you are not an Owner, use a private client's code
+name.
 
 Existing records are skipped rather than overwritten. Rows with spreadsheet formula prefixes
 (`=`, `+`, `-` and `@`) or invalid fields are sorted to the top of the preview (with an **Errors

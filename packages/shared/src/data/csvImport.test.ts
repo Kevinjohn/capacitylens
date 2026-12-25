@@ -78,6 +78,15 @@ describe('parseCsvText', () => {
     })
   })
 
+  it('refuses a row that an unquoted comma pushed past the header', () => {
+    expect(parseCsvText('name\nAcme\nSmith, Jones & Co')).toMatchObject({
+      kind: 'error',
+      code: 'malformed',
+      rowNumber: 3,
+    })
+    expect(parseCsvText('name\n"Smith, Jones & Co",,')).toMatchObject({ kind: 'ok' })
+  })
+
   it('enforces byte, row and column bounds', () => {
     const oversized = `name\n${'a'.repeat(CSV_MAX_BYTES + 1)}`
     expect(parseCsvText(oversized)).toMatchObject({ kind: 'error', code: 'tooLarge' })
@@ -147,6 +156,9 @@ describe('CSV helpers and templates', () => {
     expect(parseCsvWorkingDays('1, 2, 3, 4, 5')).toEqual([1, 2, 3, 4, 5])
     expect(parseCsvWorkingDays('Monday / Tuesday')).toEqual([1, 2])
     expect(parseCsvWorkingDays('Mon;Funday')).toBeNull()
+    // A lone digit is a days-per-week count, not Friday.
+    expect(parseCsvWorkingDays('5')).toBeNull()
+    expect(parseCsvWorkingDays('Fri')).toEqual([5])
     expect(parseCsvWorkingDays('   ')).toBeNull()
   })
 

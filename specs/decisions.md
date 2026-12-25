@@ -85,8 +85,8 @@ the code, user stories and tests, not here.
 - Additive CSV import adds people, clients and projects from bounded UTF-8 CSV files without
   replacing or deleting existing records. It requires `planning:write` (Editor and up), runs a
   stateless server-side dry-run preview before committing against the previewed company revision,
-  rejects spreadsheet formula prefixes and invalid rows atomically, skips duplicates (without
-  matching hidden private client/project real names for non-Owners), and never uses multipart
+  rejects spreadsheet formula prefixes and invalid rows atomically, skips duplicates by the name the
+  importer sees (private code names for non-Owners, never hidden real names), and never uses multipart
   server-side file staging.
 - Resource and catalogue lifecycle uses archive/restore (Editor and up). Resource anonymisation
   (Owner/Admin) irreversibly scrubs identifying details and dependent notes while keeping links.
