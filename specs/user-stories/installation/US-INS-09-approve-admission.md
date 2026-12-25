@@ -6,7 +6,7 @@ As a hosting operator, I want to approve an eligible account when no Owner or Ad
 **Access:** Hosting operator with the application environment. The target must be an eligible existing account.
 **Entry:** `admission:approve <email>`
 **Documentation:** [Sign-in and access](../../docs/sign-in/index.md#join-through-an-invitation); [Configuration](../../docs/self-hosting/configuration.md#sign-in)
-**Source:** [admission.ts](../../../apps/backend/config/admission.ts); [startup_checks.spec.ts](../../../apps/backend/tests/functional/startup_checks.spec.ts); [ApproveAdmission.run v0.10.5](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/commands/approve.ts)
+**Source:** [admission.ts](../../../apps/backend/config/admission.ts); [startup_checks.spec.ts](../../../apps/backend/tests/functional/startup_checks.spec.ts); [ApproveAdmission.run v0.10.6](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.6/commands/approve.ts)
 **Coverage:** [startup_checks.spec.ts](../../../apps/backend/tests/functional/startup_checks.spec.ts#L118-L154)
 
 ## Acceptance criteria

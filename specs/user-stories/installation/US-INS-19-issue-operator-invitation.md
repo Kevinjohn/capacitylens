@@ -10,7 +10,7 @@ As a hosting operator, I want to issue an invitation from the backend so that an
 
 **Documentation:** [Operator actions](../REFERENCE.md#operator-actions) · [Request company admission](../team/US-TEAM-05-request-admission.md)
 
-**Source:** [Account Kit command v0.17.5](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.5/commands/invite.ts) · [Application command registration](../../../apps/backend/adonisrc.ts#L34) · [Invitation acceptance callback](../../../apps/backend/providers/package_callbacks_provider.ts#L89)
+**Source:** [Account Kit command v0.17.6](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.6/commands/invite.ts) · [Application command registration](../../../apps/backend/adonisrc.ts#L34) · [Invitation acceptance callback](../../../apps/backend/providers/package_callbacks_provider.ts#L89)
 
 ## Acceptance criteria
 

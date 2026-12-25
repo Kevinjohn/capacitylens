@@ -6,7 +6,7 @@ As a hosting operator, I want to create and verify a database backup so that I c
 **Access:** Hosting operator running commands as the service user with the service environment.
 **Entry:** `db:backup create`, `db:backup list`, `db:backup verify`
 **Documentation:** [Scheduled and manual bundles](../../docs/self-hosting/backups-and-restore.md#scheduled-and-manual-bundles)
-**Source:** [BackupProvider](../../../apps/backend/providers/backup_provider.ts); [backup registration](../../../apps/backend/adonisrc.ts); [DbBackup.run v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.3/commands/db_backup.ts)
+**Source:** [BackupProvider](../../../apps/backend/providers/backup_provider.ts); [backup registration](../../../apps/backend/adonisrc.ts); [DbBackup.run v0.11.4](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.4/commands/db_backup.ts)
 
 ## Acceptance criteria
 

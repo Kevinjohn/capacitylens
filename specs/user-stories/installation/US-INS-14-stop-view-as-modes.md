@@ -6,7 +6,7 @@ As a hosting operator, I want to end an active View as member mode so that the a
 **Access:** Hosting operator or maintainer with the CapacityLens application environment and database access; command access is not checked against an in-app role.
 **Entry:** From `apps/backend`, run `node ace masquerade:stop --actor <id>` or `node ace masquerade:stop --all`.
 **Documentation:** [Roles and permissions](../../docs/getting-started/roles-and-permissions.md#view-the-company-as-a-member) describes the product context; no separate operator guide for this command exists.
-**Source:** [Masquerade stop command v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/commands/stop.ts), [stop transitions v0.13.5](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.5/src/stop_modes.ts)
+**Source:** [Masquerade stop command v0.13.6](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.6/commands/stop.ts), [stop transitions v0.13.6](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.6/src/stop_modes.ts)
 
 ## Acceptance criteria
 

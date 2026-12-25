@@ -6,7 +6,7 @@ As a hosting operator, I want to recover an unfinished first sign-up so that I c
 **Access:** Hosting operator with the application environment and database. Reissuing requires an address without an existing account.
 **Entry:** From the backend build directory, run `node ace.js admission:bootstrap <email>` with the service environment.
 **Documentation:** [Initial setup](../../docs/self-hosting/install-without-docker.md#5-open) covers issuance. There is no separate cancellation guide.
-**Source:** [Command registration](../../../apps/backend/adonisrc.ts) · [Bootstrap command](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.5/commands/bootstrap.ts)
+**Source:** [Command registration](../../../apps/backend/adonisrc.ts) · [Bootstrap command](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.6/commands/bootstrap.ts)
 
 ## Acceptance criteria
 
