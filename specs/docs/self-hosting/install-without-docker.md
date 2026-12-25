@@ -1,6 +1,7 @@
 ---
 title: Install without Docker
 description: Install a Linux release archive or build a release tag and run it under systemd behind an HTTPS proxy on a Linux host.
+next: false
 ---
 
 Use a verified Linux release archive or build the tagged source. Both use a process manager
