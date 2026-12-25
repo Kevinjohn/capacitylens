@@ -52,7 +52,7 @@ test('previews and imports people, clients and projects from CSV while blocking 
   await dialog.getByTestId('csv-import-input').setInputFiles({
     name: 'bad-people.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('name,job_title\n=SUM(1,2),Analyst\n'),
+    buffer: Buffer.from('name,job_title\n"=SUM(1,2)",Analyst\n'),
   })
   await expect(dialog.getByTestId('csv-preview-summary')).toContainText(
     '0 to add · 0 skipped · 1 errors'
