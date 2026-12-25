@@ -12,6 +12,7 @@ router
         router
           .get('/companies', [controllers.Companies, 'index'])
           .use(middleware.masquerade({ marker: 'sensitive' }))
+        router.post('/companies', [controllers.Companies, 'store'])
       })
       .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
   })

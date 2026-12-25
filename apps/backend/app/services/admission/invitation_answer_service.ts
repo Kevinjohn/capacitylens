@@ -1,29 +1,26 @@
 import { inject } from '@adonisjs/core'
 import type { Invitation } from '@kevinjohn/adonisjs-account-kit/types'
 import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
+import Company from '#models/company'
 import { InvitationLinkCapture } from '#services/admission/invitation_link_capture'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
 import NotFoundException from '#exceptions/not_found_exception'
-import { InstallationCompanyService } from '#services/installation_company_service'
 
 /** The checks and shapes the invitation controllers share. */
 @inject()
 export class InvitationAnswerService {
   #authorization: AuthorizationService
   #currentActor: CurrentActorService
-  #installationCompany: InstallationCompanyService
   #linkCapture: InvitationLinkCapture
 
   constructor(
     authorization: AuthorizationService,
     currentActor: CurrentActorService,
-    installationCompany: InstallationCompanyService,
     linkCapture: InvitationLinkCapture
   ) {
     this.#authorization = authorization
     this.#currentActor = currentActor
-    this.#installationCompany = installationCompany
     this.#linkCapture = linkCapture
   }
 
@@ -61,16 +58,33 @@ export class InvitationAnswerService {
     }
   }
 
-  /** Confirms the caller manages invitations for this installation's company. */
-  async requireInvitationManager(signIn: RequestSignIn, companyId: string) {
+  /**
+   * Confirms the caller manages invitations for the requested company and, when an invitation id
+   * is named, that it does not belong to another company.
+   */
+  async requireInvitationManager(signIn: RequestSignIn, companyId: string, invitationId?: number) {
     return this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
       const { actorId } = await this.#authorization.assertCompanyPermission(
         companyId,
         'invitations:manage',
         { actor, trx }
       )
-      if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
+      const company = await Company.query({ client: trx })
+        .where('id', companyId)
+        .select('id')
+        .first()
+      if (!company) {
         throw new NotFoundException('Company not found.')
+      }
+      if (invitationId !== undefined) {
+        const stored = await trx
+          .from('account_invitations')
+          .where('id', invitationId)
+          .select('scope')
+          .first()
+        if (stored && String(stored.scope) !== companyId) {
+          throw new NotFoundException('Invitation not found.')
+        }
       }
       return actorId
     })

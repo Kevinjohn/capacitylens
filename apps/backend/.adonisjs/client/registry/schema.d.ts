@@ -112,6 +112,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['index']>>>
     }
   }
+  'api.companies.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/companies'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/first_company_setup').createFirstCompanyValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/first_company_setup').createFirstCompanyValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/companies_controller').default['store']>>>
+    }
+  }
   'api.import_previews.store': {
     methods: ["POST"]
     pattern: '/api/v1/import/preview'

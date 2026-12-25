@@ -23,7 +23,8 @@ An invitation creates a new sign-in. If you already have an account, or signed u
 invitation, select **Ask for access**. An Owner or Admin approves new people in **Team & access**
 under **Waiting for approval**; select **Check again** once they tell you it's done, and the company
 opens. If nobody can approve you, the installer can with `admission:approve`; then select **Join
-company** when offered.
+company** when offered. **Join company** works only while the installation has one company. With more
+than one, an Owner or Admin must approve you instead.
 
 An invitation does not put you on the schedule. An Owner or Admin links your membership to a
 scheduled person after you join.

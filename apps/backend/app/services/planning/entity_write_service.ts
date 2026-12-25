@@ -121,12 +121,11 @@ export class EntityWriteService {
     const rows: readonly AppData[K][number][] = data[table]
     const existing = rows.find((row) => row.id === id)
     assertMayWriteRestrictedFields(table, asRecord(fields), accessGrant, mode)
-    if (mode === 'create' && existing) {
-      throw new ValidationRefusalException('The record already exists.')
-    }
+    // Return one opaque conflict answer whether this company or another holds the UUID.
     if (
       mode === 'create' &&
-      (await trx.from(productModels[table].table).select('id').where('id', id).first())
+      (existing ||
+        (await trx.from(productModels[table].table).select('id').where('id', id).first()))
     ) {
       throw new ValidationRefusalException('The record already exists.')
     }

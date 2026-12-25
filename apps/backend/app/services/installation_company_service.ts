@@ -1,6 +1,6 @@
-// This service is the one-company rule's server home. Every server check of the company limit, or
-// of whether a company exists yet, reads through its methods, except the User model's
-// first-identity hook, which reads the company table itself because a model resolves no services.
+// Installation-wide company and identity counts. Callers that need to know whether setup has
+// happened yet, or whether there is a single unambiguous installation company, read through here
+// (except the User model's first-identity hook, which reads the company table directly).
 
 import type { QueryClientContract } from '@adonisjs/lucid/types/database'
 import MultipleCompaniesException from '#exceptions/multiple_companies_exception'
@@ -9,7 +9,7 @@ import User from '#models/user'
 
 /** The installation's company and identity counts, read through the caller's client when given. */
 export class InstallationCompanyService {
-  /** Whether the installation holds more than one company, which only seeded development data does. */
+  /** Whether the installation holds more than one company. */
   async hasMultipleCompanies(client?: QueryClientContract): Promise<boolean> {
     const rows = await Company.query({ client }).select('id').limit(2)
     return rows.length > 1
@@ -21,25 +21,23 @@ export class InstallationCompanyService {
   }
 
   /**
-   * The installation's single company, or null before first setup.
-   * @throws MultipleCompaniesException 409 `E_MULTIPLE_COMPANIES` when a second company exists.
+   * The sole company's id when the installation holds one, or null when zero or multiple exist.
+   */
+  async getSoleCompanyId(client?: QueryClientContract): Promise<string | null> {
+    const rows = await Company.query({ client }).select('id').limit(2)
+    return rows.length === 1 && rows[0] ? String(rows[0].id) : null
+  }
+
+  /**
+   * The installation's sole company, or null before first setup.
+   * @throws MultipleCompaniesException 409 `E_MULTIPLE_COMPANIES` when more than one company exists.
    */
   async getInstallationCompanyId(client?: QueryClientContract): Promise<string | null> {
     const rows = await Company.query({ client }).select('id').limit(2)
-    // Only seeded development data holds two companies; say so rather than fail with a 500.
     if (rows.length > 1) {
       throw new MultipleCompaniesException()
     }
     return rows[0] ? String(rows[0].id) : null
-  }
-
-  /** The installation's single company and its name, both null before first setup. */
-  async getInstallationCompany(client?: QueryClientContract) {
-    const companyId = await this.getInstallationCompanyId(client)
-    const company = companyId
-      ? await Company.query({ client }).where('id', companyId).select('name').first()
-      : null
-    return { companyId, companyName: company?.name ?? null }
   }
 
   /** Whether any identity exists yet; before the first one, sign-in offers setup instead. */
