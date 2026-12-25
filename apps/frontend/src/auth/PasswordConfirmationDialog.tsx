@@ -18,6 +18,8 @@ export type PasswordConfirmationRequest = ConfirmationBody extends infer Body
 
 type PasswordConfirmationDialogProps = PasswordConfirmationRequest & {
   companyId: string
+  title?: string
+  description?: string
   onConfirmed: (confirmationId: string) => void
   onCancel: () => void
 }
@@ -25,6 +27,8 @@ type PasswordConfirmationDialogProps = PasswordConfirmationRequest & {
 /** Confirms one exact action; each dialog receives only its own confirmation id. */
 export function PasswordConfirmationDialog({
   companyId,
+  title,
+  description,
   onConfirmed,
   onCancel,
   ...request
@@ -65,8 +69,8 @@ export function PasswordConfirmationDialog({
 
   return (
     <FormDialog
-      title={m.reauth_title()}
-      description={m.password_confirmation_body()}
+      title={title ?? m.reauth_title()}
+      description={description ?? m.password_confirmation_body()}
       onClose={busy ? () => {} : onCancel}
       onSubmit={() => void confirm()}
       warnOnDirty={false}

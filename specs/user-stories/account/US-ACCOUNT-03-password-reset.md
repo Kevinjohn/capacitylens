@@ -6,7 +6,7 @@ As a person with an account, I want to reset a forgotten password so that I can 
 **Access:** Public reset request when mail is configured. Reset requires a valid bearer. The reset page also opens for a signed-in person on a limited screen or company setup.
 **Entry:** [Sign-in screen](../navigation/US-NAV-10-sign-in-screen.md) → Forgot password?; emailed reset link
 **Documentation:** [Account](../../docs/using/account.md)
-**Source:** [ForgotPassword.tsx](../../../apps/frontend/src/auth/ForgotPassword.tsx); [ResetPassword.tsx](../../../apps/frontend/src/auth/ResetPassword.tsx); [en.json](../../../apps/frontend/messages/en.json)
+**Source:** [ForgotPassword.tsx](../../../apps/frontend/src/auth/ForgotPassword.tsx); [ResetPassword.tsx](../../../apps/frontend/src/auth/ResetPassword.tsx); [en.json](../../../packages/i18n/messages/en.json)
 
 ## Acceptance criteria
 

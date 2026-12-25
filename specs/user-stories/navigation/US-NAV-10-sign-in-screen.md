@@ -20,6 +20,7 @@ As a person with an existing password, I want to sign in so that I can reach the
 | Password | Password input | Initially blank with current-password autofill. Required. The browser rejects submission above 256 UTF-16 code units and shows feedback. The server verifies the password against the sign-in identity |
 
 - The sign-in wall opens ordinary addresses when signed out. The three [fixed emailed-link paths](../REFERENCE.md#emailed-account-links) can open their own screens instead, including when a link is missing its proof. Old token-in-path reset or confirmation links go to sign-in.
+- Screens shown before a company exists (sign-in, registration, address confirmation, password reset, invitation acceptance and company setup) render in the installation default language returned by `/api/v1/bootstrap` (`CAPACITYLENS_DEFAULT_LANGUAGE`, defaulting to `en`). Pre-company emails remain English until translated email templates exist.
 - Before the first identity exists, the sign-in card offers setup-link guidance in place of its credential and password-recovery controls.
 - **Sign in** is disabled while busy. Validation, sign-in refusal, rate limit and server or network failures can leave an error on the form and allow another attempt.
 - The screen has a clear heading, one form surface and a full-width primary **Sign in** action. Setup and service notices remain ahead of the form when present.

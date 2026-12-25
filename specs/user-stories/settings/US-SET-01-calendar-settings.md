@@ -8,13 +8,14 @@ As a company member, I want to see the company name, week start and time zone so
 **Documentation:** [Settings](../../docs/using/settings.md#company-details)
 **Source:** [SettingsCompanySections.tsx](../../../apps/frontend/src/components/settings/SettingsCompanySections.tsx)
 
-Editors and higher can rename the company. The company name follows the same validation and canonicalization rules as first-company setup. Viewers see the name read-only. Week start and time zone remain read-only after setup.
+Editors and higher can rename the company; Viewers see the name read-only. The company name follows the same validation and canonicalization rules as first-company setup. The Owner can change the company's language after confirming their password; Admins, Editors and Viewers see it read-only. Week start and time zone remain read-only after setup.
 
 ## Acceptance criteria
 
 | Field          | Control                                                                         | Required/default/conditions                                                                          |
 | -------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Company name   | Text field and **Save name** for Editors and higher; read-only text for Viewers | Initially the current company name; required when renamed, using the first-company setup name rules. |
+| Language       | Select for the Owner; read-only text for other roles                            | Shipped languages only; prompts for password confirmation before updating the company language.      |
 | Week starts on | Read-only text                                                                  | Monday or Sunday; fixed for ordinary edits.                                                          |
 | Time zone      | Read-only text                                                                  | Company time zone; fixed for ordinary edits.                                                         |
 

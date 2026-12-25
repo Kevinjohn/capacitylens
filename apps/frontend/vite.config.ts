@@ -57,20 +57,32 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      // Paraglide generates messages from committed sources during dev and builds. Package scripts
-      // precompile them so direct type-check and Vitest commands can resolve the output. The
-      // company-scoped locale stays client-only in a global variable; baseLocale keeps English as
-      // the fallback without a page reload or server round-trip.
+      // Paraglide generates messages from committed sources in packages/i18n during dev and builds.
+      // Package scripts precompile them so direct type-check, backend and Vitest commands can
+      // resolve the output. The active locale stays client-only in a global variable; baseLocale
+      // keeps English as the fallback without a page reload or server round-trip.
       paraglideVitePlugin({
-        project: './project.inlang',
-        outdir: './src/paraglide',
+        project: '../../packages/i18n/project.inlang',
+        outdir: '../../packages/i18n/dist',
         outputStructure: 'locale-modules',
         strategy: ['globalVariable', 'baseLocale'],
+        emitTsDeclarations: true,
+        emitGitIgnore: false,
+        emitPrettierIgnore: false,
+        emitReadme: false,
       }),
     ],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
+        // Point Vite dev/test directly at the live compiled Paraglide output so message edits
+        // hot-reload immediately without waiting for pnpm's injected workspace copy to re-sync.
+        '@capacitylens/i18n/messages': fileURLToPath(
+          new URL('../../packages/i18n/dist/messages.js', import.meta.url)
+        ),
+        '@capacitylens/i18n/runtime': fileURLToPath(
+          new URL('../../packages/i18n/dist/runtime.js', import.meta.url)
+        ),
       },
     },
     // Bind IPv4 loopback so clients using 127.0.0.1 can reach the server regardless of localhost address ordering.
@@ -122,8 +134,6 @@ export default defineConfig(({ mode }) => {
           'src/main.tsx',
           'src/router.tsx',
           'src/vite-env.d.ts',
-          // Paraglide generates this message runtime from committed sources, so coverage excludes it.
-          'src/paraglide/**',
         ],
       },
     },

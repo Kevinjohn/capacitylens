@@ -12,6 +12,7 @@ export const controllers = {
   Companies: () => import('#controllers/companies_controller'),
   CompanyAnonymisations: () => import('#controllers/company_anonymisations_controller'),
   CompanyExport: () => import('#controllers/company_export_controller'),
+  CompanyLanguage: () => import('#controllers/company_language_controller'),
   Diagnostics: () => import('#controllers/diagnostics_controller'),
   EmailVerificationRequests: () => import('#controllers/email_verification_requests_controller'),
   EmailVerifications: () => import('#controllers/email_verifications_controller'),

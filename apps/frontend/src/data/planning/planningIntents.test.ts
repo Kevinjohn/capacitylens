@@ -461,5 +461,15 @@ describe('planning intent builders', () => {
         args: { timezone: undefined },
       })?.intent
     ).toEqual({ operation: 'settings.update', changes: { timezone: null } })
+
+    const languageSetting = makeCompany({ id: companyId, language: null })
+    expect(
+      buildSettingsUpdate({
+        data: makeAppData({ companies: [languageSetting] }),
+        companyId,
+        original: languageSetting,
+        args: { language: 'en' },
+      })
+    ).toBeNull()
   })
 })

@@ -97,7 +97,7 @@ export default defineConfig([
     'test-results',
     '**/node_modules',
     // Paraglide generates this runtime from committed sources, so linting skips it.
-    'apps/frontend/src/paraglide',
+    'packages/i18n/dist',
     'reports',
     // Lint the documentation site's own code; the remaining documentation tree is prose.
     'docs',

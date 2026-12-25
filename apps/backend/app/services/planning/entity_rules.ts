@@ -74,7 +74,7 @@ export function assertMayWriteRestrictedFields(
   if (named) throw new PlanningAuthorizationException(rule.refusal)
 }
 
-const IMMUTABLE_COMPANY_FIELDS = ['language', 'weekStartsOn', 'timezone'] as const
+const IMMUTABLE_COMPANY_FIELDS = ['weekStartsOn', 'timezone'] as const
 
 function reject(field: string, reason: string): never {
   throw new EntityWriteException(`${field} ${reason}.`)
@@ -242,7 +242,7 @@ export function assertFrozenCompanyFields(
       requested[field] !== existing[field]
     ) {
       throw new PlanningConflictException(
-        'Language, week start and time zone are set when the company is created and cannot be changed.'
+        'Week start and time zone are set when the company is created and cannot be changed.'
       )
     }
     if (!Object.hasOwn(requested, field) && existing[field] !== undefined) {

@@ -5,6 +5,9 @@ import { AUTH_INVALIDATION_STORAGE_KEY } from './signOut'
 import { renderFreshProvider, makeBootstrapResponse } from '@/test/AuthProviderTestKit'
 import { createDeferred } from '@/test/createDeferred'
 
+// Compiling the whole message catalogue can outlast the default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 })
+
 const authBootstrapMocks = vi.hoisted(() => ({
   masqueradeStatus: vi.fn<() => Promise<MasqueradeBootstrapStatus>>(async () => ({
     active: false,
@@ -189,6 +192,190 @@ describe('AuthProvider — server mode', () => {
       expect(onCompanyAccessReady).not.toHaveBeenCalled()
     } finally {
       window.history.replaceState(null, '', '/')
+    }
+  })
+
+  it('applies defaultLanguage before sign-in and on company setup, preserves an explicit setup choice across a completed focus recheck, preserves stamped locale on degraded 401, and keeps non-English default when a mounted company signs out', async () => {
+    vi.resetModules()
+    const { compilePseudoLocaleI18n } = await import('@/test/pseudoLocaleI18n')
+    const compiled = await compilePseudoLocaleI18n()
+    const syncLocaleSpy = vi.spyOn(compiled.i18n, 'syncLocale')
+    vi.doMock('@/i18n', () => compiled.i18n)
+    try {
+      // Degraded 401 without defaultLanguage retains the server-stamped <html data-default-language>.
+      document.documentElement.dataset.defaultLanguage = 'fr'
+      compiled.i18n.initializeLocaleFromDocument()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('upstream unavailable', { status: 401 }))
+      )
+      const { AuthProvider } = await import('@/auth/AuthProvider')
+      const degradedRender = render(
+        <AuthProvider>
+          <div>app-content</div>
+        </AuthProvider>
+      )
+      expect(await screen.findByRole('heading', { name: '[fr] Sign in' })).toBeInTheDocument()
+      expect(document.documentElement.lang).toBe('fr')
+      degradedRender.unmount()
+      delete document.documentElement.dataset.defaultLanguage
+      compiled.i18n.syncLocale('en')
+
+      // Standard signed-out 401 applies defaultLanguage from the server payload.
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          makeBootstrapResponse(401, {
+            errors: [
+              {
+                code: 'E_SIGN_IN_REQUIRED',
+                message: 'Sign-in required.',
+                defaultLanguage: 'fr',
+              },
+            ],
+          })
+        )
+      )
+      const { queryClient } = await import('@/api/queryClient')
+      queryClient.clear()
+      const { unmount } = render(
+        <AuthProvider>
+          <div>app-content</div>
+        </AuthProvider>
+      )
+      expect(await screen.findByRole('heading', { name: '[fr] Sign in' })).toBeInTheDocument()
+      expect(document.documentElement.lang).toBe('fr')
+      expect(syncLocaleSpy).toHaveBeenCalledWith('fr')
+      unmount()
+
+      // Company Setup preserves an explicit user selection across a fully completed focus recheck.
+      syncLocaleSpy.mockClear()
+      const focusReply = createDeferred<Response>()
+      const setupFetch = vi
+        .fn<() => Promise<Response>>()
+        .mockResolvedValueOnce(
+          makeBootstrapResponse(200, {
+            user: { id: 'u-owner', email: 'owner@example.test' },
+            companySetupRequired: true,
+            defaultLanguage: 'fr',
+          })
+        )
+        .mockImplementationOnce(() => focusReply.promise)
+      vi.stubGlobal('fetch', setupFetch)
+      queryClient.clear()
+      const setupRender = render(
+        <AuthProvider>
+          <div>app-content</div>
+        </AuthProvider>
+      )
+      expect(await screen.findByTestId('company-setup')).toBeInTheDocument()
+      const languageTrigger = screen.getByLabelText('[fr] Language')
+      expect(languageTrigger).toHaveTextContent(/français|fr/i)
+      expect(document.documentElement.lang).toBe('fr')
+
+      const { default: userEvent } = await import('@testing-library/user-event')
+      const user = userEvent.setup({ delay: null })
+      languageTrigger.focus()
+      await user.keyboard('{ArrowDown}')
+      const englishOption = await waitFor(() => {
+        const match = document.querySelector<HTMLElement>('[role="option"][data-value="en"]')
+        if (!match) throw new Error('Expected English option')
+        return match
+      })
+      await user.click(englishOption)
+      expect(screen.getByRole('heading')).toHaveTextContent('Set up your company')
+      expect(document.documentElement.lang).toBe('en')
+
+      act(() => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      await waitFor(() => expect(setupFetch).toHaveBeenCalledTimes(2))
+      await act(async () => {
+        focusReply.resolve(
+          makeBootstrapResponse(200, {
+            user: { id: 'u-owner', email: 'owner@example.test' },
+            companySetupRequired: true,
+            defaultLanguage: 'fr',
+          })
+        )
+        await focusReply.promise
+      })
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+      expect(screen.getByRole('heading')).toHaveTextContent('Set up your company')
+      expect(screen.getByLabelText('Language')).toHaveTextContent('English')
+      expect(document.documentElement.lang).toBe('en')
+      setupRender.unmount()
+
+      // When a mounted company shell loses its session, clearing activeCompanyId must not let
+      // useCompanyLocale clobber the French installation default back to English.
+      syncLocaleSpy.mockClear()
+      const { useStore } = await import('@/store/useStore')
+      const { useCompanyLocale } = await import('@/components/app-shell/pageEffects')
+      const { makeCompany } = await import('@/test/fixtures')
+      const englishCompany = makeCompany({ id: 'company-1', language: 'en' })
+      useStore.setState((state) => ({
+        activeCompanyId: 'company-1',
+        data: { ...state.data, companies: [englishCompany] },
+      }))
+
+      const signOutReply = createDeferred<Response>()
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn<() => Promise<Response>>()
+          .mockResolvedValueOnce(
+            makeBootstrapResponse(200, {
+              user: { id: 'u-owner', email: 'owner@example.test' },
+              companySetupRequired: false,
+              defaultLanguage: 'fr',
+            })
+          )
+          .mockImplementationOnce(() => signOutReply.promise)
+      )
+
+      function MountedCompanyShell() {
+        const companies = useStore((state) => state.data.companies)
+        const activeCompanyId = useStore((state) => state.activeCompanyId)
+        useCompanyLocale(companies, activeCompanyId)
+        return <div>mounted-company</div>
+      }
+
+      queryClient.clear()
+      const shellRender = render(
+        <AuthProvider>
+          <MountedCompanyShell />
+        </AuthProvider>
+      )
+      expect(await screen.findByText('mounted-company')).toBeInTheDocument()
+      expect(document.documentElement.lang).toBe('en')
+
+      act(() => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      await act(async () => {
+        signOutReply.resolve(
+          makeBootstrapResponse(401, {
+            errors: [
+              {
+                code: 'E_SIGN_IN_REQUIRED',
+                message: 'Sign-in required.',
+                defaultLanguage: 'fr',
+              },
+            ],
+          })
+        )
+        await signOutReply.promise
+      })
+      expect(await screen.findByRole('heading', { name: '[fr] Sign in' })).toBeInTheDocument()
+      expect(document.documentElement.lang).toBe('fr')
+      shellRender.unmount()
+      useStore.setState({ activeCompanyId: null })
+    } finally {
+      vi.doUnmock('@/i18n')
+      vi.resetModules()
+      delete document.documentElement.dataset.defaultLanguage
+      document.documentElement.lang = 'en'
+      await compiled.cleanup()
     }
   })
 })

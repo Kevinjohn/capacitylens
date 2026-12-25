@@ -76,7 +76,7 @@ const backendModule = /^apps\/backend\/app\/([^/]+)\/(.+)\.ts$/
 const backendTests = 'apps/backend/tests/'
 // Application source, tests and prose that no tooling-policy check reads.
 const applicationOnly =
-  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/(?:src|messages)\/|packages\/shared\/src\/|specs\/user-stories\/)|\.md$/
+  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/src\/|packages\/i18n\/(?:messages|project\.inlang)\/|packages\/shared\/src\/|specs\/user-stories\/)|\.md$/
 // A filter that matches nothing reports success; these markers turn it into a failure.
 // Specs run on their own; any other end-to-end input can affect every spec.
 const e2eSpec = /^e2e\/.+\.spec\.ts$/
@@ -220,7 +220,7 @@ export function planChecks(
     docs: 'the docs workflow builds and checks the site',
   }
   return steps
-    .filter((step) => !step.forLint)
+    .filter((step) => !step.forLint || step.forTests)
     .map((step) =>
       owners[step.owner]
         ? { label: step.label, skip: owners[step.owner], reason: step.reason }
@@ -234,10 +234,10 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const backendSources = paths.filter(
     (path) => path.startsWith('apps/backend/') && !backendSpec.test(path) && !path.endsWith('.md')
   )
-  const sharedChanged = paths.some((path) => path.startsWith('packages/shared/'))
-  const sharedMetadataChanged = paths.some(
-    (path) => path.startsWith('packages/shared/') && typeInput.test(path)
-  )
+  const i18nChanged = paths.some((path) => path.startsWith('packages/i18n/'))
+  const sharedChanged = i18nChanged || paths.some((path) => path.startsWith('packages/shared/'))
+  const sharedMetadataChanged =
+    i18nChanged || paths.some((path) => path.startsWith('packages/shared/') && typeInput.test(path))
   const workspaceChanged = paths.some((path) => workspaceInput.test(path))
 
   const suiteReasons = []
@@ -318,13 +318,21 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
       prepare: true,
     },
   ]
-  if (runsBackendSuite || backendSpecs.length)
+  const needsBackendBuild = runsBackendSuite || backendSpecs.length > 0
+  if (needsBackendBuild) {
+    steps.push({
+      label: 'prepare: compile messages',
+      args: ['run', 'paraglide:compile'],
+      prepare: true,
+      ...(frontendLint.length ? { forLint: true, forTests: true } : {}),
+    })
     steps.push({
       label: 'prepare: build @capacitylens/shared',
       args: ['--filter', '@capacitylens/shared', 'build'],
       prepare: true,
     })
-  if ((runsBackendSuite || backendSpecs.length > 0) && !exists(appBuildOutput))
+  }
+  if (needsBackendBuild && !exists(appBuildOutput))
     steps.push({
       label: 'prepare: build application',
       args: ['run', 'build'],
@@ -332,12 +340,14 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
       prepare: true,
     })
   if (frontendLint.length) {
-    steps.push({
-      label: 'prepare: compile messages',
-      args: ['run', 'paraglide:compile'],
-      prepare: true,
-      forLint: true,
-    })
+    if (!needsBackendBuild) {
+      steps.push({
+        label: 'prepare: compile messages',
+        args: ['run', 'paraglide:compile'],
+        prepare: true,
+        forLint: true,
+      })
+    }
     // Type-aware frontend lint reads backend route types through a project reference whose output
     // lives under apps/backend/node_modules: a reinstall deletes it and another commit leaves it stale.
     steps.push({
@@ -425,14 +435,20 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
       owner: 'static',
       reason: 'a shadcn primitive or its tooling changed',
     })
-  if (workspaceChanged || paths.some((path) => codeFile.test(path) || typeInput.test(path)))
+  if (
+    workspaceChanged ||
+    i18nChanged ||
+    paths.some((path) => codeFile.test(path) || typeInput.test(path))
+  )
     steps.push({
       label: 'typecheck',
       args: ['run', 'typecheck'],
       owner: 'static',
       reason: workspaceChanged
         ? 'dependencies or workspace configuration changed'
-        : 'code or type configuration changed',
+        : i18nChanged
+          ? 'generated i18n declarations changed'
+          : 'code or type configuration changed',
     })
 
   if (scriptTests.length)

@@ -6,7 +6,7 @@ As a signed-in person, I want to change my password so that I can keep my accoun
 **Access:** Signed-in person who can open Account. The control remains visible in View as member, where the server refuses the write.
 **Entry:** Account → Change password
 **Documentation:** [Account](../../docs/using/account.md)
-**Source:** [SecuritySection.tsx](../../../apps/frontend/src/components/settings/SecuritySection.tsx); [useSecurityViewModel.ts](../../../apps/frontend/src/components/settings/useSecurityViewModel.ts); [en.json](../../../apps/frontend/messages/en.json)
+**Source:** [SecuritySection.tsx](../../../apps/frontend/src/components/settings/SecuritySection.tsx); [useSecurityViewModel.ts](../../../apps/frontend/src/components/settings/useSecurityViewModel.ts); [en.json](../../../packages/i18n/messages/en.json)
 
 ## Acceptance criteria
 

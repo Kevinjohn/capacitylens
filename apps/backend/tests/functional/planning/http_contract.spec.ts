@@ -585,21 +585,46 @@ test.group('authenticated typed planning transactions', (group) => {
     }
   })
 
-  test('settings service rejects a language change before writing in its transaction', async ({
+  test('settings service refuses company language and frozen calendar changes in its transaction', async ({
     assert,
   }) => {
-    // HTTP settings strip language; a different stored locale exposes the service's frozen-field rules.
-    await db.from('companies').where('id', companyId).update({ language: 'fr' })
-    const before = await readState(companyId, true)
+    await db
+      .from('companies')
+      .where('id', companyId)
+      .update({ language: null, timezone: 'Europe/London' })
+    const initial = await readState(companyId, true)
+    await assert.rejects(async () => {
+      await db.transaction(async (trx) => {
+        await settings.update(
+          { operation: 'settings.update', changes: { language: 'en' } as never },
+          {
+            changes: new PlanningChangeSet({
+              trx,
+              data: structuredClone(initial),
+              companyId,
+            }),
+            accessGrant: {
+              role: 'owner',
+              canWrite: true,
+              canSeePrivateNames: true,
+              canSeeTimeOffNote: true,
+            },
+          }
+        )
+      })
+    }, /password confirmation/i)
+    const updated = await readState(companyId, true)
+    assert.isNull(updated.companies[0]?.language)
+
     await assert.rejects(
       async () => {
         await db.transaction(async (trx) => {
           await settings.update(
-            { operation: 'settings.update', changes: { language: 'en' } } as never,
+            { operation: 'settings.update', changes: { timezone: 'UTC' } },
             {
               changes: new PlanningChangeSet({
                 trx,
-                data: structuredClone(before),
+                data: structuredClone(updated),
                 companyId,
               }),
               accessGrant: {
@@ -613,9 +638,9 @@ test.group('authenticated typed planning transactions', (group) => {
         })
       },
       PlanningOperationException,
-      'Language, week start and time zone are set when the company is created and cannot be changed.'
+      'Week start and time zone are set when the company is created and cannot be changed.'
     )
-    assert.deepEqual(await readState(companyId, true), before)
+    assert.deepEqual(await readState(companyId, true), updated)
   })
 
   test('duplicate endpoint copies source fields into a new dated allocation once', async ({

@@ -77,15 +77,19 @@ test("the native nginx site's security headers, caching and limits stay intact",
     assert.equal(resolveSiteCache(status, uri), expectedHeader, `${status}:${uri}`)
   }
 
-  // The site sends HSTS and COEP once and drops the backend's copies from every
+  // The site sends HSTS and the cross-origin policies once and drops the backend's copies from every
   // proxied location, none of which may declare a proxy_hide_header that would stop inheritance.
   assert.equal(site.match(/add_header Strict-Transport-Security /g)?.length, 1)
   assert.equal(site.match(/add_header Cross-Origin-Embedder-Policy /g)?.length, 1)
+  assert.equal(site.match(/add_header Cross-Origin-Opener-Policy /g)?.length, 1)
+  assert.equal(site.match(/add_header Cross-Origin-Resource-Policy /g)?.length, 1)
   const tlsServer = site.slice(site.indexOf('listen 443 ssl;'))
   const beforeLocations = (conf) => conf.slice(0, conf.search(/^\s*location /m))
   const serverLevel = beforeLocations(tlsServer)
   assert.match(serverLevel, /^\s*proxy_hide_header Strict-Transport-Security;$/m)
   assert.match(serverLevel, /^\s*proxy_hide_header Cross-Origin-Embedder-Policy;$/m)
+  assert.match(serverLevel, /^\s*proxy_hide_header Cross-Origin-Opener-Policy;$/m)
+  assert.match(serverLevel, /^\s*proxy_hide_header Cross-Origin-Resource-Policy;$/m)
   for (const [, body] of tlsServer.matchAll(/location [^{]+\{([^}]*)\}/g))
     assert.doesNotMatch(body, /proxy_hide_header/)
   assert.match(serverLevel, /^\s*charset utf-8;$/m)
@@ -102,6 +106,13 @@ test("the native nginx site's security headers, caching and limits stay intact",
   assert.ok(health, 'Health routes must be proxied to the backend.')
   assert.match(health, /proxy_pass http:\/\/127\.0\.0\.1:8787;/)
   assert.doesNotMatch(health, /try_files|add_header/)
+  const appRoutes = tls.match(/location \/ \{([^}]*)\}/)?.[1]
+  assert.ok(
+    appRoutes,
+    'SPA HTML routes must be proxied to the backend for default-language stamping.'
+  )
+  assert.match(appRoutes, /proxy_pass http:\/\/127\.0\.0\.1:8787;/)
+  assert.doesNotMatch(appRoutes, /try_files|add_header/)
   assert.match(site, /proxy_read_timeout 130s;/)
   const plain = site.match(/server \{\s*listen 80;([\s\S]*?)\n\}/)?.[1]
   assert.ok(plain, 'The plain-HTTP server must exist.')

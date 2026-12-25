@@ -1,7 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { CompanySetup } from './CompanySetup'
 import { createRequestLog } from '@/test/fetchRequests'
+
+// Compiling the whole message catalogue can outlast the default 5s timeout.
+vi.setConfig({ testTimeout: 30_000 })
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -22,6 +26,18 @@ function stubFetch(...replies: Array<() => Response>) {
 async function sentBodies(requests: ReturnType<typeof createRequestLog>): Promise<unknown[]> {
   const sent = await requests.read()
   return sent.map(({ body }) => body)
+}
+
+async function chooseOption(trigger: HTMLElement, value: string) {
+  const user = userEvent.setup({ delay: null })
+  trigger.focus()
+  await user.keyboard('{ArrowDown}')
+  const option = await waitFor(() => {
+    const match = document.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`)
+    if (!match) throw new Error(`Option with data-value="${value}" not found`)
+    return match
+  })
+  await user.click(option)
 }
 
 it('asks for company name and calendar convention and preserves it after a retryable failure', async () => {
@@ -45,7 +61,12 @@ it('asks for company name and calendar convention and preserves it after a retry
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
   await waitFor(() => expect(complete).toHaveBeenCalledOnce())
   expect(await sentBodies(requests)).toContain(
-    JSON.stringify({ name: 'Wayne Enterprises', weekStartsOn: 1, timeZone: 'Etc/GMT' })
+    JSON.stringify({
+      name: 'Wayne Enterprises',
+      weekStartsOn: 1,
+      timeZone: 'Etc/GMT',
+      language: 'en',
+    })
   )
 })
 
@@ -90,8 +111,9 @@ it('sends the selected Sunday week and IANA zone', async () => {
       /can’t edit these in Settings later/
     )
   }
-  fireEvent.change(screen.getByLabelText('Week starts on'), { target: { value: '0' } })
-  fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/New_York' } })
+  expect(screen.getByLabelText('Language')).not.toHaveAttribute('aria-describedby')
+  await chooseOption(screen.getByLabelText('Week starts on'), '0')
+  await chooseOption(screen.getByLabelText('Time zone'), 'America/New_York')
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
   await waitFor(() => expect(fetch).toHaveBeenCalled())
   expect(await sentBodies(requests)).toContain(
@@ -99,6 +121,7 @@ it('sends the selected Sunday week and IANA zone', async () => {
       name: 'Wayne Enterprises',
       weekStartsOn: 0,
       timeZone: 'America/New_York',
+      language: 'en',
     })
   )
 })
@@ -130,6 +153,94 @@ it('accepts 100 astral name characters and refuses 101 without truncating', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
   await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
   expect(await sentBodies(requests)).toContain(
-    JSON.stringify({ name: '𐐀'.repeat(100), weekStartsOn: 1, timeZone: 'Etc/GMT' })
+    JSON.stringify({
+      name: '𐐀'.repeat(100),
+      weekStartsOn: 1,
+      timeZone: 'Etc/GMT',
+      language: 'en',
+    })
   )
+})
+
+it('preselects defaultLanguage, re-renders immediately against a real compiled second locale, and submits the chosen language', async () => {
+  vi.resetModules()
+  const { compilePseudoLocaleI18n } = await import('@/test/pseudoLocaleI18n')
+  const compiled = await compilePseudoLocaleI18n()
+  vi.doMock('@/i18n', () => compiled.i18n)
+
+  try {
+    const { CompanySetup: LocalizedCompanySetup } = await import('./CompanySetup')
+    const { fetch, requests } = stubFetch(() =>
+      Response.json({ companyId: 'wayne' }, { status: 201 })
+    )
+    const { rerender } = render(
+      <LocalizedCompanySetup
+        defaultLanguage={'fr' as never}
+        onCreated={vi.fn()}
+        onConflict={async () => false}
+        onSignOut={vi.fn()}
+      />
+    )
+
+    const languageSelect = screen.getByLabelText('[fr] Language')
+    expect(languageSelect).toHaveTextContent(/français|fr/i)
+    expect(screen.getByRole('heading', { name: '[fr] Set up your company' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('fr')
+
+    // Trigger a validation error in French, then switch to English: the visible error re-translates.
+    fireEvent.change(screen.getByLabelText('[fr] Company name'), {
+      target: { value: 'Wayne 🚀' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '[fr] Create company' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('[fr] Remove emoji or special characters.')
+
+    await chooseOption(languageSelect, 'en')
+    expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Remove emoji or special characters.')
+    expect(document.documentElement.lang).toBe('en')
+
+    // A later prop change to defaultLanguage must not override the user's explicit selection.
+    rerender(
+      <LocalizedCompanySetup
+        defaultLanguage={'en' as never}
+        onCreated={vi.fn()}
+        onConflict={async () => false}
+        onSignOut={vi.fn()}
+      />
+    )
+    rerender(
+      <LocalizedCompanySetup
+        defaultLanguage={'fr' as never}
+        onCreated={vi.fn()}
+        onConflict={async () => false}
+        onSignOut={vi.fn()}
+      />
+    )
+    expect(screen.getByLabelText('Language')).toHaveTextContent('English')
+    expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
+
+    await chooseOption(screen.getByLabelText('Language'), 'fr')
+    expect(screen.getByRole('heading', { name: '[fr] Set up your company' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('fr')
+
+    fireEvent.change(screen.getByLabelText('[fr] Company name'), {
+      target: { value: 'Wayne Enterprises' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '[fr] Create company' }))
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
+    expect(await sentBodies(requests)).toContain(
+      JSON.stringify({
+        name: 'Wayne Enterprises',
+        weekStartsOn: 1,
+        timeZone: 'Etc/GMT',
+        language: 'fr',
+      })
+    )
+  } finally {
+    vi.doUnmock('@/i18n')
+    vi.resetModules()
+    document.documentElement.lang = 'en'
+    await compiled.cleanup()
+  }
 })

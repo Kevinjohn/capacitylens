@@ -8,6 +8,7 @@ import {
   RESOURCE_ENGAGEMENTS,
   RESOURCE_KINDS,
   SCHEDULING_MODES,
+  SUPPORTED_LANGUAGES,
   TIME_OFF_TYPES,
 } from './entityTypes.js'
 import { APP_DATA_KEYS } from './entityKeys.js'
@@ -77,7 +78,7 @@ export const ENTITY_FIELDS = {
     timezone: { kind: 'timezone', nullable: true },
     weekStartsOn: { kind: 'weekStart', nullable: true },
     workingDays: { kind: 'weekdays', nullable: true },
-    language: { kind: 'choice', nullable: true, choices: ['en'] },
+    language: { kind: 'choice', nullable: true, choices: SUPPORTED_LANGUAGES },
     disciplinesEnabled: { kind: 'boolean', nullable: true },
     placeholdersEnabled: { kind: 'boolean', nullable: true },
     externalEnabled: { kind: 'boolean', nullable: true },

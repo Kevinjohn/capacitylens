@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import { renderSpaShellHtml } from '#controllers/spa_fallback_controller'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { readdir } from 'node:fs/promises'
 import {
@@ -30,7 +31,52 @@ test.group('static fallback', (group) => {
       assert.equal(response.header('content-security-policy'), strictPolicy)
       assert.equal(response.header('x-content-type-options'), 'nosniff')
       assert.equal(response.header('x-frame-options'), 'DENY')
+      assert.include(response.text(), '<html lang="en" data-default-language="en">')
     }
+  })
+
+  test('renderSpaShellHtml stamps default language and escapes localized pre-JS boot and noscript text', ({
+    assert,
+  }) => {
+    const template = [
+      '<!doctype html>',
+      '<html lang="en">',
+      '<body>',
+      '<span data-boot-text="loading">Loading&hellip;</span>',
+      '<noscript>',
+      '<h1 data-boot-text="noscript-title">CapacityLens requires JavaScript</h1>',
+      '<p data-boot-text="noscript-body">Enable JS.</p>',
+      '</noscript>',
+      '</body></html>',
+    ].join('\n')
+
+    const rendered = renderSpaShellHtml(template, 'en')
+    assert.include(rendered, '<html lang="en" data-default-language="en">')
+    assert.include(rendered, '<span data-boot-text="loading">Loading…</span>')
+    assert.include(
+      rendered,
+      '<h1 data-boot-text="noscript-title">CapacityLens requires JavaScript</h1>'
+    )
+    assert.include(
+      rendered,
+      '<p data-boot-text="noscript-body">JavaScript is disabled in this browser. Enable it for this site, then reload CapacityLens.</p>'
+    )
+
+    const localized = renderSpaShellHtml(template, 'fr' as never, {
+      loading: 'Chargement $1 <script>…',
+      noscriptTitle: 'CapacityLens & JavaScript',
+      noscriptBody: 'Activez JavaScript pour $& CapacityLens.',
+    })
+    assert.include(localized, '<html lang="fr" data-default-language="fr">')
+    assert.include(localized, '<span data-boot-text="loading">Chargement $1 &lt;script&gt;…</span>')
+    assert.include(
+      localized,
+      '<h1 data-boot-text="noscript-title">CapacityLens &amp; JavaScript</h1>'
+    )
+    assert.include(
+      localized,
+      '<p data-boot-text="noscript-body">Activez JavaScript pour $&amp; CapacityLens.</p>'
+    )
   })
 
   test('loading a public page leaves a signed-in API session alone', async ({ client, assert }) => {
@@ -152,5 +198,18 @@ test.group('static fallback', (group) => {
     assert.equal(htmlDocument.status(), 200)
     assert.equal(htmlDocument.header('cross-origin-embedder-policy'), 'require-corp')
     assert.equal(htmlDocument.header('cache-control'), 'no-store')
+    assert.include(htmlDocument.text(), '<html lang="en" data-default-language="en">')
+
+    for (const alias of ['//', '//index.html', '/%2Findex.html', '/%69ndex.html', '/INDEX.HTML']) {
+      const aliased = await client.get(alias).redirects(0)
+      assert.equal(aliased.status(), 200, alias)
+      assert.equal(aliased.header('cache-control'), 'no-store', alias)
+      assert.include(aliased.text(), '<html lang="en" data-default-language="en">', alias)
+    }
+
+    const headRoot = await client.head('/').redirects(0)
+    assert.equal(headRoot.status(), 200)
+    assert.equal(headRoot.header('cache-control'), 'no-store')
+    assert.include(headRoot.header('content-type'), 'text/html')
   })
 })

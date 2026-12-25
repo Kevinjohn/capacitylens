@@ -205,10 +205,11 @@ The disposable demo requires the same password confirmation. Restarting its comm
 
 ### Company details
 
-Editors and higher can rename the company here; Viewers see its name read-only. Week start sets
-where each week begins. Time zone decides which date counts as "today". You choose both at setup
-and view them here. A [full company import](#beta-import-contract) replaces both settings with the
-values in the file.
+Editors and higher can rename the company here; Viewers see the name read-only. The Owner can
+change the company's **Language** here after confirming their password; other roles see it
+read-only. Week start sets where each week begins. Time zone decides which date counts as "today".
+You choose both at setup and view them here. A [full company import](#beta-import-contract)
+replaces them with the values in the file.
 
 Owners and Admins can copy build details and a support report from
 [Diagnostics](/admin/diagnostics).

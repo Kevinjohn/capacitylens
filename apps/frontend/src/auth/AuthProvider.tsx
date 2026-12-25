@@ -1,4 +1,5 @@
 import { CompanySetup } from './CompanySetup'
+import { CompanySetupRecoveryError } from './companySetupError'
 import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { readFreshBootstrapDirectory } from './useCompanySummaries'
@@ -8,7 +9,7 @@ import { useStore } from '@/store/useStore'
 import { AUTH_STATUS_QUERY_KEY, clearScopedQueries, queryClient } from '@/api/queryClient'
 import { masqueradeModel } from './masqueradeModelInstance'
 import { AuthContext } from './authContext'
-import { m } from '@/i18n'
+import { m, syncLocale, useLocale } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { AUTH_INVALIDATION_STORAGE_KEY, signOutAndReload } from './signOut'
 import { APP_NAME } from '@capacitylens/shared/brand'
@@ -79,6 +80,26 @@ function publishAuthCheck(
     }
     clearScopedQueries()
     useStore.getState().clearPlanning()
+  }
+  // Screens shown before any company is active render in the installation's default language.
+  // Once a company is open, AppShell's useCompanyLocale owns the company-scoped language.
+  // While staying on Company Setup (or transitioning straight out of it after creating a company),
+  // keep the language the owner selected so a focus refresh or post-create recheck cannot flash
+  // back to the installation default.
+  const wasInCompanySetup =
+    previous.kind === 'pass' && previous.companySetupRequired && !previous.accessGate
+  const keepingSetupLocale = wasInCompanySetup && next.kind === 'pass' && !next.accessGate
+  if (next.kind === 'signIn') {
+    syncLocale(next.defaultLanguage)
+  } else if (
+    next.kind === 'pass' &&
+    next.defaultLanguage !== undefined &&
+    !keepingSetupLocale &&
+    (next.companySetupRequired ||
+      next.accessGate !== undefined ||
+      useStore.getState().activeCompanyId === null)
+  ) {
+    syncLocale(next.defaultLanguage)
   }
   return next
 }
@@ -328,6 +349,7 @@ function AuthenticatedAppProvider({
   children: ReactNode
   onCompanyAccessReady?: () => void
 }) {
+  const activeLocale = useLocale()
   const planningAuthLossVersion = useStore((state) => state.planningAuthLossVersion)
   const { status, setStatus, checkAuth, refreshAuth, recheckSession } = useAuthStatus()
   useCompanyAccessReady(status, onCompanyAccessReady)
@@ -342,7 +364,7 @@ function AuthenticatedAppProvider({
     if (status.kind === 'error') {
       document.title = `${m.auth_verify_session_failed()} · ${APP_NAME}`
     }
-  }, [status.kind])
+  }, [activeLocale, status.kind])
 
   const signOut = useCallback(async () => {
     await signOutAndReload()
@@ -399,6 +421,7 @@ function AuthenticatedAppProvider({
   if (status.companySetupRequired) {
     return (
       <CompanySetup
+        defaultLanguage={status.defaultLanguage}
         onSignOut={signOut}
         onConflict={async () => {
           // A conflict may be another tab's success or an installation that this identity cannot own.
@@ -409,7 +432,7 @@ function AuthenticatedAppProvider({
             acceptPass: isAdoptedOwner,
           })
           if (!next || next.kind === 'error') {
-            throw new Error('Could not verify company access. Refresh the page to try again.')
+            throw new CompanySetupRecoveryError('conflict_verify_failed')
           }
           if (next.kind === 'signIn') return true
           return next.kind === 'pass' && isAdoptedOwner(next)
@@ -421,7 +444,7 @@ function AuthenticatedAppProvider({
             next.kind === 'error' ||
             (next.kind === 'pass' && next.companySetupRequired)
           ) {
-            throw new Error('Company created; session refresh failed. Try refreshing the page.')
+            throw new CompanySetupRecoveryError('refresh_failed')
           }
         }}
       />

@@ -468,7 +468,7 @@ export function buildCatalogueUpdate({
   }
 }
 
-type SettingsFields = Pick<Company, Exclude<WritableField<'companies'>, 'language'>>
+type SettingsFields = Pick<Company, WritableField<'companies'>>
 
 /** Build a field-limited company settings patch. */
 export function buildSettingsUpdate({

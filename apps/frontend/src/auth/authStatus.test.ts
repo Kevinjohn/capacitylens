@@ -52,6 +52,7 @@ describe('fetchBootstrapAuthStatus', () => {
         kind: 'pass',
         user: { id: 'u-bruce', email: 'bruce@wayne.example' },
         companySetupRequired: false,
+        defaultLanguage: 'en',
       })
       expect(request).toHaveBeenCalledOnce()
       expect(getMasqueradeToken()).toBe('boot-idle-token')

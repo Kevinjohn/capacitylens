@@ -25,6 +25,9 @@ export interface ApiDefinition {
     companies: {
       index: typeof routes['api.companies.index']
     }
+    companyLanguage: {
+      update: typeof routes['api.company_language.update']
+    }
     importPreviews: {
       store: typeof routes['api.import_previews.store']
     }
