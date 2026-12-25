@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { CompanySetup } from './CompanySetup'
 import { createRequestLog } from '@/test/fetchRequests'
 
@@ -22,6 +23,18 @@ function stubFetch(...replies: Array<() => Response>) {
 async function sentBodies(requests: ReturnType<typeof createRequestLog>): Promise<unknown[]> {
   const sent = await requests.read()
   return sent.map(({ body }) => body)
+}
+
+async function chooseOption(trigger: HTMLElement, value: string) {
+  const user = userEvent.setup({ delay: null })
+  trigger.focus()
+  await user.keyboard('{ArrowDown}')
+  const option = await waitFor(() => {
+    const match = document.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`)
+    if (!match) throw new Error(`Option with data-value="${value}" not found`)
+    return match
+  })
+  await user.click(option)
 }
 
 it('asks for company name and calendar convention and preserves it after a retryable failure', async () => {
@@ -96,8 +109,8 @@ it('sends the selected Sunday week and IANA zone', async () => {
     )
   }
   expect(screen.getByLabelText('Language')).not.toHaveAttribute('aria-describedby')
-  fireEvent.change(screen.getByLabelText('Week starts on'), { target: { value: '0' } })
-  fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/New_York' } })
+  await chooseOption(screen.getByLabelText('Week starts on'), '0')
+  await chooseOption(screen.getByLabelText('Time zone'), 'America/New_York')
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
   await waitFor(() => expect(fetch).toHaveBeenCalled())
   expect(await sentBodies(requests)).toContain(
@@ -167,7 +180,7 @@ it('preselects defaultLanguage, re-renders immediately against a real compiled s
     )
 
     const languageSelect = screen.getByLabelText('[fr] Language')
-    expect(languageSelect).toHaveValue('fr')
+    expect(languageSelect).toHaveTextContent(/français|fr/i)
     expect(screen.getByRole('heading', { name: '[fr] Set up your company' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('fr')
 
@@ -178,7 +191,7 @@ it('preselects defaultLanguage, re-renders immediately against a real compiled s
     fireEvent.click(screen.getByRole('button', { name: '[fr] Create company' }))
     expect(screen.getByRole('alert')).toHaveTextContent('[fr] Remove emoji or special characters.')
 
-    fireEvent.change(languageSelect, { target: { value: 'en' } })
+    await chooseOption(languageSelect, 'en')
     expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Remove emoji or special characters.')
     expect(document.documentElement.lang).toBe('en')
@@ -200,11 +213,11 @@ it('preselects defaultLanguage, re-renders immediately against a real compiled s
         onSignOut={vi.fn()}
       />
     )
-    expect(screen.getByLabelText('Language')).toHaveValue('en')
+    expect(screen.getByLabelText('Language')).toHaveTextContent('English')
     expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
 
-    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'fr' } })
+    await chooseOption(screen.getByLabelText('Language'), 'fr')
     expect(screen.getByRole('heading', { name: '[fr] Set up your company' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('fr')
 

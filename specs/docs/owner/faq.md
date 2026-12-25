@@ -47,9 +47,9 @@ them to accept.
 
 ## Can I change the week start, time zone or language?
 
-Editors and higher can change the company's **Language** in **Settings → Data and support → Company
-details** (English (`en`) is the only shipped language today). Week start and time zone are chosen
-during company setup and have no ordinary edit controls afterwards; a
+The Owner can change the company's **Language** in **Settings → Data and support → Company
+details** after confirming their password (English (`en`) is the only shipped language today). Week
+start and time zone are chosen during company setup and have no ordinary edit controls afterwards; a
 [full company import](/using/settings#beta-import-contract) replaces them with the values in the
 file.
 

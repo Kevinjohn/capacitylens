@@ -2,7 +2,7 @@ import { isOwnerOrAdmin } from '@capacitylens/shared/domain/access'
 import { listOrderedWeekdays } from '@capacitylens/shared/lib/workingWeek'
 import { useId } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { useCanEdit, useRole } from '@/auth/permissionContext'
+import { useCan, useCanEdit, useRole } from '@/auth/permissionContext'
 import { resolveErrorMessage } from '@/lib/errorMessage'
 import {
   canCreateInlineActivity,
@@ -65,6 +65,7 @@ function useSchedulingSettings() {
 export function useSettingsViewModel() {
   const workingDaysMinimumId = useId()
   const canEdit = useCanEdit()
+  const canChangeLanguage = useCan('company:language')
   const role = useRole()
   const activeCompany = useStore(
     (state) => state.data.companies.find((company) => company.id === state.activeCompanyId) ?? null
@@ -89,6 +90,7 @@ export function useSettingsViewModel() {
     scheduling,
     workingDaysMinimumId,
     canEdit,
+    canChangeLanguage,
     canManageCapacityOverviewAccess: isOwnerOrAdmin(role),
     updateSetting,
   }

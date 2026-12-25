@@ -41,6 +41,10 @@ const contracts: Record<string, BodyContract> = {
     params: (companyId) => ({ companyId }),
     body: () => ({ confirmationId: 'x' }),
   },
+  'api.company_language.update': {
+    params: (companyId) => ({ companyId }),
+    body: () => ({ language: 'en', confirmationId: 'x' }),
+  },
   'api.resource_anonymisations.store': {
     params: (companyId) => ({ companyId, id: 'r1' }),
     body: () => ({}),

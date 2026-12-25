@@ -259,6 +259,7 @@ test.group('company initialize command', () => {
               'ownership:transfer',
               'company:import',
               'company:anonymise',
+              'company:language',
             ],
             canSeePrivateNames: true,
             canSeeTimeOffNote: true,

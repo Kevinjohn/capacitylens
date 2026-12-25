@@ -6,7 +6,6 @@ export const settingsChanges = {
   color: entityField('companies', 'color').optional(),
   weekStartsOn: entityField('companies', 'weekStartsOn').optional(),
   timezone: entityField('companies', 'timezone').optional(),
-  language: entityField('companies', 'language').optional(),
   schedulingMode: entityField('companies', 'schedulingMode').optional(),
   // A company keeps at least one working day, and says so in its own words.
   workingDays: weekdays()

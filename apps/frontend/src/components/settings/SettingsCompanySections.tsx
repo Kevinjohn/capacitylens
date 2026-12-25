@@ -5,11 +5,23 @@ import {
   resolveLanguageOptionLabel,
   resolveSupportedLanguage,
 } from '@/i18n'
+import { PasswordConfirmationDialog } from '@/auth/PasswordConfirmationDialog'
+import { companyDataRequests } from '@/data/companyDataRequests'
+import { resolveErrorMessage } from '@/lib/errorMessage'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
 import { resolveNameFailureMessage } from '@/lib/validation'
+import { runSuspendedReplacement } from '@/store/suspendedReplacement'
+import { useStore } from '@/store/useStore'
 import { parseUserName } from '@capacitylens/shared/lib/strings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { SettingsSection } from './SettingsSection'
 import type { Company, SupportedLanguage } from '@capacitylens/shared/types/entities'
 import type { StoreState } from '@/store/useStore'
@@ -17,41 +29,68 @@ import type { StoreState } from '@/store/useStore'
 type UpdateSetting = (patch: Parameters<StoreState['updateCompany']>[1]) => Promise<void>
 
 type SettingsCompanyOptionsProps = {
+  companyId: Company['id']
   companyName: Company['name']
   language: SupportedLanguage
   weekStartsOn: NonNullable<Company['weekStartsOn']>
   timezone: NonNullable<Company['timezone']>
   canEdit: boolean
+  canChangeLanguage: boolean
   updateSetting: UpdateSetting
 }
 
-/** Lets Editors and higher update the company name and language, and shows fixed calendar conventions. */
+type LanguageConfirmation = {
+  language: SupportedLanguage
+  generation: number
+}
+
+/** Lets Editors and higher rename the company, Owners change its language with password proof, and shows fixed calendar conventions. */
 export function SettingsCompanyOptions({
+  companyId,
   companyName,
   language,
   weekStartsOn,
   timezone,
   canEdit,
+  canChangeLanguage,
   updateSetting,
 }: SettingsCompanyOptionsProps) {
   const nameErrorId = useId()
   const nameInputRef = useRef<HTMLInputElement>(null)
-  const languageSelectRef = useRef<HTMLSelectElement>(null)
+  const languageTriggerRef = useRef<HTMLButtonElement>(null)
   const restoreLanguageFocus = useRef(false)
+  const languageGeneration = useRef(0)
+  const languageInFlight = useRef(false)
+  const setNotice = useStore((state) => state.setNotice)
   const [name, setName] = useState(companyName)
   const [shownName, setShownName] = useState(companyName)
   const [saving, setSaving] = useState(false)
   const [savingLanguage, setSavingLanguage] = useState(false)
+  const [pendingLanguage, setPendingLanguage] = useState<LanguageConfirmation | null>(null)
 
   useEffect(() => {
-    if (savingLanguage || !restoreLanguageFocus.current) return
-    restoreLanguageFocus.current = false
-    const select = languageSelectRef.current
-    const focused = document.activeElement
-    if (select && (!focused || focused === document.body)) {
-      select.focus()
+    const generation = languageGeneration
+    return () => {
+      generation.current += 1
     }
-  }, [savingLanguage])
+  }, [])
+
+  useEffect(() => {
+    if (savingLanguage || pendingLanguage !== null || !restoreLanguageFocus.current) return
+    restoreLanguageFocus.current = false
+    const trigger = languageTriggerRef.current
+    const focused = document.activeElement
+    if (
+      trigger &&
+      (!focused ||
+        focused === document.body ||
+        !document.contains(focused) ||
+        focused.closest('[data-slot="select-content"]') !== null)
+    ) {
+      trigger.focus()
+    }
+  }, [pendingLanguage, savingLanguage])
+
   // A saved rename, Undo or another person's rename replaces the draft without remounting the
   // field, so keyboard focus stays where it was.
   if (shownName !== companyName) {
@@ -78,17 +117,71 @@ export function SettingsCompanyOptions({
     }
   }
 
-  const saveLanguage = async (next: SupportedLanguage) => {
-    if (savingLanguage) return
-    restoreLanguageFocus.current = document.activeElement === languageSelectRef.current
+  const requestLanguageChange = (next: SupportedLanguage) => {
+    if (
+      !canChangeLanguage ||
+      savingLanguage ||
+      languageInFlight.current ||
+      Object.is(next, language)
+    ) {
+      return
+    }
+    languageGeneration.current += 1
+    restoreLanguageFocus.current = true
+    setPendingLanguage({ language: next, generation: languageGeneration.current })
+  }
+
+  const confirmLanguageChange = async (
+    targetLanguage: SupportedLanguage,
+    confirmationId: string,
+    submittedGeneration: number
+  ) => {
+    const isCurrent = () =>
+      languageGeneration.current === submittedGeneration &&
+      useStore.getState().activeCompanyId === companyId
+    if (languageInFlight.current || !isCurrent()) return
+
+    languageInFlight.current = true
+    setPendingLanguage(null)
     setSavingLanguage(true)
     try {
-      await updateSetting({ language: next })
+      const outcome = await runSuspendedReplacement({
+        send: () =>
+          companyDataRequests.updateCompanyLanguage(companyId, targetLanguage, confirmationId),
+        recovery: 'refresh',
+      })
+      if (!isCurrent()) return
+      if (outcome.kind === 'committed') {
+        if (outcome.reloadRequired) setNotice(m.settings_language_update_uncertain(), 'error')
+        return
+      }
+      if (outcome.kind === 'blocked') {
+        setNotice(m.data_import_blocked_unsynced(), 'error')
+        return
+      }
+      if (outcome.kind === 'refused') {
+        setNotice(
+          outcome.message ?? m.settings_archived_err_action({ status: outcome.status }),
+          'error'
+        )
+        return
+      }
+      if (outcome.kind === 'uncertain') {
+        const message =
+          outcome.failure.kind === 'status'
+            ? m.settings_language_update_uncertain()
+            : resolveErrorMessage(outcome.failure.cause)
+        setNotice(message, 'error')
+      }
     } finally {
-      setSavingLanguage(false)
+      languageInFlight.current = false
+      if (languageGeneration.current === submittedGeneration) {
+        setSavingLanguage(false)
+      }
     }
   }
 
+  const resolvedLanguage = resolveSupportedLanguage(language)
   const weekStartLabel =
     weekStartsOn === 0 ? m.settings_week_start_sunday() : m.settings_week_start_monday()
   return (
@@ -149,26 +242,33 @@ export function SettingsCompanyOptions({
               {m.settings_language_label()}
             </th>
             <td className="py-1 text-right text-ink">
-              {canEdit ? (
-                <select
-                  ref={languageSelectRef}
-                  aria-label={m.settings_language_label()}
-                  value={language}
+              {canChangeLanguage ? (
+                <Select
+                  value={resolvedLanguage}
                   disabled={savingLanguage}
-                  aria-busy={savingLanguage || undefined}
-                  onChange={(event) => {
-                    void saveLanguage(resolveSupportedLanguage(event.currentTarget.value))
+                  onValueChange={(value) => {
+                    if (value === null) return
+                    requestLanguageChange(resolveSupportedLanguage(value))
                   }}
-                  className="h-9 rounded-md border bg-surface px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-xs"
                 >
-                  {listSupportedLanguages().map((locale) => (
-                    <option key={locale} value={locale}>
-                      {resolveLanguageOptionLabel(locale)}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    ref={languageTriggerRef}
+                    aria-label={m.settings_language_label()}
+                    aria-busy={savingLanguage || undefined}
+                    className="ml-auto w-full sm:max-w-xs"
+                  >
+                    <SelectValue>{resolveLanguageOptionLabel(resolvedLanguage)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {listSupportedLanguages().map((locale) => (
+                      <SelectItem key={locale} value={locale}>
+                        {resolveLanguageOptionLabel(locale)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : (
-                resolveLanguageOptionLabel(resolveSupportedLanguage(language))
+                resolveLanguageOptionLabel(resolvedLanguage)
               )}
             </td>
           </tr>
@@ -185,6 +285,35 @@ export function SettingsCompanyOptions({
           ))}
         </tbody>
       </table>
+      {pendingLanguage !== null && (
+        <PasswordConfirmationDialog
+          key={pendingLanguage.generation}
+          action="change-language"
+          companyId={companyId}
+          intent={{ language: pendingLanguage.language }}
+          title={m.settings_language_confirm_title()}
+          description={m.settings_language_confirm_body({
+            language: resolveLanguageOptionLabel(pendingLanguage.language),
+          })}
+          onConfirmed={(confirmationId) =>
+            void confirmLanguageChange(
+              pendingLanguage.language,
+              confirmationId,
+              pendingLanguage.generation
+            )
+          }
+          onCancel={() => {
+            if (
+              languageGeneration.current !== pendingLanguage.generation ||
+              languageInFlight.current
+            ) {
+              return
+            }
+            languageGeneration.current += 1
+            setPendingLanguage(null)
+          }}
+        />
+      )}
     </SettingsSection>
   )
 }

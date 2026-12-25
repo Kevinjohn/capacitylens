@@ -5,6 +5,7 @@ import {
   nudgeScheduler as nudge,
   openApp,
   probeSchedulerGeometry as probe,
+  selectShadOption,
   settledSchedulerLeftDate as settledLeftDate,
   setZoom,
   waitForWeekSnap,
@@ -80,7 +81,7 @@ test.describe('Week snap', { tag: '@engine' }, () => {
     // Set Sunday as the new company week start during creation, since this setting is fixed afterwards.
     // The free-scroll snap should return a midweek nudge to Sunday.
     await openFirstCompanySetup(page)
-    await page.getByLabel('Week starts on').selectOption('0')
+    await selectShadOption(page.getByRole('combobox', { name: 'Week starts on' }), '0')
     await finishFirstCompanySetup(page, 'Sunday Co')
 
     // Turn "Minimise weekends" off (device pref): with it on, a week-start Sunday is a (collapsed)

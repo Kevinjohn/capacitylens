@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { SUPPORTED_LANGUAGES } from '@capacitylens/shared/types/entities'
 import { allowedFields } from '#validators/request_rules'
 
 /**
@@ -31,6 +32,12 @@ export const confirmPasswordValidator = vine.create(
               documentDigest: vine.string().regex(/^[0-9a-f]{64}$/),
             })
             .use(allowedFields({ fields: ['baseRevision', 'documentDigest'] })),
+        }),
+        vine.group.if((data) => data.action === 'change-language', {
+          action: vine.literal('change-language'),
+          intent: vine
+            .object({ language: vine.enum(SUPPORTED_LANGUAGES) })
+            .use(allowedFields({ fields: ['language'] })),
         }),
         vine.group.else({
           action: vine.literal('anonymise'),

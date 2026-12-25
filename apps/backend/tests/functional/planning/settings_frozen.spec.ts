@@ -50,27 +50,22 @@ test.group('typed company calendar settings', (group) => {
     }
   })
 
-  test('allows updating company language to a shipped locale and rejects unsupported values', async ({
+  test('refuses changing company language through ordinary settings mutations', async ({
     client,
     assert,
     cleanup,
   }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()
+    const before = await readState(companyId, true)
 
-    const updated = await mutate(client, cookie, {
-      operation: 'settings.update',
-      changes: { language: 'en' },
-    })
-    updated.assertStatus(200)
-    const state = await readState(companyId, true)
-    assert.equal(state.companies[0]?.language, 'en')
-
-    const refused = await mutate(client, cookie, {
-      operation: 'settings.update',
-      changes: { language: 'xx-unsupported' },
-    })
-    refused.assertStatus(422)
-    assert.deepEqual(await readState(companyId, true), state)
+    for (const language of ['en', 'xx-unsupported']) {
+      const refused = await mutate(client, cookie, {
+        operation: 'settings.update',
+        changes: { language },
+      })
+      refused.assertStatus(422)
+    }
+    assert.deepEqual(await readState(companyId, true), before)
   })
 })

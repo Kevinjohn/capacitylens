@@ -1,11 +1,22 @@
-import { describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createDeferred } from '@/test/createDeferred'
+import { resetStoreWithCompany, DEFAULT_COMPANY_ID } from '@/test/fixtures'
 import { SettingsCompanyOptions } from './SettingsCompanySections'
 
-function renderOptions(canEdit: boolean, updateSetting = vi.fn().mockResolvedValue(undefined)) {
-  render(options(canEdit, updateSetting))
+afterEach(() => vi.unstubAllGlobals())
+
+beforeEach(async () => {
+  await resetStoreWithCompany()
+})
+
+function renderOptions(
+  canEdit: boolean,
+  updateSetting = vi.fn().mockResolvedValue(undefined),
+  canChangeLanguage = canEdit
+) {
+  render(options(canEdit, updateSetting, 'Wayne Enterprises', 'en', canChangeLanguage))
   return updateSetting
 }
 
@@ -13,18 +24,33 @@ function options(
   canEdit: boolean,
   updateSetting: () => Promise<void>,
   companyName = 'Wayne Enterprises',
-  language: 'en' = 'en'
+  language: 'en' = 'en',
+  canChangeLanguage = canEdit
 ) {
   return (
     <SettingsCompanyOptions
+      companyId={DEFAULT_COMPANY_ID}
       companyName={companyName}
       language={language}
       weekStartsOn={1}
       timezone="Europe/London"
       canEdit={canEdit}
+      canChangeLanguage={canChangeLanguage}
       updateSetting={updateSetting}
     />
   )
+}
+
+async function chooseOption(trigger: HTMLElement, value: string) {
+  const user = userEvent.setup({ delay: null })
+  trigger.focus()
+  await user.keyboard('{ArrowDown}')
+  const option = await waitFor(() => {
+    const match = document.querySelector<HTMLElement>(`[role="option"][data-value="${value}"]`)
+    if (!match) throw new Error(`Option with data-value="${value}" not found`)
+    return match
+  })
+  await user.click(option)
 }
 
 describe('SettingsCompanyOptions', () => {
@@ -148,32 +174,115 @@ describe('SettingsCompanyOptions', () => {
     expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
   })
 
-  it('disables the language control while saving and restores focus once settled', async () => {
-    const pending = createDeferred<void>()
-    const updateSetting = vi.fn(() => pending.promise)
-    renderOptions(true, updateSetting)
-    const select = screen.getByRole('combobox', { name: 'Language' })
-    expect(select).toHaveValue('en')
-    expect(select).toBeEnabled()
-    select.focus()
-    expect(select).toHaveFocus()
+  it('shows language as read-only text when the role cannot change company language', () => {
+    renderOptions(true, vi.fn().mockResolvedValue(undefined), false)
+    expect(screen.getByRole('textbox', { name: 'Company name' })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'English' })).toBeInTheDocument()
+  })
 
-    fireEvent.change(select, { target: { value: 'en' } })
-    expect(updateSetting).toHaveBeenCalledTimes(1)
-    expect(updateSetting).toHaveBeenCalledWith({ language: 'en' })
-    expect(select).toBeDisabled()
-    expect(select).toHaveAttribute('aria-busy', 'true')
+  it('requires password confirmation when changing language, allows cancelling, and disables the trigger while saving', async () => {
+    vi.resetModules()
+    const { compilePseudoLocaleI18n } = await import('@/test/pseudoLocaleI18n')
+    const compiled = await compilePseudoLocaleI18n()
+    const pendingUpdate = createDeferred<{ ok: true; data: undefined; headers: Headers }>()
+    const updateCompanyLanguage = vi.fn(() => pendingUpdate.promise)
+    const fetchMock = vi.fn(async () =>
+      Response.json({ data: { confirmationId: 'confirm-lang-1' } })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    vi.doMock('@/i18n', () => compiled.i18n)
+    vi.doMock('@/data/companyDataRequests', () => ({
+      companyDataRequests: { updateCompanyLanguage },
+    }))
 
-    fireEvent.change(select, { target: { value: 'en' } })
-    expect(updateSetting).toHaveBeenCalledTimes(1)
+    try {
+      const { SettingsCompanyOptions: LocalizedOptions } = await import('./SettingsCompanySections')
+      const { useStore: localizedStore } = await import('@/store/useStore')
+      const { makeAppData, makeCompany } = await import('@/test/fixtures')
+      const refreshPlanning = vi.fn().mockResolvedValue(true)
+      localizedStore.setState({
+        activeCompanyId: DEFAULT_COMPANY_ID,
+        data: makeAppData({ companies: [makeCompany({ id: DEFAULT_COMPANY_ID, language: 'en' })] }),
+        planning: {
+          ...localizedStore.getState().planning,
+          phase: { kind: 'ready', lastWrite: null },
+          revision: 1,
+          context: { identity: 'test', companyId: DEFAULT_COMPANY_ID },
+        },
+        planningReadyForReplacement: () => true,
+        suspendPlanningIntents: () => () => {},
+        refreshPlanning,
+      })
 
-    await act(async () => {
-      pending.resolve()
-      await pending.promise
-    })
-    expect(select).toBeEnabled()
-    expect(select).not.toHaveAttribute('aria-busy')
-    expect(select).toHaveFocus()
+      render(
+        <LocalizedOptions
+          companyId={DEFAULT_COMPANY_ID}
+          companyName="Wayne Enterprises"
+          language="en"
+          weekStartsOn={1}
+          timezone="Europe/London"
+          canEdit
+          canChangeLanguage
+          updateSetting={vi.fn().mockResolvedValue(undefined)}
+        />
+      )
+
+      const trigger = screen.getByRole('combobox', { name: 'Language' })
+      expect(trigger).toHaveTextContent('English')
+      expect(trigger).toBeEnabled()
+
+      // Selecting another language opens the password confirmation pop-up without saving yet.
+      await chooseOption(trigger, 'fr')
+      const dialog = await screen.findByRole('dialog', { name: 'Confirm language change' })
+      expect(dialog).toHaveTextContent(/Change the company language to .*everyone in the company/i)
+      expect(updateCompanyLanguage).not.toHaveBeenCalled()
+
+      // Cancelling leaves the language untouched and restores focus to the trigger.
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('dialog', { name: 'Confirm language change' })
+        ).not.toBeInTheDocument()
+      )
+      expect(trigger).toHaveTextContent('English')
+      expect(trigger).toHaveFocus()
+      expect(updateCompanyLanguage).not.toHaveBeenCalled()
+
+      // Selecting again and confirming password sends the password-confirmed language update.
+      await chooseOption(trigger, 'fr')
+      await screen.findByRole('dialog', { name: 'Confirm language change' })
+      fireEvent.change(screen.getByLabelText('Password'), {
+        target: { value: 'fixture-password-2026' },
+      })
+      fireEvent.click(screen.getByTestId('password-confirmation-submit'))
+
+      await waitFor(() =>
+        expect(updateCompanyLanguage).toHaveBeenCalledWith(
+          DEFAULT_COMPANY_ID,
+          'fr',
+          'confirm-lang-1'
+        )
+      )
+      expect(trigger).toBeDisabled()
+      expect(trigger).toHaveAttribute('aria-busy', 'true')
+
+      await act(async () => {
+        pendingUpdate.resolve({ ok: true, data: undefined, headers: new Headers() })
+        await pendingUpdate.promise
+      })
+
+      await waitFor(() => expect(trigger).toBeEnabled())
+      expect(trigger).not.toHaveAttribute('aria-busy')
+      expect(refreshPlanning).toHaveBeenCalledWith({ fresh: true })
+      expect(trigger).toHaveFocus()
+    } finally {
+      vi.doUnmock('@/i18n')
+      vi.doUnmock('@/data/companyDataRequests')
+      vi.resetModules()
+      document.documentElement.lang = 'en'
+      await compiled.cleanup()
+    }
   })
 
   it('shows language as read-only text for viewers', () => {

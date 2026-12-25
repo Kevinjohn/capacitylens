@@ -19,6 +19,7 @@ import type {
 import type { closureChanges } from '#validators/planning/closure'
 import type { resourceChanges } from '#validators/planning/resource'
 import type { settingsChanges } from '#validators/planning/settings'
+import type { updateCompanyLanguageValidator } from '#validators/company_language'
 import type { timeOffChanges } from '#validators/planning/time_off'
 
 // Compile-time checks that each planning update schema accepts exactly the writable fields of its
@@ -43,7 +44,13 @@ export type PlanningChangeContracts = [
   Assert<
     Equal<keyof ObjectChanges<typeof resourceChanges>, Exclude<WritableField<'resources'>, 'kind'>>
   >,
-  Assert<Equal<keyof ObjectChanges<typeof settingsChanges>, WritableField<'companies'>>>,
+  // `language` changes only through the password-confirmed Owner endpoint.
+  Assert<
+    Equal<
+      keyof ObjectChanges<typeof settingsChanges>,
+      Exclude<WritableField<'companies'>, 'language'>
+    >
+  >,
   // `builtin` is set only by the server.
   Assert<Equal<keyof Changes<typeof clientChanges>, Exclude<WritableField<'clients'>, 'builtin'>>>,
   Assert<Equal<NonNullable<Changes<typeof allocationChanges>['status']>, Allocation['status']>>,
@@ -76,5 +83,5 @@ export type PlanningChangeContracts = [
       NonNullable<Company['dateStyle']>
     >
   >,
-  Assert<Equal<NonNullable<ObjectChanges<typeof settingsChanges>['language']>, SupportedLanguage>>,
+  Assert<Equal<Infer<typeof updateCompanyLanguageValidator.schema>['language'], SupportedLanguage>>,
 ]

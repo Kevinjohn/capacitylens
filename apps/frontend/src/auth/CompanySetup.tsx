@@ -1,8 +1,15 @@
 import { SignOutButton } from './SignOutButton'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { requestApi } from '@/api/queryClient'
 import { parseUserName } from '@capacitylens/shared/lib/strings'
 import {
@@ -43,6 +50,7 @@ export function CompanySetup({
 }) {
   const id = useId()
   useLocale()
+  const timeZones = useMemo(() => listSupportedTimeZones(), [])
   const [name, setName] = useState('')
   const resolvedDefault = resolveSupportedLanguage(defaultLanguage)
   const [selectedLanguage, setSelectedLanguage] = useState<Locale | null>(null)
@@ -132,54 +140,71 @@ export function CompanySetup({
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${id}-language`}>{m.company_setup_language_label()}</Label>
-          <select
-            id={`${id}-language`}
+          <Select
             value={language}
-            onChange={(event) => {
-              const next = resolveSupportedLanguage(event.target.value)
+            disabled={busy}
+            onValueChange={(value) => {
+              if (value === null) return
+              const next = resolveSupportedLanguage(value)
               syncLocale(next)
               setSelectedLanguage(next)
             }}
-            disabled={busy}
-            className="h-9 w-full rounded-md border bg-surface px-3 text-sm"
           >
-            {listSupportedLanguages().map((locale) => (
-              <option key={locale} value={locale}>
-                {resolveLanguageOptionLabel(locale)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={`${id}-language`} className="w-full">
+              <SelectValue>{resolveLanguageOptionLabel(language)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {listSupportedLanguages().map((locale) => (
+                <SelectItem key={locale} value={locale}>
+                  {resolveLanguageOptionLabel(locale)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${id}-week`}>{m.settings_week_start_label()}</Label>
-          <select
-            id={`${id}-week`}
-            aria-describedby={`${id}-calendar`}
-            value={weekStartsOn}
-            onChange={(event) => setWeekStartsOn(event.target.value === '0' ? 0 : 1)}
+          <Select
+            value={String(weekStartsOn)}
             disabled={busy}
-            className="h-9 w-full rounded-md border bg-surface px-3 text-sm"
+            onValueChange={(value) => {
+              if (value === null) return
+              setWeekStartsOn(value === '0' ? 0 : 1)
+            }}
           >
-            <option value="1">{m.settings_week_start_monday()}</option>
-            <option value="0">{m.settings_week_start_sunday()}</option>
-          </select>
+            <SelectTrigger id={`${id}-week`} aria-describedby={`${id}-calendar`} className="w-full">
+              <SelectValue>
+                {weekStartsOn === 0
+                  ? m.settings_week_start_sunday()
+                  : m.settings_week_start_monday()}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">{m.settings_week_start_monday()}</SelectItem>
+              <SelectItem value="0">{m.settings_week_start_sunday()}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${id}-zone`}>{m.settings_timezone_label()}</Label>
-          <select
-            id={`${id}-zone`}
-            aria-describedby={`${id}-calendar`}
+          <Select
             value={timeZone}
-            onChange={(event) => setTimeZone(event.target.value)}
             disabled={busy}
-            className="h-9 w-full rounded-md border bg-surface px-3 text-sm"
+            onValueChange={(value) => {
+              if (value !== null) setTimeZone(value)
+            }}
           >
-            {listSupportedTimeZones().map((zone) => (
-              <option key={zone} value={zone}>
-                {resolveTimeZoneOptionLabel(zone)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={`${id}-zone`} aria-describedby={`${id}-calendar`} className="w-full">
+              <SelectValue>{resolveTimeZoneOptionLabel(timeZone)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {timeZones.map((zone) => (
+                <SelectItem key={zone} value={zone}>
+                  {resolveTimeZoneOptionLabel(zone)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <p id={`${id}-calendar`} className="text-sm leading-relaxed text-muted-foreground">
           {m.company_setup_calendar_hint()}

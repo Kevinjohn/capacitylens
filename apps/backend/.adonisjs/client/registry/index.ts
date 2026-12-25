@@ -56,6 +56,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"]],
     types: placeholder as Registry['api.companies.index']['types'],
   },
+  'api.company_language.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/companies/:companyId/language',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"language"]],
+    types: placeholder as Registry['api.company_language.update']['types'],
+  },
   'api.import_previews.store': {
     methods: ["POST"],
     pattern: '/api/v1/import/preview',

@@ -1,7 +1,7 @@
 import { test, expect } from './dbFixtures'
 import { API, serverState, requireStateRows } from './serverTestState'
 import { openFirstCompanySetup, finishFirstCompanySetup } from './firstCompanyTestKit'
-import { settledSchedulerLeftDate } from './browserTestKit'
+import { selectShadOption, settledSchedulerLeftDate } from './browserTestKit'
 import type { Page } from '@playwright/test'
 import { masqueradeTokenHeaders } from './authTestKit'
 
@@ -22,11 +22,12 @@ async function visibleScheduleWeekday(page: Page): Promise<number> {
   return new Date(`${date}T12:00:00Z`).getUTCDay()
 }
 
-// The server rejects direct typed updates to frozen calendar fields. Settings keeps those values
-// read-only while allowing the company name and language to be edited.
+// The server rejects direct typed updates to frozen calendar fields and company language. Settings
+// keeps calendar values read-only while allowing Editors and higher to rename the company and
+// Owners to change company language after confirming their password.
 
 test.describe('database-backed frozen company settings (P1.14)', () => {
-  test('direct PATCHes of frozen calendar fields are rejected while company language accepts shipped locales only', async ({
+  test('direct PATCHes of frozen calendar fields and company language are rejected', async ({
     request,
   }) => {
     const before = await serverState(request)
@@ -62,35 +63,31 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
       expect(res.status(), `${field} must remain frozen`).toBe(409)
     }
 
-    // Company language is editable to shipped locales; unsupported values fail schema validation with 422.
-    const unsupportedLanguage = await request.post(
-      `${API}/api/v1/companies/${company.id}/planning/mutations`,
-      {
-        headers: await masqueradeTokenHeaders(request, undefined, API),
-        data: {
-          mutationId: crypto.randomUUID(),
-          intent: { operation: 'settings.update', changes: { language: 'xx-unsupported' } },
-        },
-      }
-    )
-    expect(unsupportedLanguage.status()).toBe(422)
+    // Company language cannot bypass password confirmation via ordinary settings.update.
+    for (const language of ['xx-unsupported', 'en']) {
+      const refused = await request.post(
+        `${API}/api/v1/companies/${company.id}/planning/mutations`,
+        {
+          headers: await masqueradeTokenHeaders(request, undefined, API),
+          data: {
+            mutationId: crypto.randomUUID(),
+            intent: { operation: 'settings.update', changes: { language } },
+          },
+        }
+      )
+      expect(refused.status()).toBe(422)
+    }
 
-    const supportedLanguage = await request.post(
-      `${API}/api/v1/companies/${company.id}/planning/mutations`,
-      {
-        headers: await masqueradeTokenHeaders(request, undefined, API),
-        data: {
-          mutationId: crypto.randomUUID(),
-          intent: { operation: 'settings.update', changes: { language: 'en' } },
-        },
-      }
-    )
-    expect(supportedLanguage.status()).toBe(200)
+    // Dedicated company language endpoint requires password confirmation proof.
+    const unconfirmed = await request.put(`${API}/api/v1/companies/${company.id}/language`, {
+      headers: await masqueradeTokenHeaders(request, undefined, API),
+      data: { language: 'en', confirmationId: '' },
+    })
+    expect(unconfirmed.status()).toBe(403)
 
     const after = await serverState(request)
     const updatedCompany = requireStateRows(after, 'companies')[0]
     if (updatedCompany === undefined) throw new Error('Server state must retain the seeded company')
-    expect(updatedCompany.language).toBe('en')
     expect(updatedCompany).toMatchObject({
       weekStartsOn: 1,
       timezone: 'UTC',
@@ -138,16 +135,21 @@ test.describe('first-install calendar settings', { tag: '@engine' }, () => {
     page,
   }) => {
     await openFirstCompanySetup(page)
-    await expect(page.getByLabel('Week starts on')).toHaveValue('1')
-    const zone = page.getByLabel('Time zone', { exact: true })
+    const weekStart = page.getByRole('combobox', { name: 'Week starts on' })
+    await expect(weekStart).toHaveText('Monday')
+    const zone = page.getByRole('combobox', { name: 'Time zone', exact: true })
     // Native first-install setup uses the explicit GMT default, even in a London browser.
-    await expect(zone).toHaveValue('Etc/GMT')
-    await expect(zone.getByRole('option', { name: 'GMT (UTC+00:00)', exact: true })).toHaveCount(1)
-    await expect(zone.getByRole('option', { name: /London.*Europe\/London/ })).toHaveCount(1)
-    await zone.selectOption('America/New_York')
-    await expect(zone).toHaveValue('America/New_York')
-    await page.getByLabel('Week starts on').selectOption('0')
-    await zone.selectOption('Europe/London')
+    await expect(zone).toHaveText('GMT (UTC+00:00)')
+    await zone.click()
+    const zoneList = page.locator('[data-slot="select-content"][data-open]')
+    await expect(
+      zoneList.getByRole('option', { name: 'GMT (UTC+00:00)', exact: true })
+    ).toHaveCount(1)
+    await expect(zoneList.getByRole('option', { name: /London.*Europe\/London/ })).toHaveCount(1)
+    await zoneList.locator('[role="option"][data-value="America/New_York"]').click()
+    await expect(zone).toContainText('America/New_York')
+    await selectShadOption(weekStart, '0')
+    await selectShadOption(zone, 'Europe/London')
     await expect(page.getByRole('button', { name: 'New company', exact: true })).toHaveCount(0)
     await finishFirstCompanySetup(page, 'Queen Industries')
     await expect.poll(async () => visibleScheduleWeekday(page)).toBe(0)

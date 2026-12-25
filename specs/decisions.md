@@ -31,8 +31,8 @@ the code, user stories and tests, not here.
   delivered on `/api/v1/bootstrap` and `/api/v1/session` so screens before a company exists render
   in it. Company setup offers the shipped languages preselected to that default, switches the setup
   screen immediately on change, and stores the choice on the company; stopped-server recovery
-  stores the installation default. Editors and higher may change company `language` later in
-  Settings, while `weekStartsOn` and `timezone` remain fixed after creation. Pre-company emails
+  stores the installation default. The Owner may change company `language` later in Settings after
+  confirming their password, while `weekStartsOn` and `timezone` remain fixed after creation. Pre-company emails
   stay English until translated email templates exist, when they will follow
   `CAPACITYLENS_DEFAULT_LANGUAGE`.
 - Management lists paginate at 25 rows per page with no page-size selector and deterministic domain
@@ -94,8 +94,9 @@ the code, user stories and tests, not here.
   (Owner/Admin) irreversibly scrubs identifying details and dependent notes while keeping links.
   There is no company deletion, soft-delete or purge action.
 - Company time zone and week start are fixed after company creation (except via full import);
-  company name, company language, date format (company-wide, exported), colour mode and planning
-  configuration are Editor-and-up settings. Colours come only from the preset palette.
+  company `language` is Owner-only with password confirmation; company name, date format
+  (company-wide, exported), colour mode and planning configuration are Editor-and-up settings.
+  Colours come only from the preset palette.
 - Client/project privacy is opt-in and Owner-managed: real names stay stored, only Owners receive
   them, and non-Owner writes preserve protected fields. The built-in Internal client is always
   public and active. Capacity Overview access is a visibility preference, not a confidentiality

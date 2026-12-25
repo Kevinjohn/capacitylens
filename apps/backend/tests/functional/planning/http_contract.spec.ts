@@ -585,7 +585,7 @@ test.group('authenticated typed planning transactions', (group) => {
     }
   })
 
-  test('settings service updates company language and refuses frozen calendar changes in its transaction', async ({
+  test('settings service refuses company language and frozen calendar changes in its transaction', async ({
     assert,
   }) => {
     await db
@@ -593,26 +593,28 @@ test.group('authenticated typed planning transactions', (group) => {
       .where('id', companyId)
       .update({ language: null, timezone: 'Europe/London' })
     const initial = await readState(companyId, true)
-    await db.transaction(async (trx) => {
-      await settings.update(
-        { operation: 'settings.update', changes: { language: 'en' } },
-        {
-          changes: new PlanningChangeSet({
-            trx,
-            data: structuredClone(initial),
-            companyId,
-          }),
-          accessGrant: {
-            role: 'owner',
-            canWrite: true,
-            canSeePrivateNames: true,
-            canSeeTimeOffNote: true,
-          },
-        }
-      )
-    })
+    await assert.rejects(async () => {
+      await db.transaction(async (trx) => {
+        await settings.update(
+          { operation: 'settings.update', changes: { language: 'en' } as never },
+          {
+            changes: new PlanningChangeSet({
+              trx,
+              data: structuredClone(initial),
+              companyId,
+            }),
+            accessGrant: {
+              role: 'owner',
+              canWrite: true,
+              canSeePrivateNames: true,
+              canSeeTimeOffNote: true,
+            },
+          }
+        )
+      })
+    }, /password confirmation/i)
     const updated = await readState(companyId, true)
-    assert.equal(updated.companies[0]?.language, 'en')
+    assert.isNull(updated.companies[0]?.language)
 
     await assert.rejects(
       async () => {

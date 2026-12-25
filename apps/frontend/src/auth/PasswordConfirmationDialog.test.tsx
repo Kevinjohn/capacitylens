@@ -15,6 +15,7 @@ const requests = {
   'transfer-ownership': { action: 'transfer-ownership', intent: { toUserId: 'user-2' } },
   'import': { action: 'import', intent: { baseRevision: 4, documentDigest: '0'.repeat(64) } },
   'anonymise': { action: 'anonymise', intent: {} },
+  'change-language': { action: 'change-language', intent: { language: 'en' } },
 } satisfies Record<string, PasswordConfirmationRequest>
 
 function renderDialog(action: keyof typeof requests = 'import') {
@@ -76,7 +77,7 @@ describe('PasswordConfirmationDialog', () => {
     expect(request).toHaveBeenCalledOnce()
   })
 
-  it.each(['transfer-ownership', 'import', 'anonymise'] as const)(
+  it.each(['transfer-ownership', 'import', 'anonymise', 'change-language'] as const)(
     'uses neutral progress copy for %s',
     async (action) => {
       request.mockImplementation(() => new Promise<Response>(() => {}))
@@ -105,5 +106,20 @@ describe('PasswordConfirmationDialog', () => {
 
     await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
     expect(onConfirmed).toHaveBeenCalledWith('confirmation-retry')
+  })
+
+  it('renders custom title and description copy when provided', () => {
+    render(
+      <PasswordConfirmationDialog
+        {...requests['change-language']}
+        companyId="company-1"
+        title="Confirm language change"
+        description="Change the company language to English?"
+        onConfirmed={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('dialog', { name: 'Confirm language change' })).toBeInTheDocument()
+    expect(screen.getByText('Change the company language to English?')).toBeInTheDocument()
   })
 })

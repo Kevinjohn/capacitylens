@@ -76,6 +76,7 @@ const equal = (left: unknown, right: unknown): boolean => {
 }
 
 const IMMUTABLE_FIELDS: { [K in AppDataKey]?: readonly WritableField<K>[] } = {
+  companies: ['language'],
   resources: ['kind'],
   clients: ['builtin'],
 }

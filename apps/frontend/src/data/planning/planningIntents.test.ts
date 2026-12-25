@@ -469,7 +469,7 @@ describe('planning intent builders', () => {
         companyId,
         original: languageSetting,
         args: { language: 'en' },
-      })?.intent
-    ).toEqual({ operation: 'settings.update', changes: { language: 'en' } })
+      })
+    ).toBeNull()
   })
 })

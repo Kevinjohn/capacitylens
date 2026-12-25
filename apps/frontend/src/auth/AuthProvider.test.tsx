@@ -266,11 +266,20 @@ describe('AuthProvider — server mode', () => {
         </AuthProvider>
       )
       expect(await screen.findByTestId('company-setup')).toBeInTheDocument()
-      expect(screen.getByLabelText('[fr] Language')).toHaveValue('fr')
+      const languageTrigger = screen.getByLabelText('[fr] Language')
+      expect(languageTrigger).toHaveTextContent(/français|fr/i)
       expect(document.documentElement.lang).toBe('fr')
 
-      const { fireEvent } = await import('@testing-library/react')
-      fireEvent.change(screen.getByLabelText('[fr] Language'), { target: { value: 'en' } })
+      const { default: userEvent } = await import('@testing-library/user-event')
+      const user = userEvent.setup({ delay: null })
+      languageTrigger.focus()
+      await user.keyboard('{ArrowDown}')
+      const englishOption = await waitFor(() => {
+        const match = document.querySelector<HTMLElement>('[role="option"][data-value="en"]')
+        if (!match) throw new Error('Expected English option')
+        return match
+      })
+      await user.click(englishOption)
       expect(screen.getByRole('heading')).toHaveTextContent('Set up your company')
       expect(document.documentElement.lang).toBe('en')
 
@@ -290,7 +299,7 @@ describe('AuthProvider — server mode', () => {
       })
       await waitFor(() => expect(queryClient.isFetching()).toBe(0))
       expect(screen.getByRole('heading')).toHaveTextContent('Set up your company')
-      expect(screen.getByLabelText('Language')).toHaveValue('en')
+      expect(screen.getByLabelText('Language')).toHaveTextContent('English')
       expect(document.documentElement.lang).toBe('en')
       setupRender.unmount()
 

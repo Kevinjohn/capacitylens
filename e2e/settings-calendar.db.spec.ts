@@ -83,7 +83,7 @@ test.describe('Company details', () => {
     const card = heading.locator('xpath=ancestor::*[@data-slot="settings-row"]')
     await expect(card.getByRole('row', { name: 'Week starts on Monday' })).toBeVisible()
     await expect(card.getByRole('row', { name: 'Time zone GMT (UTC+00:00)' })).toBeVisible()
-    await expect(card.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+    await expect(card.getByRole('combobox', { name: 'Language' })).toHaveText('English')
     await expect(card.getByRole('textbox', { name: 'Company name' })).toBeVisible()
     await expect(page.getByRole('radiogroup', { name: 'Week starts on' })).toHaveCount(0)
     await expect(page.getByRole('combobox', { name: 'Time zone' })).toHaveCount(0)
