@@ -90,11 +90,12 @@ it('sends the selected Sunday week and IANA zone', async () => {
   fireEvent.change(screen.getByLabelText('Company name'), {
     target: { value: 'Wayne Enterprises' },
   })
-  for (const field of ['Language', 'Week starts on', 'Time zone']) {
+  for (const field of ['Week starts on', 'Time zone']) {
     expect(screen.getByLabelText(field)).toHaveAccessibleDescription(
       /can’t edit these in Settings later/
     )
   }
+  expect(screen.getByLabelText('Language')).not.toHaveAttribute('aria-describedby')
   fireEvent.change(screen.getByLabelText('Week starts on'), { target: { value: '0' } })
   fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'America/New_York' } })
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
@@ -145,31 +146,11 @@ it('accepts 100 astral name characters and refuses 101 without truncating', asyn
   )
 })
 
-it('preselects defaultLanguage, re-renders immediately when changed, and submits the chosen language', async () => {
+it('preselects defaultLanguage, re-renders immediately against a real compiled second locale, and submits the chosen language', async () => {
   vi.resetModules()
-  let activeLocale = 'en'
-  const syncLocale = vi.fn((language: string | null | undefined) => {
-    activeLocale = language === 'fr' ? 'fr' : 'en'
-    return activeLocale
-  })
-  const actual = await vi.importActual<typeof import('@/i18n')>('@/i18n')
-  vi.doMock('@/i18n', () => ({
-    ...actual,
-    listSupportedLanguages: () => ['en', 'fr'],
-    resolveLanguageOptionLabel: (locale: string) => (locale === 'fr' ? 'Français' : 'English'),
-    resolveSupportedLanguage: (language: string | null | undefined) =>
-      language === 'fr' ? 'fr' : 'en',
-    syncLocale,
-    m: new Proxy(actual.m, {
-      get(target, prop, receiver) {
-        if (prop === 'company_setup_title') {
-          return () =>
-            activeLocale === 'fr' ? 'Configurer votre entreprise' : 'Set up your company'
-        }
-        return Reflect.get(target, prop, receiver)
-      },
-    }),
-  }))
+  const { compilePseudoLocaleI18n } = await import('@/test/pseudoLocaleI18n')
+  const compiled = await compilePseudoLocaleI18n()
+  vi.doMock('@/i18n', () => compiled.i18n)
 
   try {
     const { CompanySetup: LocalizedCompanySetup } = await import('./CompanySetup')
@@ -185,20 +166,23 @@ it('preselects defaultLanguage, re-renders immediately when changed, and submits
       />
     )
 
-    const languageSelect = screen.getByLabelText('Language')
+    const languageSelect = screen.getByLabelText('[fr] Language')
     expect(languageSelect).toHaveValue('fr')
-    expect(syncLocale).toHaveBeenCalledWith('fr')
+    expect(screen.getByRole('heading', { name: '[fr] Set up your company' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('fr')
 
     fireEvent.change(languageSelect, { target: { value: 'en' } })
     expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
 
-    fireEvent.change(languageSelect, { target: { value: 'fr' } })
-    expect(screen.getByRole('heading', { name: 'Configurer votre entreprise' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'fr' } })
+    expect(screen.getByRole('heading', { name: '[fr] Set up your company' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('fr')
 
-    fireEvent.change(screen.getByLabelText('Company name'), {
+    fireEvent.change(screen.getByLabelText('[fr] Company name'), {
       target: { value: 'Wayne Enterprises' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
+    fireEvent.click(screen.getByRole('button', { name: '[fr] Create company' }))
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
     expect(await sentBodies(requests)).toContain(
       JSON.stringify({
@@ -211,5 +195,7 @@ it('preselects defaultLanguage, re-renders immediately when changed, and submits
   } finally {
     vi.doUnmock('@/i18n')
     vi.resetModules()
+    document.documentElement.lang = 'en'
+    await compiled.cleanup()
   }
 })

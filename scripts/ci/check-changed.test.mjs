@@ -629,7 +629,7 @@ test('--push executes only the steps its plan selects', async (t) => {
 
 test('changed files run the terminology check on their own paths and nothing else', () => {
   const steps = planChecks(
-    ['specs/user-stories/a/US-1.md', 'apps/frontend/messages/en.json', 'gone.ts'],
+    ['specs/user-stories/a/US-1.md', 'packages/i18n/messages/en.json', 'gone.ts'],
     (path) => path !== 'gone.ts',
     noImporters
   )
@@ -637,7 +637,7 @@ test('changed files run the terminology check on their own paths and nothing els
   assert.deepEqual(terminology.args, [
     'node_modules/@kevinjohn/adonisjs-code-conventions/scripts/check-terminology.mjs',
     'specs/user-stories/a/US-1.md',
-    'apps/frontend/messages/en.json',
+    'packages/i18n/messages/en.json',
   ])
   assert.equal(terminology.owner, 'static')
 })
@@ -819,7 +819,7 @@ test('main validation skips tooling checks only for application source, tests an
     [
       'apps/frontend/src/App.tsx',
       'apps/frontend/src/index.css',
-      'apps/frontend/messages/en.json',
+      'packages/i18n/messages/en.json',
       'packages/shared/src/a.ts',
     ],
     ['README.md', 'specs/user-stories/a.md', 'apps/backend/database/migrations/a.ts'],

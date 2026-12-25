@@ -179,6 +179,9 @@
       "default": "./dist/api/httpErrors.js"
     }
   },
+  "dependencies": {
+    "@capacitylens/i18n": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@vitest/coverage-v8": "^4.1.12",

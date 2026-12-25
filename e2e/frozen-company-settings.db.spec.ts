@@ -23,10 +23,10 @@ async function visibleScheduleWeekday(page: Page): Promise<number> {
 }
 
 // The server rejects direct typed updates to frozen calendar fields. Settings keeps those values
-// read-only while allowing the company name to be edited.
+// read-only while allowing the company name and language to be edited.
 
 test.describe('database-backed frozen company settings (P1.14)', () => {
-  test('direct PATCHes of frozen fields are rejected and language-only updates fail schema validation', async ({
+  test('direct PATCHes of frozen calendar fields are rejected while company language accepts shipped locales only', async ({
     request,
   }) => {
     const before = await serverState(request)
@@ -62,10 +62,8 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
       expect(res.status(), `${field} must remain frozen`).toBe(409)
     }
 
-    // The settings-update schema excludes language, so language-only updates are rejected
-    // before frozen-field handling, even when the supplied language is English ('en'). The framework
-    // answers a schema failure with 422.
-    const language = await request.post(
+    // Company language is editable to shipped locales; unsupported values fail schema validation with 422.
+    const unsupportedLanguage = await request.post(
       `${API}/api/v1/companies/${company.id}/planning/mutations`,
       {
         headers: await masqueradeTokenHeaders(request, undefined, API),
@@ -75,12 +73,24 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
         },
       }
     )
-    expect(language.status()).toBe(422)
+    expect(unsupportedLanguage.status()).toBe(422)
+
+    const supportedLanguage = await request.post(
+      `${API}/api/v1/companies/${company.id}/planning/mutations`,
+      {
+        headers: await masqueradeTokenHeaders(request, undefined, API),
+        data: {
+          mutationId: crypto.randomUUID(),
+          intent: { operation: 'settings.update', changes: { language: 'en' } },
+        },
+      }
+    )
+    expect(supportedLanguage.status()).toBe(200)
 
     const after = await serverState(request)
     const updatedCompany = requireStateRows(after, 'companies')[0]
     if (updatedCompany === undefined) throw new Error('Server state must retain the seeded company')
-    expect(updatedCompany.language).toBeNull()
+    expect(updatedCompany.language).toBe('en')
     expect(updatedCompany).toMatchObject({
       weekStartsOn: 1,
       timezone: 'UTC',

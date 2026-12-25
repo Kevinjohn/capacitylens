@@ -1,5 +1,7 @@
 // Core domain types for CapacityLens. Pure data shapes. No behaviour lives here.
 
+import { baseLocale, locales } from '@capacitylens/i18n/runtime'
+
 /** A table-global row identifier; generated rows normally use UUIDs. */
 export type ID = string
 /** Calendar date without a time, `YYYY-MM-DD`. */
@@ -42,12 +44,12 @@ export const DATE_STYLES = [
 ] as const
 /** The format a null `dateStyle` reads back as. */
 export const DEFAULT_DATE_STYLE: DateStyle = 'day-month'
-/** Shipped UI languages in setup order; environment configuration and setup refuse any other value. */
-export const SUPPORTED_LANGUAGES = ['en'] as const
+/** Shipped UI languages in setup order, sourced from `@capacitylens/i18n`. */
+export const SUPPORTED_LANGUAGES = locales
 /** A shipped UI language code. */
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]
 /** The language an unset installation default or null stored `language` reads back as. */
-export const DEFAULT_LANGUAGE: SupportedLanguage = 'en'
+export const DEFAULT_LANGUAGE: SupportedLanguage = baseLocale
 /** Every resource kind, in the order forms and validation list them. */
 export const RESOURCE_KINDS = ['person', 'placeholder', 'external'] as const
 /**
@@ -105,7 +107,7 @@ export interface Company extends Entity {
   /** Weekdays on which schedule creation may start. Stored as a set; presentation follows weekStartsOn. */
   workingDays: Weekday[] | null
   /** UI language for this company. Null = 'en'.
-   * Chosen at company setup (defaulting to CAPACITYLENS_DEFAULT_LANGUAGE) and frozen once stored. */
+   * Chosen at company setup (defaulting to CAPACITYLENS_DEFAULT_LANGUAGE) and editable in Settings. */
   language: string | null
   /** Whether this company uses disciplines. Null = true.
    * When false, disciplines are hidden across the whole UI (nav, resource form,

@@ -76,7 +76,6 @@ const equal = (left: unknown, right: unknown): boolean => {
 }
 
 const IMMUTABLE_FIELDS: { [K in AppDataKey]?: readonly WritableField<K>[] } = {
-  companies: ['language'],
   resources: ['kind'],
   clients: ['builtin'],
 }
@@ -468,7 +467,7 @@ export function buildCatalogueUpdate({
   }
 }
 
-type SettingsFields = Pick<Company, Exclude<WritableField<'companies'>, 'language'>>
+type SettingsFields = Pick<Company, WritableField<'companies'>>
 
 /** Build a field-limited company settings patch. */
 export function buildSettingsUpdate({

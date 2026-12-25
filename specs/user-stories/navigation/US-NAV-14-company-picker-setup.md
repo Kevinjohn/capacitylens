@@ -14,7 +14,7 @@ As an initial admitted person, I want to initialise the empty installation’s c
 
 ## Acceptance criteria
 
-The reminder below **Time zone** explains that language and neither calendar choice can be edited in Settings later. All three controls reference it.
+The reminder below **Time zone** explains that neither calendar choice can be edited in Settings later. Both calendar controls reference it. **Language** can be changed later in Settings.
 
 | Field          | Control    | Required/default/conditions                                                                                                  |
 | -------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -24,7 +24,7 @@ The reminder below **Time zone** explains that language and neither calendar cho
 | Time zone      | Select     | Supported time zones only. Defaults to GMT (`Etc/GMT`)                                                                       |
 
 - **Create company** is disabled for a blank name and all fields and both actions are disabled while **Creating company…** is shown.
-- Successful creation creates the company and its first Owner, storing the chosen language, week start and time zone. The session and company directory then determine the next screen. A successful creation can still require an inline page-refresh instruction when the session check returns no result or setup still appears required. A session error opens the outer **Try again** screen. For a concurrent setup conflict, another tab’s result is accepted only after verifying the caller owns the sole company and rechecking access. The language and calendar choices are fixed after ordinary setup.
+- Successful creation creates the company and its first Owner, storing the chosen language, week start and time zone. The session and company directory then determine the next screen. A successful creation can still require an inline page-refresh instruction when the session check returns no result or setup still appears required. A session error opens the outer **Try again** screen. For a concurrent setup conflict, another tab’s result is accepted only after verifying the caller owns the sole company and rechecking access. The calendar choices are fixed after ordinary setup, while company language can be updated in Settings.
 
 ## User flow
 

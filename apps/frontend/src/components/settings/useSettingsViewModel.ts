@@ -13,6 +13,7 @@ import {
   listCompanyWorkingDays,
   resolveCapacityOverviewAccess,
   resolveDateStyle,
+  resolveLanguage,
   resolveSchedulingMode,
   resolveTimeZone,
   resolveWeekStart,
@@ -48,6 +49,7 @@ function useSchedulingSettings() {
     // The working-day list is rebuilt on every read, so compare it by content.
     workingDays: useStore(useShallow(listShownWorkingDays)),
     workingDayOrder: listOrderedWeekdays(weekStartsOn),
+    language: useCompanySetting(resolveLanguage),
     timezone: useCompanySetting(resolveTimeZone),
     disciplinesEnabled: useCompanySetting(hasDisciplinesEnabled),
     placeholdersEnabled: useCompanySetting(hasPlaceholdersEnabled),

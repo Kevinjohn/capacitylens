@@ -49,4 +49,28 @@ test.group('typed company calendar settings', (group) => {
       assert.equal(planning.body().data.revision, revision)
     }
   })
+
+  test('allows updating company language to a shipped locale and rejects unsupported values', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const { cookie } = await loginAsMember()
+
+    const updated = await mutate(client, cookie, {
+      operation: 'settings.update',
+      changes: { language: 'en' },
+    })
+    updated.assertStatus(200)
+    const state = await readState(companyId, true)
+    assert.equal(state.companies[0]?.language, 'en')
+
+    const refused = await mutate(client, cookie, {
+      operation: 'settings.update',
+      changes: { language: 'fr' },
+    })
+    refused.assertStatus(422)
+    assert.deepEqual(await readState(companyId, true), state)
+  })
 })

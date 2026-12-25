@@ -124,6 +124,8 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
     .locator('xpath=ancestor::*[@data-slot="settings-row"]')
   await expect(companyDetails.getByRole('textbox', { name: 'Company name' })).toHaveCount(0)
   await expect(companyDetails.getByRole('cell', { name: 'Viewer Studio ' + STAMP })).toBeVisible()
+  await expect(companyDetails.getByRole('combobox', { name: 'Language' })).toHaveCount(0)
+  await expect(companyDetails.getByRole('cell', { name: 'English' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Account', exact: true }).click()
   const currentAccess = page.getByTestId('current-access')

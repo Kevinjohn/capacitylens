@@ -192,18 +192,12 @@ describe('AuthProvider — server mode', () => {
     }
   })
 
-  it('applies the server defaultLanguage before sign-in and on company setup, without overriding an open company', async () => {
+  it('applies defaultLanguage before sign-in and on company setup, preserves an explicit setup choice on window focus recheck, and does not override an open company', async () => {
     vi.resetModules()
-    const syncLocale = vi.fn((language: string | null | undefined) => language ?? 'en')
-    const actualI18n = await vi.importActual<typeof import('@/i18n')>('@/i18n')
-    vi.doMock('@/i18n', () => ({
-      ...actualI18n,
-      listSupportedLanguages: () => ['en', 'fr'],
-      resolveLanguageOptionLabel: (locale: string) => (locale === 'fr' ? 'Français' : 'English'),
-      resolveSupportedLanguage: (language: string | null | undefined) =>
-        language === 'fr' ? 'fr' : 'en',
-      syncLocale,
-    }))
+    const { compilePseudoLocaleI18n } = await import('@/test/pseudoLocaleI18n')
+    const compiled = await compilePseudoLocaleI18n()
+    const syncLocaleSpy = vi.spyOn(compiled.i18n, 'syncLocale')
+    vi.doMock('@/i18n', () => compiled.i18n)
     try {
       vi.stubGlobal(
         'fetch',
@@ -225,21 +219,20 @@ describe('AuthProvider — server mode', () => {
           <div>app-content</div>
         </AuthProvider>
       )
-      expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
-      expect(syncLocale).toHaveBeenCalledWith('fr')
+      expect(await screen.findByRole('heading', { name: '[fr] Sign in' })).toBeInTheDocument()
+      expect(document.documentElement.lang).toBe('fr')
+      expect(syncLocaleSpy).toHaveBeenCalledWith('fr')
       unmount()
 
-      syncLocale.mockClear()
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () =>
-          makeBootstrapResponse(200, {
-            user: { id: 'u-owner', email: 'owner@example.test' },
-            companySetupRequired: true,
-            defaultLanguage: 'fr',
-          })
-        )
+      syncLocaleSpy.mockClear()
+      const setupFetch = vi.fn(async () =>
+        makeBootstrapResponse(200, {
+          user: { id: 'u-owner', email: 'owner@example.test' },
+          companySetupRequired: true,
+          defaultLanguage: 'fr',
+        })
       )
+      vi.stubGlobal('fetch', setupFetch)
       const { queryClient } = await import('@/api/queryClient')
       queryClient.clear()
       const setupRender = render(
@@ -248,11 +241,26 @@ describe('AuthProvider — server mode', () => {
         </AuthProvider>
       )
       expect(await screen.findByTestId('company-setup')).toBeInTheDocument()
-      expect(screen.getByLabelText('Language')).toHaveValue('fr')
-      expect(syncLocale).toHaveBeenCalledWith('fr')
+      expect(screen.getByLabelText('[fr] Language')).toHaveValue('fr')
+      expect(document.documentElement.lang).toBe('fr')
+
+      // Switching language on Company Setup must survive a background window-focus session recheck.
+      const { fireEvent } = await import('@testing-library/react')
+      fireEvent.change(screen.getByLabelText('[fr] Language'), { target: { value: 'en' } })
+      expect(screen.getByRole('heading')).toHaveTextContent('Set up your company')
+      expect(document.documentElement.lang).toBe('en')
+
+      const callsBeforeFocus = setupFetch.mock.calls.length
+      act(() => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      await waitFor(() => expect(setupFetch.mock.calls.length).toBeGreaterThan(callsBeforeFocus))
+      expect(screen.getByRole('heading')).toHaveTextContent('Set up your company')
+      expect(screen.getByLabelText('Language')).toHaveValue('en')
+      expect(document.documentElement.lang).toBe('en')
       setupRender.unmount()
 
-      syncLocale.mockClear()
+      syncLocaleSpy.mockClear()
       const { useStore } = await import('@/store/useStore')
       useStore.setState({ activeCompanyId: 'company-1' })
       vi.stubGlobal(
@@ -272,11 +280,13 @@ describe('AuthProvider — server mode', () => {
         </AuthProvider>
       )
       expect(await screen.findByText('app-content')).toBeInTheDocument()
-      expect(syncLocale).not.toHaveBeenCalled()
+      expect(syncLocaleSpy).not.toHaveBeenCalled()
       useStore.setState({ activeCompanyId: null })
     } finally {
       vi.doUnmock('@/i18n')
       vi.resetModules()
+      document.documentElement.lang = 'en'
+      await compiled.cleanup()
     }
   })
 })

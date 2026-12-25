@@ -4,6 +4,7 @@ import type {
   Allocation,
   Company,
   Resource,
+  SupportedLanguage,
   TimeOff,
 } from '@capacitylens/shared/types/entities'
 import type { WritableField } from '@capacitylens/shared/types/entityFields'
@@ -42,13 +43,7 @@ export type PlanningChangeContracts = [
   Assert<
     Equal<keyof ObjectChanges<typeof resourceChanges>, Exclude<WritableField<'resources'>, 'kind'>>
   >,
-  // `language` is frozen at company creation.
-  Assert<
-    Equal<
-      keyof ObjectChanges<typeof settingsChanges>,
-      Exclude<WritableField<'companies'>, 'language'>
-    >
-  >,
+  Assert<Equal<keyof ObjectChanges<typeof settingsChanges>, WritableField<'companies'>>>,
   // `builtin` is set only by the server.
   Assert<Equal<keyof Changes<typeof clientChanges>, Exclude<WritableField<'clients'>, 'builtin'>>>,
   Assert<Equal<NonNullable<Changes<typeof allocationChanges>['status']>, Allocation['status']>>,
@@ -81,4 +76,5 @@ export type PlanningChangeContracts = [
       NonNullable<Company['dateStyle']>
     >
   >,
+  Assert<Equal<NonNullable<ObjectChanges<typeof settingsChanges>['language']>, SupportedLanguage>>,
 ]

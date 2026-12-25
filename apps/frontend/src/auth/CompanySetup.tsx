@@ -17,6 +17,7 @@ import {
   resolveLanguageOptionLabel,
   resolveSupportedLanguage,
   syncLocale,
+  useLocale,
 } from '@/i18n'
 import type { Locale } from '@/i18n'
 
@@ -33,6 +34,7 @@ export function CompanySetup({
   onSignOut: () => Promise<void> | void
 }) {
   const id = useId()
+  useLocale()
   const [name, setName] = useState('')
   const [language, setLanguage] = useState<Locale>(() => resolveSupportedLanguage(defaultLanguage))
   const [weekStartsOn, setWeekStartsOn] = useState<0 | 1>(1)
@@ -41,8 +43,8 @@ export function CompanySetup({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    syncLocale(language)
-  }, [language])
+    if (defaultLanguage !== undefined) syncLocale(defaultLanguage)
+  }, [defaultLanguage])
 
   const submit = async () => {
     if (busy) return
@@ -95,7 +97,6 @@ export function CompanySetup({
           <Label htmlFor={`${id}-language`}>{m.company_setup_language_label()}</Label>
           <select
             id={`${id}-language`}
-            aria-describedby={`${id}-calendar`}
             value={language}
             onChange={(event) => {
               const next = resolveSupportedLanguage(event.target.value)

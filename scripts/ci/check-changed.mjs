@@ -75,7 +75,7 @@ const backendModule = /^apps\/backend\/app\/([^/]+)\/(.+)\.ts$/
 const backendTests = 'apps/backend/tests/'
 // Application source, tests and prose that no tooling-policy check reads.
 const applicationOnly =
-  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/(?:src|messages)\/|packages\/shared\/src\/|specs\/user-stories\/)|\.md$/
+  /^(?:apps\/backend\/(?:app|tests|database)\/|apps\/frontend\/src\/|packages\/i18n\/(?:messages|project\.inlang)\/|packages\/shared\/src\/|specs\/user-stories\/)|\.md$/
 // A filter that matches nothing reports success; these markers turn it into a failure.
 // Specs run on their own; any other end-to-end input can affect every spec.
 const e2eSpec = /^e2e\/.+\.spec\.ts$/
@@ -233,10 +233,10 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
   const backendSources = paths.filter(
     (path) => path.startsWith('apps/backend/') && !backendSpec.test(path) && !path.endsWith('.md')
   )
-  const sharedChanged = paths.some((path) => path.startsWith('packages/shared/'))
-  const sharedMetadataChanged = paths.some(
-    (path) => path.startsWith('packages/shared/') && typeInput.test(path)
-  )
+  const i18nChanged = paths.some((path) => path.startsWith('packages/i18n/'))
+  const sharedChanged = i18nChanged || paths.some((path) => path.startsWith('packages/shared/'))
+  const sharedMetadataChanged =
+    i18nChanged || paths.some((path) => path.startsWith('packages/shared/') && typeInput.test(path))
   const workspaceChanged = paths.some((path) => workspaceInput.test(path))
 
   const suiteReasons = []
@@ -317,12 +317,20 @@ function planAllChecks(paths, exists, testsImporting, { staticOnly, backendImpor
       prepare: true,
     },
   ]
-  if (runsBackendSuite || backendSpecs.length)
+  if (runsBackendSuite || backendSpecs.length) {
+    if (i18nChanged) {
+      steps.push({
+        label: 'prepare: compile messages',
+        args: ['run', 'paraglide:compile'],
+        prepare: true,
+      })
+    }
     steps.push({
       label: 'prepare: build @capacitylens/shared',
       args: ['--filter', '@capacitylens/shared', 'build'],
       prepare: true,
     })
+  }
   if ((runsBackendSuite || backendSpecs.length > 0) && !exists(appBuildOutput))
     steps.push({
       label: 'prepare: build application',

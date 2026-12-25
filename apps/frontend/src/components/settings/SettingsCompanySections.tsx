@@ -1,27 +1,34 @@
 import { useId, useRef, useState } from 'react'
-import { m } from '@/i18n'
+import {
+  listSupportedLanguages,
+  m,
+  resolveLanguageOptionLabel,
+  resolveSupportedLanguage,
+} from '@/i18n'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
 import { resolveNameFailureMessage } from '@/lib/validation'
 import { parseUserName } from '@capacitylens/shared/lib/strings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SettingsSection } from './SettingsSection'
-import type { Company } from '@capacitylens/shared/types/entities'
+import type { Company, SupportedLanguage } from '@capacitylens/shared/types/entities'
 import type { StoreState } from '@/store/useStore'
 
 type UpdateSetting = (patch: Parameters<StoreState['updateCompany']>[1]) => Promise<void>
 
 type SettingsCompanyOptionsProps = {
   companyName: Company['name']
+  language: SupportedLanguage
   weekStartsOn: NonNullable<Company['weekStartsOn']>
   timezone: NonNullable<Company['timezone']>
   canEdit: boolean
   updateSetting: UpdateSetting
 }
 
-/** Lets Editors and higher rename the company and shows its fixed calendar conventions. */
+/** Lets Editors and higher update the company name and language, and shows fixed calendar conventions. */
 export function SettingsCompanyOptions({
   companyName,
+  language,
   weekStartsOn,
   timezone,
   canEdit,
@@ -110,6 +117,33 @@ export function SettingsCompanyOptions({
                 </form>
               ) : (
                 companyName
+              )}
+            </td>
+          </tr>
+          <tr>
+            <th scope="row" className="py-1 pr-4 text-left font-medium text-muted-foreground">
+              {m.settings_language_label()}
+            </th>
+            <td className="py-1 text-right text-ink">
+              {canEdit ? (
+                <select
+                  aria-label={m.settings_language_label()}
+                  value={language}
+                  onChange={(event) => {
+                    void updateSetting({
+                      language: resolveSupportedLanguage(event.currentTarget.value),
+                    })
+                  }}
+                  className="h-9 rounded-md border bg-surface px-3 text-sm sm:max-w-xs"
+                >
+                  {listSupportedLanguages().map((locale) => (
+                    <option key={locale} value={locale}>
+                      {resolveLanguageOptionLabel(locale)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                resolveLanguageOptionLabel(resolveSupportedLanguage(language))
               )}
             </td>
           </tr>

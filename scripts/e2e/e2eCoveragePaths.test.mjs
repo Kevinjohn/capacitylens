@@ -51,10 +51,7 @@ describe('normalizeFrontendSourcePath and isIncludedFrontendSource', () => {
       isIncludedFrontendSource('../../apps/frontend/src/components/projects/ProjectForm.tsx'),
       true
     )
-    assert.equal(
-      isIncludedFrontendSource('../../apps/frontend/src/paraglide/messages/en.js'),
-      false
-    )
+    assert.equal(isIncludedFrontendSource('../../packages/i18n/dist/messages/en.js'), false)
     assert.equal(isIncludedFrontendSource('../../apps/frontend/src/main.tsx'), false)
     assert.equal(isIncludedFrontendSource('../../apps/frontend/src/router.tsx'), false)
     assert.equal(isIncludedFrontendSource('../../apps/frontend/src/vite-env.d.ts'), false)

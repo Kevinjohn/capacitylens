@@ -11,11 +11,13 @@ function renderOptions(canEdit: boolean, updateSetting = vi.fn().mockResolvedVal
 function options(
   canEdit: boolean,
   updateSetting: () => Promise<void>,
-  companyName = 'Wayne Enterprises'
+  companyName = 'Wayne Enterprises',
+  language: 'en' = 'en'
 ) {
   return (
     <SettingsCompanyOptions
       companyName={companyName}
+      language={language}
       weekStartsOn={1}
       timezone="Europe/London"
       canEdit={canEdit}
@@ -143,5 +145,19 @@ describe('SettingsCompanyOptions', () => {
 
     expect(input).toHaveValue('Wayne Global')
     expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
+  })
+
+  it('shows language as editable for editors and read-only for viewers', () => {
+    const updateSetting = renderOptions(true)
+    const select = screen.getByRole('combobox', { name: 'Language' })
+    expect(select).toHaveValue('en')
+    fireEvent.change(select, { target: { value: 'en' } })
+    expect(updateSetting).toHaveBeenCalledWith({ language: 'en' })
+  })
+
+  it('shows language as read-only text for viewers', () => {
+    renderOptions(false)
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'English' })).toBeInTheDocument()
   })
 })

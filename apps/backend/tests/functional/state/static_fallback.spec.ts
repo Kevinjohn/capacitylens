@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import { renderSpaShellHtml } from '#controllers/spa_fallback_controller'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { readdir } from 'node:fs/promises'
 import {
@@ -30,7 +31,23 @@ test.group('static fallback', (group) => {
       assert.equal(response.header('content-security-policy'), strictPolicy)
       assert.equal(response.header('x-content-type-options'), 'nosniff')
       assert.equal(response.header('x-frame-options'), 'DENY')
+      assert.include(response.text(), '<html lang="en" data-default-language="en">')
     }
+  })
+
+  test('renderSpaShellHtml stamps the installation default language onto the html element', ({
+    assert,
+  }) => {
+    const rendered = renderSpaShellHtml(
+      '<!doctype html>\n<html lang="en">\n<body></body></html>',
+      'en'
+    )
+    assert.include(rendered, '<html lang="en" data-default-language="en">')
+    const localized = renderSpaShellHtml(
+      '<!doctype html>\n<html lang="en">\n<body></body></html>',
+      'fr' as never
+    )
+    assert.include(localized, '<html lang="fr" data-default-language="fr">')
   })
 
   test('loading a public page leaves a signed-in API session alone', async ({ client, assert }) => {
@@ -152,5 +169,6 @@ test.group('static fallback', (group) => {
     assert.equal(htmlDocument.status(), 200)
     assert.equal(htmlDocument.header('cross-origin-embedder-policy'), 'require-corp')
     assert.equal(htmlDocument.header('cache-control'), 'no-store')
+    assert.include(htmlDocument.text(), '<html lang="en" data-default-language="en">')
   })
 })

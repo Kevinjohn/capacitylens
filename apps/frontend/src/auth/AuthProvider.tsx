@@ -8,7 +8,7 @@ import { useStore } from '@/store/useStore'
 import { AUTH_STATUS_QUERY_KEY, clearScopedQueries, queryClient } from '@/api/queryClient'
 import { masqueradeModel } from './masqueradeModelInstance'
 import { AuthContext } from './authContext'
-import { m, syncLocale } from '@/i18n'
+import { m, syncLocale, useLocale } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { AUTH_INVALIDATION_STORAGE_KEY, signOutAndReload } from './signOut'
 import { APP_NAME } from '@capacitylens/shared/brand'
@@ -82,11 +82,21 @@ function publishAuthCheck(
   }
   // Screens shown before any company is active render in the installation's default language.
   // Once a company is open, AppShell's useCompanyLocale owns the company-scoped language.
+  // A background session recheck while staying on Company Setup must not overwrite a language
+  // the owner explicitly selected on that screen.
+  const stayingInCompanySetup =
+    previous.kind === 'pass' &&
+    previous.companySetupRequired &&
+    !previous.accessGate &&
+    next.kind === 'pass' &&
+    next.companySetupRequired &&
+    !next.accessGate
   if (next.kind === 'signIn') {
     syncLocale(next.defaultLanguage)
   } else if (
     next.kind === 'pass' &&
     next.defaultLanguage !== undefined &&
+    !stayingInCompanySetup &&
     (next.companySetupRequired ||
       next.accessGate !== undefined ||
       useStore.getState().activeCompanyId === null)
@@ -341,6 +351,7 @@ function AuthenticatedAppProvider({
   children: ReactNode
   onCompanyAccessReady?: () => void
 }) {
+  const activeLocale = useLocale()
   const planningAuthLossVersion = useStore((state) => state.planningAuthLossVersion)
   const { status, setStatus, checkAuth, refreshAuth, recheckSession } = useAuthStatus()
   useCompanyAccessReady(status, onCompanyAccessReady)
@@ -355,7 +366,7 @@ function AuthenticatedAppProvider({
     if (status.kind === 'error') {
       document.title = `${m.auth_verify_session_failed()} · ${APP_NAME}`
     }
-  }, [status.kind])
+  }, [activeLocale, status.kind])
 
   const signOut = useCallback(async () => {
     await signOutAndReload()

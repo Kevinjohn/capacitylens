@@ -47,9 +47,11 @@ them to accept.
 
 ## Can I change the week start, time zone or language?
 
-Language, week start and time zone are chosen during company setup and have no ordinary edit
-controls afterwards. A [full company import](/using/settings#beta-import-contract) replaces them
-with the values in the file. English (`en`) is the only shipped language today.
+Editors and higher can change the company's **Language** in **Settings → Data and support → Company
+details** (English (`en`) is the only shipped language today). Week start and time zone are chosen
+during company setup and have no ordinary edit controls afterwards; a
+[full company import](/using/settings#beta-import-contract) replaces them with the values in the
+file.
 
 ## Why can't I find Delete company?
 

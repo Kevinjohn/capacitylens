@@ -24,14 +24,16 @@ the code, user stories and tests, not here.
 - A new setting needs a user who cannot proceed without it; prefer deriving a value from existing
   configuration. Inline **Add activity** and the **Task** field stay opt-in company settings, off
   by default, as deliberate friction against task tracking.
-- English (`en`) is the only shipped locale today, and all UI copy flows through the message layer.
+- English (`en`) is the only shipped locale today, and all UI copy flows through the shared
+  `@capacitylens/i18n` message package, which is the single source of truth for shipped locales.
   `CAPACITYLENS_DEFAULT_LANGUAGE` names the installation's starting UI language (default `en`,
-  refused at startup if unsupported), delivered on `/api/v1/bootstrap` and `/api/v1/session` so
-  screens before a company exists render in it. Company setup offers the shipped languages
-  preselected to that default, switches the setup screen immediately on change, and stores the
-  choice on the company; stopped-server recovery stores the installation default. Once stored,
-  company `language` is immutable (a `null` stored value still accepts its first write). Pre-company
-  emails stay English until translated email templates exist, when they will follow
+  refused at startup if unsupported), stamped onto the served HTML shell for first paint and
+  delivered on `/api/v1/bootstrap` and `/api/v1/session` so screens before a company exists render
+  in it. Company setup offers the shipped languages preselected to that default, switches the setup
+  screen immediately on change, and stores the choice on the company; stopped-server recovery
+  stores the installation default. Editors and higher may change company `language` later in
+  Settings, while `weekStartsOn` and `timezone` remain fixed after creation. Pre-company emails
+  stay English until translated email templates exist, when they will follow
   `CAPACITYLENS_DEFAULT_LANGUAGE`.
 - Management lists paginate at 25 rows per page with no page-size selector and deterministic domain
   ordering (no clickable column-sort headers). Lists outside the single-transaction planning slice
