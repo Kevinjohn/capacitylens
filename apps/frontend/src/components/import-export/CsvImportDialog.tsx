@@ -234,26 +234,43 @@ function outcomeLabel(outcome: CsvRowOutcome): string {
   }
 }
 
+function outcomeSortRank(outcome: CsvRowOutcome): number {
+  switch (outcome) {
+    case 'error':
+      return 0
+    case 'create':
+      return 1
+    case 'skip':
+      return 2
+  }
+}
+
 function CsvPreviewTable({ preview }: { preview: CsvImportPreviewSummary }) {
   const [query, setQuery] = useState('')
+  const [errorsOnly, setErrorsOnly] = useState(false)
   const [page, setPage] = useState(1)
   const searchRef = useRef<HTMLInputElement>(null)
   const trimmed = query.trim().toLowerCase()
 
   const orderedRows = useMemo(
-    () => [...preview.rows].sort((a, b) => a.rowNumber - b.rowNumber),
+    () =>
+      [...preview.rows].sort(
+        (a, b) =>
+          outcomeSortRank(a.outcome) - outcomeSortRank(b.outcome) || a.rowNumber - b.rowNumber
+      ),
     [preview.rows]
   )
   const filteredRows = useMemo(() => {
-    if (!trimmed) return orderedRows
-    return orderedRows.filter(
+    const base = errorsOnly ? orderedRows.filter((row) => row.outcome === 'error') : orderedRows
+    if (!trimmed) return base
+    return base.filter(
       (row) =>
         row.label.toLowerCase().includes(trimmed) ||
         (row.reason ?? '').toLowerCase().includes(trimmed) ||
         row.outcome.includes(trimmed) ||
         String(row.rowNumber).includes(trimmed)
     )
-  }, [orderedRows, trimmed])
+  }, [errorsOnly, orderedRows, trimmed])
 
   const pageCount = resolvePageCount(filteredRows.length, LIST_PAGE_SIZE)
   const safePage = Math.min(page, pageCount)
@@ -278,9 +295,28 @@ function CsvPreviewTable({ preview }: { preview: CsvImportPreviewSummary }) {
           </p>
         )}
         {preview.counts.error > 0 && (
-          <p role="alert" className="text-sm text-destructive">
-            {m.data_csv_preview_fix_errors()}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="alert" className="text-sm text-destructive">
+              {m.data_csv_preview_fix_errors()}
+            </p>
+            {preview.rows.length > preview.counts.error && (
+              <Button
+                size="sm"
+                type="button"
+                variant={errorsOnly ? 'default' : 'outline'}
+                data-testid="csv-preview-errors-only"
+                aria-pressed={errorsOnly}
+                onClick={() => {
+                  setErrorsOnly((current) => !current)
+                  setPage(1)
+                }}
+              >
+                {errorsOnly
+                  ? m.data_csv_preview_show_all({ count: preview.rows.length })
+                  : m.data_csv_preview_errors_only({ count: preview.counts.error })}
+              </Button>
+            )}
+          </div>
         )}
         {preview.counts.error === 0 && preview.counts.create === 0 && (
           <p className="text-sm text-muted-foreground">{m.data_csv_preview_nothing_to_add()}</p>

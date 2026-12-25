@@ -167,9 +167,11 @@ Owner can import JSON.
 
 #### Additive CSV import
 
-Select **Import CSV** to choose **People**, **Clients** or **Projects**, download a starter CSV
-template and upload a UTF-8 `.csv` file (up to 512 KiB and 500 data rows). The browser reads the
-file and sends it for a stateless server-side dry-run preview before anything is written:
+Select **Import CSV** to choose **People**, **Clients** or **Projects**, review the inline
+**Columns & format guide**, download a starter CSV template and upload a comma-separated UTF-8
+`.csv` file (up to 512 KiB and 500 data rows). The browser checks for Excel workbooks or non-UTF-8
+files first, then sends the CSV for a stateless server-side dry-run preview before anything is
+written:
 
 - **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
   `working_hours_per_day`, `working_days`, `discipline` and `colour` (common header aliases such as
@@ -178,10 +180,11 @@ file and sends it for a stateless server-side dry-run preview before anything is
 - **Projects** accepts `name` and `client` (both required, matching an active client) plus optional
   `colour`.
 
-Existing records are skipped rather than overwritten, spreadsheet formula prefixes (`=`, `+`, `-`
-and `@`) and invalid fields are flagged per row, and committing is blocked until all row errors are
-fixed. Imports apply atomically against the previewed company revision; if the company changes
-before you confirm, preview the file again.
+Existing records are skipped rather than overwritten. Rows with spreadsheet formula prefixes
+(`=`, `+`, `-` and `@`) or invalid fields are sorted to the top of the preview (with an **Errors
+only** filter) and committing is blocked until all row errors are fixed. Imports apply atomically
+against the previewed company revision; if the company changes before you confirm, preview the file
+again.
 
 #### Full JSON import
 

@@ -11,6 +11,43 @@ import { m } from '@/i18n'
 
 type CsvImportPhase = 'idle' | 'previewing' | 'importing'
 
+function isSpreadsheetWorkbookSignature(bytes: Uint8Array): boolean {
+  if (bytes.byteLength < 4) return false
+  // ZIP container (.xlsx / .ods)
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
+  // Legacy OLE2 Compound File (.xls)
+  const isOle2 = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0
+  return isZip || isOle2
+}
+
+async function readValidatedCsvFile(
+  file: File
+): Promise<{ kind: 'ok'; text: string } | { kind: 'error'; message: string }> {
+  if (typeof file.arrayBuffer === 'function') {
+    const rawBuffer = await file.arrayBuffer()
+    const bytes = new Uint8Array(rawBuffer)
+    if (isSpreadsheetWorkbookSignature(bytes)) {
+      return { kind: 'error', message: m.data_csv_file_workbook() }
+    }
+    for (const byte of bytes) {
+      if (byte === 0) {
+        return { kind: 'error', message: m.data_csv_file_binary() }
+      }
+    }
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      return { kind: 'ok', text }
+    } catch {
+      return { kind: 'error', message: m.data_csv_file_invalid_utf8() }
+    }
+  }
+  const text = await file.text()
+  if (text.includes('\0')) {
+    return { kind: 'error', message: m.data_csv_file_binary() }
+  }
+  return { kind: 'ok', text }
+}
+
 function buildSkippedSuffix(skipped: number): string {
   if (skipped === 0) return ''
   return skipped === 1
@@ -110,7 +147,15 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
     setPhase('previewing')
     let text: string
     try {
-      text = await file.text()
+      const decoded = await readValidatedCsvFile(file)
+      if (selectionRef.current !== selection) return
+      if (decoded.kind === 'error') {
+        setPhase('idle')
+        setCsvText(null)
+        setError(decoded.message)
+        return
+      }
+      text = decoded.text
     } catch (readError) {
       // Surface local file read failures in the dialog so the user can retry or pick another file.
       if (selectionRef.current !== selection) return

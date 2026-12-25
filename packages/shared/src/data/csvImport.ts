@@ -224,6 +224,14 @@ export function parseCsvText(rawText: string): CsvParseResult {
       message: `CSV file exceeds the ${Math.round(CSV_MAX_BYTES / 1024)} KiB limit.`,
     }
   }
+  if (rawText.includes('\0')) {
+    return {
+      kind: 'error',
+      code: 'malformed',
+      message:
+        'This file appears to be binary or not UTF-8 text. Save it as CSV UTF-8 (.csv) and try again.',
+    }
+  }
   const text = rawText.startsWith('\uFEFF') ? rawText.slice(1) : rawText
   if (text.trim().length === 0) {
     return { kind: 'error', code: 'empty', message: 'CSV file is empty.' }
@@ -423,6 +431,18 @@ export function mapCsvHeaders(
 
   const missing = REQUIRED_COLUMNS[entity].filter((required) => columns[required] === undefined)
   if (missing.length > 0) {
+    const singleHeader = headers.length === 1 ? headers[0] : undefined
+    if (singleHeader !== undefined && singleHeader.includes(';')) {
+      const semicolonParts = singleHeader.split(';').map((part) => normalizeCsvHeader(part))
+      if (semicolonParts.some((part) => Object.hasOwn(aliases, part))) {
+        return {
+          kind: 'error',
+          code: 'missingColumns',
+          message:
+            'This CSV appears to use semicolons (;) instead of commas (,). Re-save it as comma-separated CSV UTF-8 (.csv) and try again.',
+        }
+      }
+    }
     return {
       kind: 'error',
       code: 'missingColumns',

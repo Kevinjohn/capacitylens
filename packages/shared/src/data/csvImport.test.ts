@@ -72,6 +72,10 @@ describe('parseCsvText', () => {
       code: 'malformed',
       rowNumber: 2,
     })
+    expect(parseCsvText('name\0\nAda')).toMatchObject({
+      kind: 'error',
+      code: 'malformed',
+    })
   })
 
   it('enforces byte, row and column bounds', () => {
@@ -119,6 +123,11 @@ describe('mapCsvHeaders', () => {
       kind: 'error',
       code: 'duplicateColumn',
     })
+    const semicolon = mapCsvHeaders('people', ['name;job_title;working_hours_per_day'])
+    expect(semicolon).toMatchObject({ kind: 'error', code: 'missingColumns' })
+    if (semicolon.kind === 'error') {
+      expect(semicolon.message).toContain('semicolons (;)')
+    }
   })
 })
 

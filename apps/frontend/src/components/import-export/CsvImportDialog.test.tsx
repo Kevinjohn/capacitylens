@@ -250,4 +250,93 @@ describe('CSV import flow', () => {
     fireEvent.click(screen.getByTestId('csv-format-guide-toggle'))
     expect(screen.getByTestId('csv-format-guide-body')).toBeInTheDocument()
   })
+
+  it('sorts row errors to page 1 ahead of valid rows and supports filtering errors only', async () => {
+    const rows = [
+      ...Array.from({ length: 28 }, (_, index) => ({
+        rowNumber: index + 2,
+        label: `Valid Client ${index + 1}`,
+        outcome: 'create' as const,
+        reason: null,
+      })),
+      {
+        rowNumber: 30,
+        label: '=BAD()',
+        outcome: 'error' as const,
+        reason: 'Column "name" looks like a spreadsheet formula.',
+      },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          data: {
+            entity: 'clients',
+            baseRevision: 2,
+            totalRows: rows.length,
+            counts: { create: 28, skip: 0, error: 1, disciplines: 0 },
+            ignoredHeaders: [],
+            rows,
+          },
+        })
+      )
+    )
+
+    render(
+      <PermissionContext.Provider value={permissionValue('owner', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    )
+
+    fireEvent.click(screen.getByTestId('import-csv'))
+    fireEvent.click(screen.getByRole('radio', { name: 'Clients' }))
+    selectCsvFile('name\nValid Client 1\n=BAD()', 'clients.csv')
+
+    // Error on row 30 appears immediately on page 1 instead of hidden on page 2.
+    expect(await screen.findByText('=BAD()')).toBeInTheDocument()
+    expect(screen.getByText('Valid Client 1')).toBeInTheDocument()
+
+    // Clicking "Errors only (1)" narrows the table to just the broken row.
+    fireEvent.click(screen.getByTestId('csv-preview-errors-only'))
+    expect(screen.getByText('=BAD()')).toBeInTheDocument()
+    expect(screen.queryByText('Valid Client 1')).not.toBeInTheDocument()
+
+    // Clicking again restores all rows.
+    fireEvent.click(screen.getByTestId('csv-preview-errors-only'))
+    expect(screen.getByText('Valid Client 1')).toBeInTheDocument()
+  })
+
+  it('rejects Excel workbooks and binary files client-side with clear guidance', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+
+    render(
+      <PermissionContext.Provider value={permissionValue('editor', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    )
+
+    fireEvent.click(screen.getByTestId('import-csv'))
+
+    // Simulate an .xlsx file (ZIP PK\x03\x04 header).
+    const input = screen.getByTestId('csv-import-input')
+    const xlsxFile = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00])], 'team.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    Object.defineProperty(input, 'files', { value: [xlsxFile], configurable: true })
+    fireEvent.change(input)
+
+    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('Excel workbook')
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    // Simulate a binary file containing a NUL byte.
+    const binFile = new File([new Uint8Array([0x61, 0x00, 0x62])], 'corrupt.csv', {
+      type: 'text/csv',
+    })
+    Object.defineProperty(input, 'files', { value: [binFile], configurable: true })
+    fireEvent.change(input)
+
+    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('binary or not UTF-8')
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
 })
