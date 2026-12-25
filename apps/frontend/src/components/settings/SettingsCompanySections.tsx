@@ -8,11 +8,13 @@ import {
 import { PasswordConfirmationDialog } from '@/auth/PasswordConfirmationDialog'
 import { companyDataRequests } from '@/data/companyDataRequests'
 import { resolveErrorMessage } from '@/lib/errorMessage'
+import { reloadPage } from '@/lib/reloadPage'
 import { resolveTimeZoneOptionLabel } from '@/lib/timezones'
 import { resolveNameFailureMessage } from '@/lib/validation'
 import { runSuspendedReplacement } from '@/store/suspendedReplacement'
 import { useStore } from '@/store/useStore'
 import { parseUserName } from '@capacitylens/shared/lib/strings'
+import { FormDialog } from '@/components/common/ui'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -61,22 +63,32 @@ export function SettingsCompanyOptions({
   const restoreLanguageFocus = useRef(false)
   const languageGeneration = useRef(0)
   const languageInFlight = useRef(false)
+  const reloadOnLeave = useRef(false)
   const setNotice = useStore((state) => state.setNotice)
   const [name, setName] = useState(companyName)
   const [shownName, setShownName] = useState(companyName)
   const [saving, setSaving] = useState(false)
   const [savingLanguage, setSavingLanguage] = useState(false)
   const [pendingLanguage, setPendingLanguage] = useState<LanguageConfirmation | null>(null)
+  const [reloadRequiredMessage, setReloadRequiredMessage] = useState<string | null>(null)
 
   useEffect(() => {
     const generation = languageGeneration
     return () => {
       generation.current += 1
+      if (reloadOnLeave.current) reloadPage()
     }
   }, [])
 
   useEffect(() => {
-    if (savingLanguage || pendingLanguage !== null || !restoreLanguageFocus.current) return
+    if (
+      savingLanguage ||
+      pendingLanguage !== null ||
+      reloadRequiredMessage !== null ||
+      !restoreLanguageFocus.current
+    ) {
+      return
+    }
     restoreLanguageFocus.current = false
     const trigger = languageTriggerRef.current
     const focused = document.activeElement
@@ -89,7 +101,7 @@ export function SettingsCompanyOptions({
     ) {
       trigger.focus()
     }
-  }, [pendingLanguage, savingLanguage])
+  }, [pendingLanguage, reloadRequiredMessage, savingLanguage])
 
   // A saved rename, Undo or another person's rename replaces the draft without remounting the
   // field, so keyboard focus stays where it was.
@@ -122,6 +134,7 @@ export function SettingsCompanyOptions({
       !canChangeLanguage ||
       savingLanguage ||
       languageInFlight.current ||
+      reloadOnLeave.current ||
       Object.is(next, language)
     ) {
       return
@@ -150,11 +163,38 @@ export function SettingsCompanyOptions({
           companyDataRequests.updateCompanyLanguage(companyId, targetLanguage, confirmationId),
         recovery: 'refresh',
       })
-      if (!isCurrent()) return
-      if (outcome.kind === 'committed') {
-        if (outcome.reloadRequired) setNotice(m.settings_language_update_uncertain(), 'error')
+      if (outcome.kind === 'committed' || outcome.kind === 'uncertain') {
+        if (outcome.reloadRequired) {
+          if (!isCurrent()) {
+            reloadPage()
+            return
+          }
+          reloadOnLeave.current = true
+          const message =
+            outcome.kind === 'committed'
+              ? m.settings_language_update_reload_required()
+              : `${
+                  outcome.failure.kind === 'status'
+                    ? (outcome.failure.message ??
+                      m.settings_archived_err_action({ status: outcome.failure.status }))
+                    : resolveErrorMessage(outcome.failure.cause)
+                } ${m.settings_language_update_uncertain()}`
+          setReloadRequiredMessage(message)
+          setNotice(message, outcome.kind === 'committed' ? 'warning' : 'error')
+          return
+        }
+        if (!isCurrent()) return
+        if (outcome.kind === 'uncertain') {
+          const message =
+            outcome.failure.kind === 'status'
+              ? (outcome.failure.message ??
+                m.settings_archived_err_action({ status: outcome.failure.status }))
+              : resolveErrorMessage(outcome.failure.cause)
+          setNotice(message, 'error')
+        }
         return
       }
+      if (!isCurrent()) return
       if (outcome.kind === 'blocked') {
         setNotice(m.data_import_blocked_unsynced(), 'error')
         return
@@ -164,18 +204,10 @@ export function SettingsCompanyOptions({
           outcome.message ?? m.settings_archived_err_action({ status: outcome.status }),
           'error'
         )
-        return
-      }
-      if (outcome.kind === 'uncertain') {
-        const message =
-          outcome.failure.kind === 'status'
-            ? m.settings_language_update_uncertain()
-            : resolveErrorMessage(outcome.failure.cause)
-        setNotice(message, 'error')
       }
     } finally {
       languageInFlight.current = false
-      if (languageGeneration.current === submittedGeneration) {
+      if (!reloadOnLeave.current && languageGeneration.current === submittedGeneration) {
         setSavingLanguage(false)
       }
     }
@@ -313,6 +345,23 @@ export function SettingsCompanyOptions({
             setPendingLanguage(null)
           }}
         />
+      )}
+      {reloadRequiredMessage !== null && (
+        <FormDialog
+          title={m.settings_language_reload_title()}
+          warnOnDirty={false}
+          onClose={reloadPage}
+          onSubmit={reloadPage}
+          footer={
+            <Button type="submit" size="sm" autoFocus>
+              {m.boundary_reload()}
+            </Button>
+          }
+        >
+          <p role="alert" className="text-sm" data-testid="company-language-reload-required">
+            {reloadRequiredMessage}
+          </p>
+        </FormDialog>
       )}
     </SettingsSection>
   )

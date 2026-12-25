@@ -39,6 +39,7 @@ test.group('password confirmation bindings', (group) => {
     }
     const anonymiseProof = await issue('anonymise', {})
     const importProof = await issue('import', await importIntent(baseRevision, document))
+    const languageProof = await issue('change-language', { language: 'en' })
 
     const successorEmail = `clark.kent.${Date.now()}@wayne.example`
     const successor = await createIdentity(successorEmail, { name: 'Clark Kent' })
@@ -67,12 +68,23 @@ test.group('password confirmation bindings', (group) => {
     assert.deepEqual(imported.body(), {
       errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
+    const language = await withSessionCookie(
+      client.visit('api.company_language.update', { companyId }),
+      successorCookie
+    )
+      .json({ language: 'en', confirmationId: languageProof })
+      .send()
+    language.assertStatus(403)
+    assert.deepEqual(language.body(), {
+      errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
+    })
 
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await readPlanningRevision(), baseRevision)
     await dbAssert.assertHas('audit_entries', { company_id: companyId }, auditBefore.length)
     await dbAssert.assertHas('password_confirmations', { id: anonymiseProof, consumed_at: null }, 1)
     await dbAssert.assertHas('password_confirmations', { id: importProof, consumed_at: null }, 1)
+    await dbAssert.assertHas('password_confirmations', { id: languageProof, consumed_at: null }, 1)
   })
 
   test('a proof issued for one protected action cannot authorize another route', async ({

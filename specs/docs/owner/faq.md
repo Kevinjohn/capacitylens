@@ -59,8 +59,8 @@ installation and its data, ask the installer.
 
 ## Why am I asked to confirm my sign-in?
 
-Transferring ownership, importing and whole-company anonymisation need proof of your identity for
-each action.
+Transferring ownership, importing, changing the company language and whole-company anonymisation
+need proof of your identity for each action.
 
 ## What does it cost?
 

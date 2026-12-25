@@ -290,4 +290,106 @@ describe('SettingsCompanyOptions', () => {
     expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'English' })).toBeInTheDocument()
   })
+
+  it('requires a reload dialog and reloads on unmount when post-commit refresh fails, and avoids bogus reload copy when uncertain refresh succeeds', async () => {
+    vi.resetModules()
+    const { compilePseudoLocaleI18n } = await import('@/test/pseudoLocaleI18n')
+    const compiled = await compilePseudoLocaleI18n()
+    const reloadPage = vi.fn()
+    const updateCompanyLanguage = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        failure: { status: 503, message: 'Temporary database outage.' },
+      })
+      .mockResolvedValueOnce({ ok: true, data: undefined, headers: new Headers() })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ data: { confirmationId: 'confirm-lang-2' } }))
+    )
+    vi.doMock('@/i18n', () => compiled.i18n)
+    vi.doMock('@/lib/reloadPage', () => ({ reloadPage }))
+    vi.doMock('@/data/companyDataRequests', () => ({
+      companyDataRequests: { updateCompanyLanguage },
+    }))
+
+    try {
+      const { SettingsCompanyOptions: LocalizedOptions } = await import('./SettingsCompanySections')
+      const { useStore: localizedStore } = await import('@/store/useStore')
+      const { makeAppData, makeCompany } = await import('@/test/fixtures')
+      const refreshPlanning = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+      localizedStore.setState({
+        activeCompanyId: DEFAULT_COMPANY_ID,
+        data: makeAppData({ companies: [makeCompany({ id: DEFAULT_COMPANY_ID, language: 'en' })] }),
+        planning: {
+          ...localizedStore.getState().planning,
+          phase: { kind: 'ready', lastWrite: null },
+          revision: 1,
+          context: { identity: 'test', companyId: DEFAULT_COMPANY_ID },
+        },
+        planningReadyForReplacement: () => true,
+        suspendPlanningIntents: () => () => {},
+        refreshPlanning,
+        notice: null,
+      })
+
+      const { unmount } = render(
+        <LocalizedOptions
+          companyId={DEFAULT_COMPANY_ID}
+          companyName="Wayne Enterprises"
+          language="en"
+          weekStartsOn={1}
+          timezone="Europe/London"
+          canEdit
+          canChangeLanguage
+          updateSetting={vi.fn().mockResolvedValue(undefined)}
+        />
+      )
+
+      const trigger = screen.getByRole('combobox', { name: 'Language' })
+
+      // 1) Uncertain 503 where refresh succeeds: surfaces the server failure without demanding a reload.
+      await chooseOption(trigger, 'fr')
+      await screen.findByRole('dialog', { name: 'Confirm language change' })
+      fireEvent.change(screen.getByLabelText('Password'), {
+        target: { value: 'fixture-password-2026' },
+      })
+      fireEvent.click(screen.getByTestId('password-confirmation-submit'))
+
+      await waitFor(() =>
+        expect(localizedStore.getState().notice).toMatchObject({
+          tone: 'error',
+          message: 'Temporary database outage.',
+        })
+      )
+      expect(screen.queryByTestId('company-language-reload-required')).not.toBeInTheDocument()
+      expect(trigger).toBeEnabled()
+      expect(reloadPage).not.toHaveBeenCalled()
+
+      // 2) Committed update where refresh fails: locks the trigger, shows the Reload dialog, and reloads on unmount.
+      await chooseOption(trigger, 'fr')
+      await screen.findByRole('dialog', { name: 'Confirm language change' })
+      fireEvent.change(screen.getByLabelText('Password'), {
+        target: { value: 'fixture-password-2026' },
+      })
+      fireEvent.click(screen.getByTestId('password-confirmation-submit'))
+
+      expect(await screen.findByTestId('company-language-reload-required')).toHaveTextContent(
+        /Reload the page before making more changes/i
+      )
+      expect(trigger).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+      expect(reloadPage).toHaveBeenCalledTimes(1)
+
+      unmount()
+      expect(reloadPage).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.doUnmock('@/i18n')
+      vi.doUnmock('@/lib/reloadPage')
+      vi.doUnmock('@/data/companyDataRequests')
+      vi.resetModules()
+      document.documentElement.lang = 'en'
+      await compiled.cleanup()
+    }
+  })
 })

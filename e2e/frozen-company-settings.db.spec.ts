@@ -3,7 +3,7 @@ import { API, serverState, requireStateRows } from './serverTestState'
 import { openFirstCompanySetup, finishFirstCompanySetup } from './firstCompanyTestKit'
 import { selectShadOption, settledSchedulerLeftDate } from './browserTestKit'
 import type { Page } from '@playwright/test'
-import { masqueradeTokenHeaders } from './authTestKit'
+import { BOOTSTRAP_ADMIN, masqueradeTokenHeaders } from './authTestKit'
 
 async function visibleScheduleWeekday(page: Page): Promise<number> {
   await settledSchedulerLeftDate(page)
@@ -85,10 +85,30 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
     })
     expect(unconfirmed.status()).toBe(403)
 
+    // With a valid Owner password confirmation proof, updating company language succeeds.
+    const confirmResponse = await request.post(`${API}/api/v1/auth/password-confirmation`, {
+      headers: await masqueradeTokenHeaders(request, undefined, API),
+      data: {
+        action: 'change-language',
+        companyId: company.id,
+        intent: { language: 'en' },
+        password: BOOTSTRAP_ADMIN.password,
+      },
+    })
+    expect(confirmResponse.status()).toBe(200)
+    const confirmationId = ((await confirmResponse.json()) as { data: { confirmationId: string } })
+      .data.confirmationId
+    const confirmed = await request.put(`${API}/api/v1/companies/${company.id}/language`, {
+      headers: await masqueradeTokenHeaders(request, undefined, API),
+      data: { language: 'en', confirmationId },
+    })
+    expect(confirmed.status()).toBe(204)
+
     const after = await serverState(request)
     const updatedCompany = requireStateRows(after, 'companies')[0]
     if (updatedCompany === undefined) throw new Error('Server state must retain the seeded company')
     expect(updatedCompany).toMatchObject({
+      language: 'en',
       weekStartsOn: 1,
       timezone: 'UTC',
     })

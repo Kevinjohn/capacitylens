@@ -1,6 +1,6 @@
 ---
 title: Owner responsibilities
-description: The decisions only the Owner can make — ownership transfer, importing data and anonymising every person — and how to make each one.
+description: The decisions only the Owner can make — ownership transfer, changing company language, importing data and anonymising every person — and how to make each one.
 prev: false
 next: false
 ---
@@ -9,9 +9,10 @@ next: false
 <span id="work-your-admin-can-own"></span>
 <span id="what-s-next"></span>
 
-Three decisions stay with you: transferring ownership, importing a replacement schedule and
-anonymising every person. Your Admin runs everything else in the company, including invitations and
-approving new people. The installer handles installation, email delivery, backups and upgrades.
+Four decisions stay with you: transferring ownership, changing the company language, importing a
+replacement schedule and anonymising every person. Your Admin runs everything else in the company,
+including invitations and approving new people. The installer handles installation, email delivery,
+backups and upgrades.
 
 ## Transfer ownership
 

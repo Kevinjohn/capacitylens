@@ -251,4 +251,68 @@ test.group('company language update', (group) => {
     assert.equal(finalState.companies[0]?.language, 'en')
     assert.equal(await readPlanningRevision(companyId), beforeRevision + 1)
   })
+
+  test('refuses password confirmation and language update while viewing as another member', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    const { cookie } = await resetAuthenticatedData(client, true)
+    await db.from('companies').where('id', companyId).update({ language: null })
+    const viewerEmail = `viewer.masquerade.${Date.now()}@wayne.example`
+    const viewerId = await createIdentity(viewerEmail, { name: 'Viewer Target' })
+    await MembershipFactory.merge({ scopeId: companyId, userId: viewerId, role: 'viewer' }).create()
+
+    // Obtain a valid Owner proof before entering view-as mode.
+    const confirmationId = await issueLanguageProof(client, cookie, 'en')
+
+    // Start viewing as the viewer.
+    const tokenReply = await withSessionCookie(client.visit('api.masquerade.show'), cookie).send()
+    tokenReply.assertStatus(200)
+    const masqueradeToken = (tokenReply.body().data as { masqueradeToken: string }).masqueradeToken
+    const started = await client
+      .visit('api.masquerade.store', { companyId })
+      .setup((prepared) => {
+        prepared.withCookie('adonis-session', cookie)
+      })
+      .header('sec-fetch-site', 'same-origin')
+      .header('X-Masquerade-Context', masqueradeToken)
+      .json({ targetUserId: viewerId })
+      .send()
+    started.assertStatus(200)
+    const activeToken = (started.body().data as { masqueradeToken: string }).masqueradeToken
+
+    // Issuing a new language proof while masquerading is refused.
+    const issueWhileViewing = await client
+      .visit('api.password_confirmations.store')
+      .setup((prepared) => {
+        prepared.withCookie('adonis-session', cookie)
+      })
+      .header('sec-fetch-site', 'same-origin')
+      .header('X-Masquerade-Context', activeToken)
+      .json({
+        action: 'change-language',
+        companyId,
+        intent: { language: 'en' },
+        password: fixturePassword,
+      })
+      .send()
+    issueWhileViewing.assertStatus(403)
+
+    // Spending the previously issued proof while masquerading is also refused.
+    const updateWhileViewing = await client
+      .visit('api.company_language.update', { companyId })
+      .setup((prepared) => {
+        prepared.withCookie('adonis-session', cookie)
+      })
+      .header('sec-fetch-site', 'same-origin')
+      .header('X-Masquerade-Context', activeToken)
+      .json({ language: 'en', confirmationId })
+      .send()
+    updateWhileViewing.assertStatus(403)
+
+    const state = await readState(companyId, true)
+    assert.isNull(state.companies[0]?.language)
+    await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null }, 1)
+  })
 })

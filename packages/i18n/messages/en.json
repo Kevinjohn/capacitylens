@@ -114,6 +114,8 @@
   "settings_language_label": "Language",
   "settings_language_confirm_title": "Confirm language change",
   "settings_language_confirm_body": "Change the company language to {language}? This updates the interface language for everyone in the company. Enter your current password to continue.",
+  "settings_language_reload_title": "Reload to continue",
+  "settings_language_update_reload_required": "Company language updated, but the schedule could not refresh. Reload the page before making more changes.",
   "settings_language_update_uncertain": "Could not confirm whether the language change completed. Reload the page to check.",
   "settings_timezone_label": "Time zone",
   "settings_timezone_gmt": "GMT",
