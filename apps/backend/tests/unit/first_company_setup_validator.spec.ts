@@ -23,8 +23,9 @@ test.group('first company setup validator', () => {
         name: 'Wayne Enterprises',
         weekStartsOn: 0,
         timeZone: 'America/New_York',
+        language: 'en',
       }),
-      { name: 'Wayne Enterprises', weekStartsOn: 0, timeZone: 'America/New_York' }
+      { name: 'Wayne Enterprises', weekStartsOn: 0, timeZone: 'America/New_York', language: 'en' }
     )
   })
 
@@ -69,5 +70,22 @@ test.group('first company setup validator', () => {
         },
       }
     )
+  })
+
+  test('an unsupported or null language is refused with a field validation error', async ({
+    assert,
+  }) => {
+    for (const language of ['fr', '', null, 42]) {
+      const answer = await answeredThrown(() =>
+        createFirstCompanyValidator.validate({
+          ...request,
+          name: 'Wayne Enterprises',
+          language,
+        })
+      )
+      assert.equal(answer.status, 422, JSON.stringify(language))
+      const body = answer.body as { errors: Array<{ field?: string }> }
+      assert.equal(body.errors[0]?.field, 'language', JSON.stringify(language))
+    }
   })
 })

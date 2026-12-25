@@ -55,6 +55,7 @@ test.group('admission and membership completion', (group) => {
       code: 'E_SIGN_IN_REQUIRED',
       message: 'Sign-in required.',
       passwordResetEmail: true,
+      defaultLanguage: 'en',
     }
     const first = await client.visit('api.session.show').send()
     first.assertStatus(401)

@@ -1,9 +1,11 @@
+import { SUPPORTED_LANGUAGES } from './entityTypes.js'
 import type {
   AppData,
   Resource,
   ResourceKind,
   SchedulingMode,
   ScopedEntity,
+  SupportedLanguage,
 } from './entityTypes.js'
 import { FULL_DAY_HOURS, MAX_HOURS_PER_DAY, SCOPED_KEYS } from './entityKeys.js'
 import type { ScopedEntityKey } from './entityKeys.js'
@@ -18,6 +20,11 @@ export function hasHourlyLoad(mode: SchedulingMode): boolean {
 /** Narrow a table name to the scoped-entity vocabulary in SCOPED_KEYS. */
 export function isScopedEntityKey(key: string): key is ScopedEntityKey {
   return (SCOPED_KEYS as readonly string[]).includes(key)
+}
+
+/** Narrow a language tag to the shipped languages in SUPPORTED_LANGUAGES. */
+export function isSupportedLanguage(value: unknown): value is SupportedLanguage {
+  return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value)
 }
 
 /** View AppData’s scoped tables through their common ScopedEntity shape.

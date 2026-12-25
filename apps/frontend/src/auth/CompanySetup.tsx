@@ -1,5 +1,5 @@
 import { SignOutButton } from './SignOutButton'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,24 +11,39 @@ import {
   resolveTimeZoneOptionLabel,
 } from '@/lib/timezones'
 import { resolveNameFailureMessage } from '@/lib/validation'
-import { m } from '@/i18n'
+import {
+  listSupportedLanguages,
+  m,
+  resolveLanguageOptionLabel,
+  resolveSupportedLanguage,
+  syncLocale,
+} from '@/i18n'
+import type { Locale } from '@/i18n'
 
-/** Collects the company name and fixed calendar convention after native identity authentication. */
+/** Collects the company name, language and fixed calendar convention after native identity authentication. */
 export function CompanySetup({
+  defaultLanguage,
   onCreated,
   onConflict,
   onSignOut,
 }: {
+  defaultLanguage?: Locale | undefined
   onCreated: () => Promise<void> | void
   onConflict: () => Promise<boolean>
   onSignOut: () => Promise<void> | void
 }) {
   const id = useId()
   const [name, setName] = useState('')
+  const [language, setLanguage] = useState<Locale>(() => resolveSupportedLanguage(defaultLanguage))
   const [weekStartsOn, setWeekStartsOn] = useState<0 | 1>(1)
   const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    syncLocale(language)
+  }, [language])
+
   const submit = async () => {
     if (busy) return
     const canonicalName = parseUserName(name)
@@ -40,7 +55,7 @@ export function CompanySetup({
     setError(null)
     try {
       const result = await requestApi('api.first_company_setup.store', {
-        body: { name: canonicalName, weekStartsOn, timeZone },
+        body: { name: canonicalName, weekStartsOn, timeZone, language },
       })
       if (!result.ok) {
         if (result.failure.status === 409 && (await onConflict())) return
@@ -75,6 +90,27 @@ export function CompanySetup({
             autoComplete="organization"
             disabled={busy}
           />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-language`}>{m.company_setup_language_label()}</Label>
+          <select
+            id={`${id}-language`}
+            aria-describedby={`${id}-calendar`}
+            value={language}
+            onChange={(event) => {
+              const next = resolveSupportedLanguage(event.target.value)
+              syncLocale(next)
+              setLanguage(next)
+            }}
+            disabled={busy}
+            className="h-9 w-full rounded-md border bg-surface px-3 text-sm"
+          >
+            {listSupportedLanguages().map((locale) => (
+              <option key={locale} value={locale}>
+                {resolveLanguageOptionLabel(locale)}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${id}-week`}>{m.settings_week_start_label()}</Label>

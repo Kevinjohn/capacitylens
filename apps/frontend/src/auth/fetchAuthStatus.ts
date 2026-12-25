@@ -1,7 +1,7 @@
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { requestApi } from '@/api/queryClient'
 import { isTransportFailure } from '@/api/fetchApi'
-import { m } from '@/i18n'
+import { m, resolveSupportedLanguage } from '@/i18n'
 import type { AuthStatusResult } from './authStatus'
 import { parseAuthUser } from './validateAuthUser'
 import { adoptMasqueradeStatus } from './companyTransition'
@@ -105,6 +105,9 @@ export async function fetchBootstrapAuthStatus(
       needsSetup: session.needsSetup === true,
       passwordResetEmail: session.passwordResetEmail === true,
       allowOpenSignUp: session.allowOpenSignUp === true,
+      defaultLanguage: resolveSupportedLanguage(
+        typeof session.defaultLanguage === 'string' ? session.defaultLanguage : undefined
+      ),
     }
   }
   const result = parsePassResult(session)

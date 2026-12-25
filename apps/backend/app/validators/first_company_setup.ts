@@ -1,9 +1,10 @@
 import vine, { SimpleErrorReporter, errors } from '@vinejs/vine'
 import { MAX_NAME_LENGTH, parseUserName } from '@capacitylens/shared/lib/strings'
+import { SUPPORTED_LANGUAGES } from '@capacitylens/shared/types/entities'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 import { REQUEST_CONTEXT_FIELDS, allowedFields, isSupplied } from '#validators/request_rules'
 
-export const firstCompanySetupMessage = `Enter a company name of up to ${MAX_NAME_LENGTH} characters without unsupported characters, a Sunday or Monday week start, and a supported time zone.`
+export const firstCompanySetupMessage = `Enter a company name of up to ${MAX_NAME_LENGTH} characters without unsupported characters, a Sunday or Monday week start, a supported time zone, and a supported language.`
 
 /** The rule name the setup rules report under; see {@link FirstCompanySetupErrorReporter}. */
 const SETUP_RULE = 'firstCompanySetup'
@@ -46,8 +47,8 @@ class FirstCompanySetupErrorReporter extends SimpleErrorReporter {
 }
 
 /**
- * The calendar fields are additive: a name-only body keeps the defaults, but a supplied `null`
- * is refused.
+ * The calendar and language fields are additive: a name-only body keeps the installation defaults,
+ * but a supplied `null` or unsupported value is refused.
  */
 export const createFirstCompanyValidator = vine.create(
   vine
@@ -58,7 +59,12 @@ export const createFirstCompanyValidator = vine.create(
         .optional()
         .requiredWhen(isSupplied),
       timeZone: vine.string().optional().requiredWhen(isSupplied).use(supportedTimeZone()),
+      language: vine.enum(SUPPORTED_LANGUAGES).optional().requiredWhen(isSupplied),
     })
-    .use(allowedFields({ fields: ['name', 'weekStartsOn', 'timeZone', ...REQUEST_CONTEXT_FIELDS] }))
+    .use(
+      allowedFields({
+        fields: ['name', 'weekStartsOn', 'timeZone', 'language', ...REQUEST_CONTEXT_FIELDS],
+      })
+    )
 )
 createFirstCompanyValidator.errorReporter = () => new FirstCompanySetupErrorReporter()

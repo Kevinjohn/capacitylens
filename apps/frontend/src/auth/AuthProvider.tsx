@@ -8,7 +8,7 @@ import { useStore } from '@/store/useStore'
 import { AUTH_STATUS_QUERY_KEY, clearScopedQueries, queryClient } from '@/api/queryClient'
 import { masqueradeModel } from './masqueradeModelInstance'
 import { AuthContext } from './authContext'
-import { m } from '@/i18n'
+import { m, syncLocale } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { AUTH_INVALIDATION_STORAGE_KEY, signOutAndReload } from './signOut'
 import { APP_NAME } from '@capacitylens/shared/brand'
@@ -79,6 +79,19 @@ function publishAuthCheck(
     }
     clearScopedQueries()
     useStore.getState().clearPlanning()
+  }
+  // Screens shown before any company is active render in the installation's default language.
+  // Once a company is open, AppShell's useCompanyLocale owns the company-scoped language.
+  if (next.kind === 'signIn') {
+    syncLocale(next.defaultLanguage)
+  } else if (
+    next.kind === 'pass' &&
+    next.defaultLanguage !== undefined &&
+    (next.companySetupRequired ||
+      next.accessGate !== undefined ||
+      useStore.getState().activeCompanyId === null)
+  ) {
+    syncLocale(next.defaultLanguage)
   }
   return next
 }
@@ -399,6 +412,7 @@ function AuthenticatedAppProvider({
   if (status.companySetupRequired) {
     return (
       <CompanySetup
+        defaultLanguage={status.defaultLanguage}
         onSignOut={signOut}
         onConflict={async () => {
           // A conflict may be another tab's success or an installation that this identity cannot own.

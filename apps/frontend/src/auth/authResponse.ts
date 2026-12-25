@@ -1,13 +1,14 @@
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import type { ApiResult } from '@/api/queryClient'
 import { useStore } from '@/store/useStore'
-import { m } from '@/i18n'
+import { m, resolveSupportedLanguage } from '@/i18n'
 import type { AccessGate, AdmissionSummary, AuthStatusResult } from './authStatus'
 import { parseAuthUser } from './validateAuthUser'
 
 interface AuthResponseFields {
   admission: unknown
   allowOpenSignUp: unknown
+  defaultLanguage: unknown
   emailVerified: unknown
   membershipRequired: unknown
   companySetupRequired: unknown
@@ -25,6 +26,7 @@ function parseAuthResponseFields(value: unknown): AuthResponseFields | null {
   return {
     admission: readField(value, 'admission'),
     allowOpenSignUp: readField(value, 'allowOpenSignUp'),
+    defaultLanguage: readField(value, 'defaultLanguage'),
     emailVerified: readField(value, 'emailVerified'),
     membershipRequired: readField(value, 'membershipRequired'),
     companySetupRequired: readField(value, 'companySetupRequired'),
@@ -45,6 +47,9 @@ function parseSignInResult(body: unknown): AuthStatusResult {
     needsSetup: fields?.needsSetup === true,
     passwordResetEmail: fields?.passwordResetEmail === true,
     allowOpenSignUp: fields?.allowOpenSignUp === true,
+    defaultLanguage: resolveSupportedLanguage(
+      typeof fields?.defaultLanguage === 'string' ? fields.defaultLanguage : undefined
+    ),
   }
 }
 
@@ -117,6 +122,9 @@ export function parsePassResult(body: unknown): AuthStatusResult {
     companySetupRequired: fields.companySetupRequired === true,
     ...(accessGate ? { accessGate } : {}),
     admission: admission.summary,
+    defaultLanguage: resolveSupportedLanguage(
+      typeof fields.defaultLanguage === 'string' ? fields.defaultLanguage : undefined
+    ),
   }
   return next
 }

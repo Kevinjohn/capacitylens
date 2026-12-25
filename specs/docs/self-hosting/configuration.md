@@ -19,6 +19,7 @@ Restart the single backend process after changing its environment.
 | `APP_KEY` | AdonisJS encryption key. Generate it from `apps/backend/build` with `node ace.js generate:key --show`; keep it stable and secret. |
 | `CAPACITYLENS_DB` | SQLite database path. Put it in persistent storage outside the release. |
 | `CAPACITYLENS_PUBLIC_URL` | Optional public-origin override shared by emailed links, cookies and transport security. Bare HTTP(S) origin only: no credentials, path, query or fragment. Production requires HTTPS; development/test allow HTTP only on `localhost`, `127.0.0.1` or `[::1]`. |
+| `CAPACITYLENS_DEFAULT_LANGUAGE` | Optional installation starting UI language. Accepts any shipped locale code (`en` today) and defaults to `en`; an unsupported value stops the server at startup. Used on screens shown before a company exists, preselected on company setup, and stored by stopped-server recovery (`company:initialize`). Pre-company emails remain English until translated email templates exist. |
 
 With the service stopped, run the database upgrade from the build directory as the service user
 with its environment file. See [first start](/self-hosting/install-without-docker#_4-upgrade-the-database-and-start-the-service)

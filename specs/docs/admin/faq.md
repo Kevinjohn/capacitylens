@@ -41,9 +41,10 @@ access** needs Admin or Owner.
 
 ## Can I change the week start, time zone or language?
 
-Week start and time zone have no ordinary edit controls after setup. An Owner can replace those
-values with a [full company import](/using/settings#beta-import-contract). English is the only
-language. **Date format** in Settings changes how dates appear.
+Language, week start and time zone are chosen during company setup and have no ordinary edit
+controls afterwards. An Owner can replace those values with a
+[full company import](/using/settings#beta-import-contract). English (`en`) is the only shipped
+language today. **Date format** in Settings changes how dates appear.
 
 ## Do I set up email or sign-in?
 

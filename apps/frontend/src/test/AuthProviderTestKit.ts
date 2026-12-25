@@ -47,6 +47,7 @@ export const makeBootstrapResponse = (
             needsSetup: entry?.needsSetup,
             passwordResetEmail: entry?.passwordResetEmail,
             allowOpenSignUp: entry?.allowOpenSignUp,
+            defaultLanguage: entry?.defaultLanguage,
           },
           companies: null,
         },

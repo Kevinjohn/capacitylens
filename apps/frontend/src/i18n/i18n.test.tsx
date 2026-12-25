@@ -4,14 +4,34 @@
 import { readFileSync } from 'node:fs'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { baseLocale, locales } from '@/paraglide/runtime.js'
+import { baseLocale, getLocale, locales } from '@/paraglide/runtime.js'
 import { APP_NAME } from '@capacitylens/shared/brand'
-import { m } from '@/i18n'
+import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from '@capacitylens/shared/types/entities'
+import {
+  listSupportedLanguages,
+  m,
+  resolveLanguageOptionLabel,
+  resolveSupportedLanguage,
+  syncLocale,
+} from '@/i18n'
 
 describe('i18n scaffolding (Paraglide)', () => {
-  it('compiles English as the base locale', () => {
-    expect(baseLocale).toBe('en')
-    expect(locales).toContain('en')
+  it('compiles the shared supported locales with the shared base locale', () => {
+    expect(baseLocale).toBe(DEFAULT_LANGUAGE)
+    expect([...locales]).toEqual([...SUPPORTED_LANGUAGES])
+    expect([...listSupportedLanguages()]).toEqual([...SUPPORTED_LANGUAGES])
+    expect(resolveLanguageOptionLabel('en')).toBe('English')
+  })
+
+  it('resolves and syncs supported locales and falls back to the base locale', () => {
+    expect(resolveSupportedLanguage('en')).toBe('en')
+    expect(resolveSupportedLanguage('fr')).toBe(baseLocale)
+    expect(resolveSupportedLanguage(null)).toBe(baseLocale)
+    expect(resolveSupportedLanguage(undefined)).toBe(baseLocale)
+    expect(syncLocale('en')).toBe('en')
+    expect(getLocale()).toBe('en')
+    expect(syncLocale('unsupported')).toBe(baseLocale)
+    expect(getLocale()).toBe(baseLocale)
   })
 
   it('resolves the demonstrator message', () => {

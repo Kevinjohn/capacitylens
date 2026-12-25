@@ -45,7 +45,12 @@ it('asks for company name and calendar convention and preserves it after a retry
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
   await waitFor(() => expect(complete).toHaveBeenCalledOnce())
   expect(await sentBodies(requests)).toContain(
-    JSON.stringify({ name: 'Wayne Enterprises', weekStartsOn: 1, timeZone: 'Etc/GMT' })
+    JSON.stringify({
+      name: 'Wayne Enterprises',
+      weekStartsOn: 1,
+      timeZone: 'Etc/GMT',
+      language: 'en',
+    })
   )
 })
 
@@ -85,7 +90,7 @@ it('sends the selected Sunday week and IANA zone', async () => {
   fireEvent.change(screen.getByLabelText('Company name'), {
     target: { value: 'Wayne Enterprises' },
   })
-  for (const field of ['Week starts on', 'Time zone']) {
+  for (const field of ['Language', 'Week starts on', 'Time zone']) {
     expect(screen.getByLabelText(field)).toHaveAccessibleDescription(
       /can’t edit these in Settings later/
     )
@@ -99,6 +104,7 @@ it('sends the selected Sunday week and IANA zone', async () => {
       name: 'Wayne Enterprises',
       weekStartsOn: 0,
       timeZone: 'America/New_York',
+      language: 'en',
     })
   )
 })
@@ -130,6 +136,80 @@ it('accepts 100 astral name characters and refuses 101 without truncating', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
   await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
   expect(await sentBodies(requests)).toContain(
-    JSON.stringify({ name: '𐐀'.repeat(100), weekStartsOn: 1, timeZone: 'Etc/GMT' })
+    JSON.stringify({
+      name: '𐐀'.repeat(100),
+      weekStartsOn: 1,
+      timeZone: 'Etc/GMT',
+      language: 'en',
+    })
   )
+})
+
+it('preselects defaultLanguage, re-renders immediately when changed, and submits the chosen language', async () => {
+  vi.resetModules()
+  let activeLocale = 'en'
+  const syncLocale = vi.fn((language: string | null | undefined) => {
+    activeLocale = language === 'fr' ? 'fr' : 'en'
+    return activeLocale
+  })
+  const actual = await vi.importActual<typeof import('@/i18n')>('@/i18n')
+  vi.doMock('@/i18n', () => ({
+    ...actual,
+    listSupportedLanguages: () => ['en', 'fr'],
+    resolveLanguageOptionLabel: (locale: string) => (locale === 'fr' ? 'Français' : 'English'),
+    resolveSupportedLanguage: (language: string | null | undefined) =>
+      language === 'fr' ? 'fr' : 'en',
+    syncLocale,
+    m: new Proxy(actual.m, {
+      get(target, prop, receiver) {
+        if (prop === 'company_setup_title') {
+          return () =>
+            activeLocale === 'fr' ? 'Configurer votre entreprise' : 'Set up your company'
+        }
+        return Reflect.get(target, prop, receiver)
+      },
+    }),
+  }))
+
+  try {
+    const { CompanySetup: LocalizedCompanySetup } = await import('./CompanySetup')
+    const { fetch, requests } = stubFetch(() =>
+      Response.json({ companyId: 'wayne' }, { status: 201 })
+    )
+    render(
+      <LocalizedCompanySetup
+        defaultLanguage={'fr' as never}
+        onCreated={vi.fn()}
+        onConflict={async () => false}
+        onSignOut={vi.fn()}
+      />
+    )
+
+    const languageSelect = screen.getByLabelText('Language')
+    expect(languageSelect).toHaveValue('fr')
+    expect(syncLocale).toHaveBeenCalledWith('fr')
+
+    fireEvent.change(languageSelect, { target: { value: 'en' } })
+    expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
+
+    fireEvent.change(languageSelect, { target: { value: 'fr' } })
+    expect(screen.getByRole('heading', { name: 'Configurer votre entreprise' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Company name'), {
+      target: { value: 'Wayne Enterprises' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create company' }))
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
+    expect(await sentBodies(requests)).toContain(
+      JSON.stringify({
+        name: 'Wayne Enterprises',
+        weekStartsOn: 1,
+        timeZone: 'Etc/GMT',
+        language: 'fr',
+      })
+    )
+  } finally {
+    vi.doUnmock('@/i18n')
+    vi.resetModules()
+  }
 })

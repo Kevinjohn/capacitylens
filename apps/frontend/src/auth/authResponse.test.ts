@@ -56,4 +56,36 @@ describe('readAuthResponse limited gates', () => {
       consoleWarn.mockRestore()
     }
   })
+
+  it('reads defaultLanguage on signed-in and signed-out replies and falls back to en', () => {
+    expect(
+      readAuthResponse(
+        signedIn({
+          admission: { admitted: true, requirements: {} },
+          defaultLanguage: 'en',
+        })
+      )
+    ).toMatchObject({ kind: 'pass', defaultLanguage: 'en' })
+
+    expect(
+      readAuthResponse(
+        signedIn({
+          admission: { admitted: true, requirements: {} },
+          defaultLanguage: 'unsupported',
+        })
+      )
+    ).toMatchObject({ kind: 'pass', defaultLanguage: 'en' })
+
+    expect(
+      readAuthResponse({
+        ok: false,
+        failure: {
+          status: 401,
+          code: 'E_SIGN_IN_REQUIRED',
+          message: 'Sign-in required.',
+          body: { errors: [{ passwordResetEmail: true, defaultLanguage: 'en' }] },
+        },
+      })
+    ).toMatchObject({ kind: 'signIn', defaultLanguage: 'en' })
+  })
 })

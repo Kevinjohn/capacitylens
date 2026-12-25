@@ -27,6 +27,7 @@ interface LooseSession {
   passwordResetEmail?: boolean
   needsSetup?: boolean
   allowOpenSignUp?: boolean
+  defaultLanguage?: string
 }
 
 test.group('GET /api/v1/bootstrap', (group) => {
@@ -54,6 +55,7 @@ test.group('GET /api/v1/bootstrap', (group) => {
       throw new Error('Expected an unauthenticated bootstrap session')
     }
     assert.equal(body.session.needsSetup, true)
+    assert.equal(body.session.defaultLanguage, 'en')
     assert.isNull(body.companies)
   })
 
@@ -80,6 +82,7 @@ test.group('GET /api/v1/bootstrap', (group) => {
     }
     assert.equal(body.session.user.email, 'bruce@wayne.example')
     assert.equal(body.session.companySetupRequired, false)
+    assert.equal(body.session.defaultLanguage, 'en')
     if (!body.companies) {
       throw new Error('Expected bootstrap company summaries')
     }
@@ -359,11 +362,13 @@ test.group('GET /api/v1/bootstrap', (group) => {
           passwordResetEmail: session.passwordResetEmail,
           needsSetup: session.needsSetup,
           allowOpenSignUp: session.allowOpenSignUp ?? false,
+          defaultLanguage: session.defaultLanguage,
         },
         {
           passwordResetEmail: entry.passwordResetEmail,
           needsSetup: entry.needsSetup ?? false,
           allowOpenSignUp: entry.allowOpenSignUp ?? false,
+          defaultLanguage: entry.defaultLanguage,
         }
       )
       return session.needsSetup === true

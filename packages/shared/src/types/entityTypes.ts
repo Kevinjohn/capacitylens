@@ -42,6 +42,12 @@ export const DATE_STYLES = [
 ] as const
 /** The format a null `dateStyle` reads back as. */
 export const DEFAULT_DATE_STYLE: DateStyle = 'day-month'
+/** Shipped UI languages in setup order; environment configuration and setup refuse any other value. */
+export const SUPPORTED_LANGUAGES = ['en'] as const
+/** A shipped UI language code. */
+export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]
+/** The language an unset installation default or null stored `language` reads back as. */
+export const DEFAULT_LANGUAGE: SupportedLanguage = 'en'
 /** Every resource kind, in the order forms and validation list them. */
 export const RESOURCE_KINDS = ['person', 'placeholder', 'external'] as const
 /**
@@ -98,8 +104,8 @@ export interface Company extends Entity {
   weekStartsOn: 0 | 1 | null
   /** Weekdays on which schedule creation may start. Stored as a set; presentation follows weekStartsOn. */
   workingDays: Weekday[] | null
-  /** UI language for this company. Null = 'en'. English-only for now.
-   * Frozen after creation. Not shown in Settings while English is the only option. */
+  /** UI language for this company. Null = 'en'.
+   * Chosen at company setup (defaulting to CAPACITYLENS_DEFAULT_LANGUAGE) and frozen once stored. */
   language: string | null
   /** Whether this company uses disciplines. Null = true.
    * When false, disciplines are hidden across the whole UI (nav, resource form,

@@ -35,6 +35,10 @@ const capacitylens = {
   get databasePath() {
     return env.get('CAPACITYLENS_DB')
   },
+  /** The installation's starting UI language, used before a company exists and as the setup default. */
+  get defaultLanguage() {
+    return env.get('CAPACITYLENS_DEFAULT_LANGUAGE')
+  },
   /** The SMTP host; mail is configured only when it is set. */
   get mailHost() {
     return env.get('CAPACITYLENS_MAIL_HOST')

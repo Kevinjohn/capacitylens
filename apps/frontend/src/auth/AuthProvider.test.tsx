@@ -191,4 +191,92 @@ describe('AuthProvider — server mode', () => {
       window.history.replaceState(null, '', '/')
     }
   })
+
+  it('applies the server defaultLanguage before sign-in and on company setup, without overriding an open company', async () => {
+    vi.resetModules()
+    const syncLocale = vi.fn((language: string | null | undefined) => language ?? 'en')
+    const actualI18n = await vi.importActual<typeof import('@/i18n')>('@/i18n')
+    vi.doMock('@/i18n', () => ({
+      ...actualI18n,
+      listSupportedLanguages: () => ['en', 'fr'],
+      resolveLanguageOptionLabel: (locale: string) => (locale === 'fr' ? 'Français' : 'English'),
+      resolveSupportedLanguage: (language: string | null | undefined) =>
+        language === 'fr' ? 'fr' : 'en',
+      syncLocale,
+    }))
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          makeBootstrapResponse(401, {
+            errors: [
+              {
+                code: 'E_SIGN_IN_REQUIRED',
+                message: 'Sign-in required.',
+                defaultLanguage: 'fr',
+              },
+            ],
+          })
+        )
+      )
+      const { AuthProvider } = await import('@/auth/AuthProvider')
+      const { unmount } = render(
+        <AuthProvider>
+          <div>app-content</div>
+        </AuthProvider>
+      )
+      expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+      expect(syncLocale).toHaveBeenCalledWith('fr')
+      unmount()
+
+      syncLocale.mockClear()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          makeBootstrapResponse(200, {
+            user: { id: 'u-owner', email: 'owner@example.test' },
+            companySetupRequired: true,
+            defaultLanguage: 'fr',
+          })
+        )
+      )
+      const { queryClient } = await import('@/api/queryClient')
+      queryClient.clear()
+      const setupRender = render(
+        <AuthProvider>
+          <div>app-content</div>
+        </AuthProvider>
+      )
+      expect(await screen.findByTestId('company-setup')).toBeInTheDocument()
+      expect(screen.getByLabelText('Language')).toHaveValue('fr')
+      expect(syncLocale).toHaveBeenCalledWith('fr')
+      setupRender.unmount()
+
+      syncLocale.mockClear()
+      const { useStore } = await import('@/store/useStore')
+      useStore.setState({ activeCompanyId: 'company-1' })
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          makeBootstrapResponse(200, {
+            user: { id: 'u-owner', email: 'owner@example.test' },
+            companySetupRequired: false,
+            defaultLanguage: 'fr',
+          })
+        )
+      )
+      queryClient.clear()
+      render(
+        <AuthProvider>
+          <div>app-content</div>
+        </AuthProvider>
+      )
+      expect(await screen.findByText('app-content')).toBeInTheDocument()
+      expect(syncLocale).not.toHaveBeenCalled()
+      useStore.setState({ activeCompanyId: null })
+    } finally {
+      vi.doUnmock('@/i18n')
+      vi.resetModules()
+    }
+  })
 })
