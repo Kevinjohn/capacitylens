@@ -31,6 +31,12 @@ export interface ApiDefinition {
     imports: {
       store: typeof routes['api.imports.store']
     }
+    csvImportPreviews: {
+      store: typeof routes['api.csv_import_previews.store']
+    }
+    csvImports: {
+      store: typeof routes['api.csv_imports.store']
+    }
     companyExport: {
       show: typeof routes['api.company_export.show']
     }

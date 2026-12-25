@@ -39,8 +39,9 @@ of the tools above is the better choice. [Philosophy](/reference/philosophy) exp
 Compared with a paid, hosted tool:
 
 - No hosted version: you or someone you trust runs the server.
-- No importer from spreadsheets or other tools. You enter people, clients and projects in the app;
-  the JSON import only moves data between CapacityLens installations.
+- No two-way sync or importer from other scheduling SaaS tools. You can import people, clients and
+  projects from CSV files using starter templates and a dry-run preview; full JSON import moves
+  complete schedules between CapacityLens installations.
 - Scheduling alerts appear in the app. Email handles invitations, address confirmation,
   password recovery and notices after a password change, password reset, account deletion or
   ownership transfer.

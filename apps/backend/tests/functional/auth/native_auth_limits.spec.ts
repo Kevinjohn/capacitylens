@@ -247,6 +247,8 @@ test.group('native auth and API rate limits', (group) => {
     assert.deepEqual(heavyRoutes, [
       'GET,HEAD /api/v1/companies/:companyId/export',
       'POST /api/v1/companies/:companyId/anonymisation',
+      'POST /api/v1/companies/:companyId/csv-imports',
+      'POST /api/v1/companies/:companyId/csv-imports/preview',
       'POST /api/v1/companies/:companyId/example-data',
       'POST /api/v1/companies/:companyId/resources/:id/anonymisation',
       'POST /api/v1/import',

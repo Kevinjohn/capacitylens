@@ -77,11 +77,17 @@ the code, user stories and tests, not here.
   from empty strings. Ordinary writes reject invalid input rather than repairing it; blind writes
   preserve hidden fields; unknown fields are stripped on ordinary routes and refused on identity,
   membership and import routes.
-- Portable export is the only import source. Exports are server-built and role-projected (full or
-  redacted), never containing identity, session, membership or admission records. Import is
-  Owner-only, atomic, non-undoable, rejects redacted or malformed documents, binds source rows to
-  the destination company, preserves scheduling IDs and valid member links, and replaces supported
-  company settings.
+- Portable export is the only full-company replacement format. Exports are server-built and
+  role-projected (full or redacted), never containing identity, session, membership or admission
+  records. Full JSON import is Owner-only, atomic, non-undoable, rejects redacted or malformed
+  exports, binds source rows to the destination company, preserves scheduling IDs and valid member
+  links, and replaces supported company settings.
+- Additive CSV import adds people, clients and projects from bounded UTF-8 CSV files without
+  replacing or deleting existing records. It requires `planning:write` (Editor and up), runs a
+  stateless server-side dry-run preview before committing against the previewed company revision,
+  rejects spreadsheet formula prefixes and invalid rows atomically, skips duplicates (without
+  matching hidden private client/project real names for non-Owners), and never uses multipart
+  server-side file staging.
 - Resource and catalogue lifecycle uses archive/restore (Editor and up). Resource anonymisation
   (Owner/Admin) irreversibly scrubs identifying details and dependent notes while keeping links.
   There is no company deletion, soft-delete or purge action.

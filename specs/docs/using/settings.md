@@ -162,8 +162,30 @@ alongside your own work.
 
 ### Import and export
 
-**Export JSON** downloads the current company's scheduling records. **Import JSON** replaces those
-records after you confirm; in signed-in server deployments, only an Owner can import.
+**Export JSON** downloads the current company's scheduling records. **Import CSV** (Editors, Admins
+and Owners) adds people, clients or projects from a UTF-8 CSV file without replacing existing data.
+**Import JSON** replaces those records after you confirm; in signed-in server deployments, only an
+Owner can import JSON.
+
+#### Additive CSV import
+
+Select **Import CSV** to choose **People**, **Clients** or **Projects**, download a starter CSV
+template and upload a UTF-8 `.csv` file (up to 512 KiB and 500 data rows). The browser reads the
+file and sends it for a stateless server-side dry-run preview before anything is written:
+
+- **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
+  `working_hours_per_day`, `working_days`, `discipline` and `colour` (common header aliases such as
+  `Full Name`, `Role`, `Hours`, `Team` and `Color` are recognised, and extra columns are ignored).
+- **Clients** accepts `name` (required) and optional `colour`.
+- **Projects** accepts `name` and `client` (both required, matching an active client) plus optional
+  `colour`.
+
+Existing records are skipped rather than overwritten, spreadsheet formula prefixes (`=`, `+`, `-`
+and `@`) and invalid fields are flagged per row, and committing is blocked until all row errors are
+fixed. Imports apply atomically against the previewed company revision; if the company changes
+before you confirm, preview the file again.
+
+#### Full JSON import
 
 The file must be a full `capacitylens-beta` version `2` export. It includes the company and its
 planning records, with their IDs and supported settings. It excludes members, sign-in details and

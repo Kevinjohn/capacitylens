@@ -85,9 +85,18 @@ other.
 
 ## Move from a spreadsheet
 
-There is no importer for spreadsheets or other tools. Add your people first, then clients and
-projects, then book only the coming weeks. **Import JSON** (Owner only) moves data between
-CapacityLens installations, not from other formats.
+Open **Settings** → **Data and support** → **Import and export** and select **Import CSV** (available
+to Editors, Admins and Owners). Download the starter CSV template for each record type, fill it
+from your spreadsheet, and import in order:
+
+1. **People** — adds people (and creates any new disciplines named in the `discipline` column).
+2. **Clients** — adds clients with optional preset colours.
+3. **Projects** — links each project to an existing active client by name.
+
+Every CSV goes through a server-side dry-run preview showing which rows will be added, skipped as
+duplicates or rejected with errors before anything is saved. Once your roster, clients and projects
+are in place, book only the coming weeks on Schedule. **Import JSON** (Owner only) replaces an
+entire company from a CapacityLens export rather than adding rows from a spreadsheet.
 
 <span id="already-up-and-running"></span>
 

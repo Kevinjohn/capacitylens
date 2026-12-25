@@ -45,9 +45,10 @@ schedule anyone by the hour. If you need those, use a tool built for them;
 CapacityLens is the view you check first.
 [Philosophy](/reference/philosophy) explains why.
 
-There is no importer from spreadsheets or other tools. You enter your people, clients and projects
-in the app; the JSON import only moves data between CapacityLens installations.
-[Moving from a spreadsheet](/admin/#moving-from-a-spreadsheet) suggests an order.
+You can import people, clients and projects from CSV files with starter templates and a dry-run
+preview in Settings, then book the coming weeks in the schedule. Full JSON import moves complete
+schedules between CapacityLens installations.
+[Moving from a spreadsheet](/admin/#moving-from-a-spreadsheet) walks through the recommended order.
 
 ## Alternatives and when to graduate
 
