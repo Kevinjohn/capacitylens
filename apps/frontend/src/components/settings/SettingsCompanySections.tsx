@@ -39,6 +39,7 @@ export function SettingsCompanyOptions({
   const [name, setName] = useState(companyName)
   const [shownName, setShownName] = useState(companyName)
   const [saving, setSaving] = useState(false)
+  const [savingLanguage, setSavingLanguage] = useState(false)
   // A saved rename, Undo or another person's rename replaces the draft without remounting the
   // field, so keyboard focus stays where it was.
   if (shownName !== companyName) {
@@ -62,6 +63,16 @@ export function SettingsCompanyOptions({
       if (input && (!focused || focused === document.body || input.form?.contains(focused))) {
         input.focus()
       }
+    }
+  }
+
+  const saveLanguage = async (next: SupportedLanguage) => {
+    if (savingLanguage) return
+    setSavingLanguage(true)
+    try {
+      await updateSetting({ language: next })
+    } finally {
+      setSavingLanguage(false)
     }
   }
 
@@ -129,12 +140,12 @@ export function SettingsCompanyOptions({
                 <select
                   aria-label={m.settings_language_label()}
                   value={language}
+                  disabled={savingLanguage}
+                  aria-busy={savingLanguage || undefined}
                   onChange={(event) => {
-                    void updateSetting({
-                      language: resolveSupportedLanguage(event.currentTarget.value),
-                    })
+                    void saveLanguage(resolveSupportedLanguage(event.currentTarget.value))
                   }}
-                  className="h-9 rounded-md border bg-surface px-3 text-sm sm:max-w-xs"
+                  className="h-9 rounded-md border bg-surface px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-xs"
                 >
                   {listSupportedLanguages().map((locale) => (
                     <option key={locale} value={locale}>

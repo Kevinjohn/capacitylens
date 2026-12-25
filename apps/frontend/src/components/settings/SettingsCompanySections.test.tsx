@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createDeferred } from '@/test/createDeferred'
 import { SettingsCompanyOptions } from './SettingsCompanySections'
 
 function renderOptions(canEdit: boolean, updateSetting = vi.fn().mockResolvedValue(undefined)) {
@@ -147,12 +148,29 @@ describe('SettingsCompanyOptions', () => {
     expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
   })
 
-  it('shows language as editable for editors and read-only for viewers', () => {
-    const updateSetting = renderOptions(true)
+  it('disables the language control while saving and re-enables once settled', async () => {
+    const pending = createDeferred<void>()
+    const updateSetting = vi.fn(() => pending.promise)
+    renderOptions(true, updateSetting)
     const select = screen.getByRole('combobox', { name: 'Language' })
     expect(select).toHaveValue('en')
+    expect(select).toBeEnabled()
+
     fireEvent.change(select, { target: { value: 'en' } })
+    expect(updateSetting).toHaveBeenCalledTimes(1)
     expect(updateSetting).toHaveBeenCalledWith({ language: 'en' })
+    expect(select).toBeDisabled()
+    expect(select).toHaveAttribute('aria-busy', 'true')
+
+    fireEvent.change(select, { target: { value: 'en' } })
+    expect(updateSetting).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      pending.resolve()
+      await pending.promise
+    })
+    expect(select).toBeEnabled()
+    expect(select).not.toHaveAttribute('aria-busy')
   })
 
   it('shows language as read-only text for viewers', () => {

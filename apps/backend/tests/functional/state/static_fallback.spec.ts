@@ -35,19 +35,48 @@ test.group('static fallback', (group) => {
     }
   })
 
-  test('renderSpaShellHtml stamps the installation default language onto the html element', ({
+  test('renderSpaShellHtml stamps default language and escapes localized pre-JS boot and noscript text', ({
     assert,
   }) => {
-    const rendered = renderSpaShellHtml(
-      '<!doctype html>\n<html lang="en">\n<body></body></html>',
-      'en'
-    )
+    const template = [
+      '<!doctype html>',
+      '<html lang="en">',
+      '<body>',
+      '<span data-boot-text="loading">Loading&hellip;</span>',
+      '<noscript>',
+      '<h1 data-boot-text="noscript-title">CapacityLens requires JavaScript</h1>',
+      '<p data-boot-text="noscript-body">Enable JS.</p>',
+      '</noscript>',
+      '</body></html>',
+    ].join('\n')
+
+    const rendered = renderSpaShellHtml(template, 'en')
     assert.include(rendered, '<html lang="en" data-default-language="en">')
-    const localized = renderSpaShellHtml(
-      '<!doctype html>\n<html lang="en">\n<body></body></html>',
-      'fr' as never
+    assert.include(rendered, '<span data-boot-text="loading">Loading…</span>')
+    assert.include(
+      rendered,
+      '<h1 data-boot-text="noscript-title">CapacityLens requires JavaScript</h1>'
     )
+    assert.include(
+      rendered,
+      '<p data-boot-text="noscript-body">JavaScript is disabled in this browser. Enable it for this site, then reload CapacityLens.</p>'
+    )
+
+    const localized = renderSpaShellHtml(template, 'fr' as never, {
+      loading: 'Chargement $1 <script>…',
+      noscriptTitle: 'CapacityLens & JavaScript',
+      noscriptBody: 'Activez JavaScript pour $& CapacityLens.',
+    })
     assert.include(localized, '<html lang="fr" data-default-language="fr">')
+    assert.include(localized, '<span data-boot-text="loading">Chargement $1 &lt;script&gt;…</span>')
+    assert.include(
+      localized,
+      '<h1 data-boot-text="noscript-title">CapacityLens &amp; JavaScript</h1>'
+    )
+    assert.include(
+      localized,
+      '<p data-boot-text="noscript-body">Activez JavaScript pour $&amp; CapacityLens.</p>'
+    )
   })
 
   test('loading a public page leaves a signed-in API session alone', async ({ client, assert }) => {

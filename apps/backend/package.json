@@ -78,6 +78,7 @@
     "@adonisjs/session": "8.3.0",
     "@adonisjs/shield": "9.0.0",
     "@adonisjs/static": "2.0.1",
+    "@capacitylens/i18n": "workspace:*",
     "@capacitylens/shared": "workspace:*",
     "@kevinjohn/adonisjs-access-control": "https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.10.6/kevinjohn-adonisjs-access-control-0.10.6.tgz",
     "@kevinjohn/adonisjs-account-admission": "https://github.com/Kevinjohn/oss-adonisjs-account-admission/releases/download/v0.10.6/kevinjohn-adonisjs-account-admission-0.10.6.tgz",
