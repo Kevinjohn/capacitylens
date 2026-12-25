@@ -26,7 +26,7 @@ describe('entity helpers through the public facade', () => {
     expect(DEFAULT_LANGUAGE).toBe('en')
     expect(SUPPORTED_LANGUAGES).toContain(DEFAULT_LANGUAGE)
     expect(isSupportedLanguage('en')).toBe(true)
-    expect(isSupportedLanguage('fr')).toBe(false)
+    expect(isSupportedLanguage('xx-unsupported')).toBe(false)
     expect(isSupportedLanguage(null)).toBe(false)
   })
 

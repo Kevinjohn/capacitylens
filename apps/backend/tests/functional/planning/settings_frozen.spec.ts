@@ -68,7 +68,7 @@ test.group('typed company calendar settings', (group) => {
 
     const refused = await mutate(client, cookie, {
       operation: 'settings.update',
-      changes: { language: 'fr' },
+      changes: { language: 'xx-unsupported' },
     })
     refused.assertStatus(422)
     assert.deepEqual(await readState(companyId, true), state)

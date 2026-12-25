@@ -103,4 +103,140 @@ describe('SettingsView', () => {
       expect(useStore.getState().data.companies[0]?.workingDays).toEqual([2, 3, 4, 6])
     )
   })
+
+  it('re-renders a routed SettingsView immediately on a real second-locale company language update and surfaces rejected writes', async () => {
+    vi.resetModules()
+    const { compilePseudoLocaleI18n } = await import('@/test/pseudoLocaleI18n')
+    const compiled = await compilePseudoLocaleI18n()
+    vi.doMock('@/i18n', () => compiled.i18n)
+    vi.doMock('@capacitylens/shared/types/entities', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@capacitylens/shared/types/entities')>()
+      return {
+        ...actual,
+        SUPPORTED_LANGUAGES: ['en', 'fr'],
+        isSupportedLanguage: (value: unknown) => value === 'en' || value === 'fr',
+      }
+    })
+    try {
+      const { createMemoryRouter, Outlet, RouterProvider } = await import('react-router')
+      const { SettingsView: LocalizedSettingsView } = await import('./SettingsView')
+      const { useCompanyLocale } = await import('@/components/app-shell/pageEffects')
+      const { useStore: localizedStore } = await import('@/store/useStore')
+      const {
+        makeAppData,
+        makeCompany,
+        DEFAULT_COMPANY_ID: companyId,
+      } = await import('@/test/fixtures')
+      const { OwnerPermissions: LocalizedOwner } = await import('@/test/ownerPermissions')
+      const { useLocale } = compiled.i18n
+
+      localizedStore.setState({
+        activeCompanyId: companyId,
+        data: makeAppData({ companies: [makeCompany({ id: companyId, language: 'en' })] }),
+        notice: null,
+      })
+
+      // Mirror AppShell + router.tsx's LocalizedRoute: the route element is created once at router
+      // construction and rendered through <Outlet />.
+      function ShellLayout() {
+        useLocale()
+        const companies = localizedStore((state) => state.data.companies)
+        const activeCompanyId = localizedStore((state) => state.activeCompanyId)
+        useCompanyLocale(companies, activeCompanyId)
+        return <Outlet />
+      }
+      function LocalizedOutlet({ render: renderRoute }: { render: () => ReactNode }) {
+        useLocale()
+        return <>{renderRoute()}</>
+      }
+
+      const memoryRouter = createMemoryRouter(
+        [
+          {
+            path: '/',
+            element: <ShellLayout />,
+            children: [
+              {
+                path: 'settings',
+                element: <LocalizedOutlet render={() => <LocalizedSettingsView />} />,
+              },
+            ],
+          },
+        ],
+        { initialEntries: ['/settings#data-and-support'] }
+      )
+
+      const originalUpdate = localizedStore.getState().updateCompany
+      let rejectNext = false
+      localizedStore.setState({
+        updateCompany: async (id, patch) => {
+          if (rejectNext) {
+            rejectNext = false
+            throw new Error('Language update refused.')
+          }
+          localizedStore.setState((state) => ({
+            data: {
+              ...state.data,
+              companies: state.data.companies.map((company) =>
+                company.id === id
+                  ? {
+                      ...company,
+                      ...(patch.language !== undefined ? { language: patch.language } : {}),
+                    }
+                  : company
+              ),
+            },
+          }))
+        },
+      })
+
+      rtlRender(
+        <QueryClientProvider client={new QueryClient()}>
+          <LocalizedOwner>
+            <RouterProvider router={memoryRouter} />
+          </LocalizedOwner>
+        </QueryClientProvider>
+      )
+
+      expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument()
+      const select = screen.getByRole('combobox', { name: 'Language' })
+      expect(select).toHaveValue('en')
+      select.focus()
+
+      // Switch to French: the routed Settings heading and labels re-render in place.
+      fireEvent.change(select, { target: { value: 'fr' } })
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: '[fr] Settings', level: 1 })).toBeInTheDocument()
+      )
+      expect(document.documentElement.lang).toBe('fr')
+      expect(screen.getByRole('combobox', { name: '[fr] Language' })).toHaveValue('fr')
+      expect(screen.getByRole('combobox', { name: '[fr] Language' })).toHaveFocus()
+
+      // A rejected write keeps the stored language, re-enables the control, and records an error notice.
+      rejectNext = true
+      fireEvent.change(screen.getByRole('combobox', { name: '[fr] Language' }), {
+        target: { value: 'en' },
+      })
+      await waitFor(() =>
+        expect(localizedStore.getState().notice).toMatchObject({
+          tone: 'error',
+          message: 'Language update refused.',
+        })
+      )
+      expect(
+        localizedStore.getState().data.companies.find((company) => company.id === companyId)
+          ?.language
+      ).toBe('fr')
+      expect(screen.getByRole('combobox', { name: '[fr] Language' })).toBeEnabled()
+      expect(screen.getByRole('combobox', { name: '[fr] Language' })).toHaveValue('fr')
+
+      localizedStore.setState({ updateCompany: originalUpdate })
+    } finally {
+      vi.doUnmock('@/i18n')
+      vi.doUnmock('@capacitylens/shared/types/entities')
+      vi.resetModules()
+      document.documentElement.lang = 'en'
+      await compiled.cleanup()
+    }
+  })
 })

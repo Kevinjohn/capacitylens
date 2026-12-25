@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   listSupportedLanguages,
   m,
@@ -36,10 +36,22 @@ export function SettingsCompanyOptions({
 }: SettingsCompanyOptionsProps) {
   const nameErrorId = useId()
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const languageSelectRef = useRef<HTMLSelectElement>(null)
+  const restoreLanguageFocus = useRef(false)
   const [name, setName] = useState(companyName)
   const [shownName, setShownName] = useState(companyName)
   const [saving, setSaving] = useState(false)
   const [savingLanguage, setSavingLanguage] = useState(false)
+
+  useEffect(() => {
+    if (savingLanguage || !restoreLanguageFocus.current) return
+    restoreLanguageFocus.current = false
+    const select = languageSelectRef.current
+    const focused = document.activeElement
+    if (select && (!focused || focused === document.body)) {
+      select.focus()
+    }
+  }, [savingLanguage])
   // A saved rename, Undo or another person's rename replaces the draft without remounting the
   // field, so keyboard focus stays where it was.
   if (shownName !== companyName) {
@@ -68,6 +80,7 @@ export function SettingsCompanyOptions({
 
   const saveLanguage = async (next: SupportedLanguage) => {
     if (savingLanguage) return
+    restoreLanguageFocus.current = document.activeElement === languageSelectRef.current
     setSavingLanguage(true)
     try {
       await updateSetting({ language: next })
@@ -138,6 +151,7 @@ export function SettingsCompanyOptions({
             <td className="py-1 text-right text-ink">
               {canEdit ? (
                 <select
+                  ref={languageSelectRef}
                   aria-label={m.settings_language_label()}
                   value={language}
                   disabled={savingLanguage}

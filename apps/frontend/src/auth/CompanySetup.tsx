@@ -21,6 +21,9 @@ import {
 } from '@/i18n'
 import type { Locale } from '@/i18n'
 
+type SetupError =
+  { kind: 'name'; value: string } | { kind: 'message'; text: string } | { kind: 'failed' }
+
 /** Collects the company name, language and fixed calendar convention after native identity authentication. */
 export function CompanySetup({
   defaultLanguage,
@@ -36,21 +39,25 @@ export function CompanySetup({
   const id = useId()
   useLocale()
   const [name, setName] = useState('')
-  const [language, setLanguage] = useState<Locale>(() => resolveSupportedLanguage(defaultLanguage))
+  const resolvedDefault = resolveSupportedLanguage(defaultLanguage)
+  const [selectedLanguage, setSelectedLanguage] = useState<Locale | null>(null)
+  const language = selectedLanguage ?? resolvedDefault
   const [weekStartsOn, setWeekStartsOn] = useState<0 | 1>(1)
   const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<SetupError | null>(null)
 
   useEffect(() => {
-    if (defaultLanguage !== undefined) syncLocale(defaultLanguage)
-  }, [defaultLanguage])
+    if (selectedLanguage === null && defaultLanguage !== undefined) {
+      syncLocale(resolvedDefault)
+    }
+  }, [defaultLanguage, resolvedDefault, selectedLanguage])
 
   const submit = async () => {
     if (busy) return
     const canonicalName = parseUserName(name)
     if (canonicalName === null) {
-      setError(resolveNameFailureMessage(name))
+      setError({ kind: 'name', value: name })
       return
     }
     setBusy(true)
@@ -61,15 +68,32 @@ export function CompanySetup({
       })
       if (!result.ok) {
         if (result.failure.status === 409 && (await onConflict())) return
-        throw new Error(result.failure.message ?? m.company_setup_failed())
+        setError(
+          result.failure.message
+            ? { kind: 'message', text: result.failure.message }
+            : { kind: 'failed' }
+        )
+        return
       }
       await onCreated()
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : m.company_setup_failed())
+      setError(
+        failure instanceof Error ? { kind: 'message', text: failure.message } : { kind: 'failed' }
+      )
     } finally {
       setBusy(false)
     }
   }
+
+  const errorMessage =
+    error === null
+      ? null
+      : error.kind === 'name'
+        ? resolveNameFailureMessage(error.value)
+        : error.kind === 'failed'
+          ? m.company_setup_failed()
+          : error.text
+
   return (
     <main className="flex min-h-screen items-center justify-center p-6" data-testid="company-setup">
       <form
@@ -101,7 +125,7 @@ export function CompanySetup({
             onChange={(event) => {
               const next = resolveSupportedLanguage(event.target.value)
               syncLocale(next)
-              setLanguage(next)
+              setSelectedLanguage(next)
             }}
             disabled={busy}
             className="h-9 w-full rounded-md border bg-surface px-3 text-sm"
@@ -147,9 +171,9 @@ export function CompanySetup({
         <p id={`${id}-calendar`} className="text-sm leading-relaxed text-muted-foreground">
           {m.company_setup_calendar_hint()}
         </p>
-        {error && (
+        {errorMessage && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {errorMessage}
           </p>
         )}
         <Button

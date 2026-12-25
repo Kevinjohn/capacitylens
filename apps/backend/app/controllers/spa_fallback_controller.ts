@@ -23,7 +23,7 @@ export interface SpaShellText {
   noscriptBody: string
 }
 
-let cachedProductionShell: { language: SupportedLanguage; html: string } | null = null
+let cachedProductionShell: { language: SupportedLanguage; promise: Promise<string> } | null = null
 
 function resolveSpaShellText(defaultLanguage: SupportedLanguage): SpaShellText {
   const options = { locale: defaultLanguage }
@@ -48,33 +48,47 @@ export function renderSpaShellHtml(
   defaultLanguage: SupportedLanguage,
   text: SpaShellText = resolveSpaShellText(defaultLanguage)
 ): string {
+  const safeLanguage = string.escapeHTML(defaultLanguage)
   const withRootLang = html.replace(
     HTML_OPEN_TAG,
-    () => `<html lang="${defaultLanguage}" data-default-language="${defaultLanguage}">`
+    () => `<html lang="${safeLanguage}" data-default-language="${safeLanguage}">`
   )
   const withLoading = replaceTextSlot(withRootLang, BOOT_LOADING_SLOT, text.loading)
   const withNoscriptTitle = replaceTextSlot(withLoading, NOSCRIPT_TITLE_SLOT, text.noscriptTitle)
   return replaceTextSlot(withNoscriptTitle, NOSCRIPT_BODY_SLOT, text.noscriptBody)
 }
 
-/** Read and render the SPA shell, memoizing in production so disk is read once per process. */
-export async function readRenderedSpaShell(
+/** Read and render the SPA shell, memoizing the in-flight read in production so disk is read once. */
+export function readRenderedSpaShell(
   defaultLanguage: SupportedLanguage = capacitylens.defaultLanguage
 ): Promise<string> {
   if (app.inProduction && cachedProductionShell?.language === defaultLanguage) {
-    return cachedProductionShell.html
+    return cachedProductionShell.promise
   }
-  const template = await readFile(app.publicPath('index.html'), 'utf8')
-  const rendered = renderSpaShellHtml(template, defaultLanguage)
+  const load = readFile(app.publicPath('index.html'), 'utf8').then((template) =>
+    renderSpaShellHtml(template, defaultLanguage)
+  )
   if (app.inProduction) {
-    cachedProductionShell = { language: defaultLanguage, html: rendered }
+    const entry = { language: defaultLanguage, promise: load }
+    cachedProductionShell = entry
+    void load.catch(() => {
+      if (cachedProductionShell === entry) cachedProductionShell = null
+    })
   }
-  return rendered
+  return load
 }
 
 /** Serve the built SPA HTML shell with the installation's default language stamped on `<html>`. */
 export async function serveSpaShell(response: HttpContext['response']) {
-  const html = await readRenderedSpaShell(capacitylens.defaultLanguage)
+  let html: string
+  try {
+    html = await readRenderedSpaShell(capacitylens.defaultLanguage)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return response.notFound('Not found')
+    }
+    throw error
+  }
   response.header('Cache-Control', 'no-store')
   response.type('text/html; charset=utf-8')
   return response.send(html)

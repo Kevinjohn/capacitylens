@@ -133,8 +133,11 @@ test.group('environment', () => {
     assert.equal(validate(key, undefined), 'en')
     assert.equal(validate(key, ''), 'en')
     assert.equal(validate(key, 'en'), 'en')
-    for (const value of ['fr', 'EN', ' en ', 'english', 'en-GB']) {
-      assert.throws(() => validate(key, value), `${key} must be one of: en`)
+    for (const value of ['xx-unsupported', 'EN', ' en ', 'english', 'en-GB']) {
+      assert.throws(
+        () => validate(key, value),
+        `${key} must be one of: ${validate(key, undefined)}`
+      )
     }
   })
 

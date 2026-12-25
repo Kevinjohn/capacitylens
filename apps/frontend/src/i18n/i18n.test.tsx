@@ -35,7 +35,7 @@ describe('i18n scaffolding (Paraglide)', () => {
 
   it('resolves and syncs supported locales, updates document lang, and falls back to the base locale', () => {
     expect(resolveSupportedLanguage('en')).toBe('en')
-    expect(resolveSupportedLanguage('fr')).toBe(baseLocale)
+    expect(resolveSupportedLanguage('xx-unsupported')).toBe(baseLocale)
     expect(resolveSupportedLanguage(null)).toBe(baseLocale)
     expect(resolveSupportedLanguage(undefined)).toBe(baseLocale)
     expect(syncLocale('en')).toBe('en')

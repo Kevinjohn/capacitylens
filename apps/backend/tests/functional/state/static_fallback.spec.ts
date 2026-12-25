@@ -199,5 +199,17 @@ test.group('static fallback', (group) => {
     assert.equal(htmlDocument.header('cross-origin-embedder-policy'), 'require-corp')
     assert.equal(htmlDocument.header('cache-control'), 'no-store')
     assert.include(htmlDocument.text(), '<html lang="en" data-default-language="en">')
+
+    for (const alias of ['//', '//index.html', '/%2Findex.html', '/%69ndex.html', '/INDEX.HTML']) {
+      const aliased = await client.get(alias).redirects(0)
+      assert.equal(aliased.status(), 200, alias)
+      assert.equal(aliased.header('cache-control'), 'no-store', alias)
+      assert.include(aliased.text(), '<html lang="en" data-default-language="en">', alias)
+    }
+
+    const headRoot = await client.head('/').redirects(0)
+    assert.equal(headRoot.status(), 200)
+    assert.equal(headRoot.header('cache-control'), 'no-store')
+    assert.include(headRoot.header('content-type'), 'text/html')
   })
 })

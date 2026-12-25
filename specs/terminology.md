@@ -32,7 +32,7 @@ terms this page reserves.
 
 `pnpm run policy:terminology` reads the table below and fails on a rejected synonym in a file
 name, in source, tests and scripts, in prose under `specs/docs/`, `specs/user-stories/` and root Markdown, and in
-`apps/frontend/messages/`. `pnpm run check:changed` runs it on the changed files and the gate on the whole
+`packages/i18n/messages/`. `pnpm run check:changed` runs it on the changed files and the gate on the whole
 tree. The check itself is the shared one from the
 [code conventions](https://github.com/Kevinjohn/oss-adonisjs-code-conventions/blob/main/adonisjs/terminology.md),
 installed as a development dependency; it also reads that repository's own table.

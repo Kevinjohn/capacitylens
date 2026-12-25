@@ -71,7 +71,7 @@
   "settings_scope_personal": "Applies only to your display on this device.",
   "settings_scope_role_based": "Company data; available actions depend on your role.",
   "settings_company_anonymise_scope": "Only Owners can anonymise all people in this company.",
-  "settings_company_details_scope": "Editors and higher can rename the company; calendar details stay fixed.",
+  "settings_company_details_scope": "Editors and higher can change the company name and language; calendar details stay fixed.",
   "settings_build_details_heading": "Build details",
   "settings_build_details_description": "Build provenance for support.",
   "settings_build_details_help": "Review the build stamp and feedback link when reporting a problem.",

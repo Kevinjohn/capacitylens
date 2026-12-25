@@ -102,6 +102,13 @@ test("the native nginx site's security headers, caching and limits stay intact",
   assert.ok(health, 'Health routes must be proxied to the backend.')
   assert.match(health, /proxy_pass http:\/\/127\.0\.0\.1:8787;/)
   assert.doesNotMatch(health, /try_files|add_header/)
+  const appRoutes = tls.match(/location \/ \{([^}]*)\}/)?.[1]
+  assert.ok(
+    appRoutes,
+    'SPA HTML routes must be proxied to the backend for default-language stamping.'
+  )
+  assert.match(appRoutes, /proxy_pass http:\/\/127\.0\.0\.1:8787;/)
+  assert.doesNotMatch(appRoutes, /try_files|add_header/)
   assert.match(site, /proxy_read_timeout 130s;/)
   const plain = site.match(/server \{\s*listen 80;([\s\S]*?)\n\}/)?.[1]
   assert.ok(plain, 'The plain-HTTP server must exist.')

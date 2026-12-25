@@ -68,7 +68,7 @@ The [auth provider](../../apps/frontend/src/auth/AuthProvider.tsx) routes setup 
 The [app entry gate](../../apps/frontend/src/components/AppEntryGate.tsx) handles loading and company selection; the [sidebar](../../apps/frontend/src/components/AppSidebar.tsx) owns ordinary
 navigation. Use the source-linked story for a form's exact fields, rather than repeating those
 fields in this reference. English labels are in
-[messages](../../apps/frontend/messages/en.json).
+[messages](../../packages/i18n/messages/en.json).
 
 ### Emailed account links
 

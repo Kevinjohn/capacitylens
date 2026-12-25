@@ -40,7 +40,12 @@ test('a backend spec-only change runs each spec through its own --files flag', (
     '--files',
     'tests/unit/b.spec.ts',
   ])
+  assert.ok(step(steps, 'prepare: compile messages'))
   assert.ok(step(steps, 'prepare: build @capacitylens/shared'))
+  assert.ok(
+    steps.findIndex((item) => item.label === 'prepare: compile messages') <
+      steps.findIndex((item) => item.label === 'prepare: build @capacitylens/shared')
+  )
   assert.equal(step(steps, 'test: backend suite'), undefined)
 })
 
@@ -862,4 +867,19 @@ test('backend specs are mapped by import, and a module a shared test helper impo
   assert.equal(backendSpecsImportingFrom('apps/backend/app/services/shared_read.ts', sources), null)
   assert.deepEqual(backendSpecsImportingFrom('apps/backend/app/services/unused.ts', sources), [])
   assert.deepEqual(backendSpecsImportingFrom('apps/backend/app/a.ts', sources), [])
+})
+
+test('i18n JSON catalogue and locale config changes trigger typecheck and compile messages before shared build', () => {
+  for (const path of [
+    'packages/i18n/messages/en.json',
+    'packages/i18n/project.inlang/settings.json',
+  ]) {
+    const steps = planChecks([path], everything, noImporters)
+    assert.ok(step(steps, 'typecheck'), `${path} must run typecheck`)
+    const compileIdx = steps.findIndex((item) => item.label === 'prepare: compile messages')
+    const sharedIdx = steps.findIndex(
+      (item) => item.label === 'prepare: build @capacitylens/shared'
+    )
+    assert.ok(compileIdx >= 0 && sharedIdx > compileIdx, `${path} must compile i18n before shared`)
+  }
 })

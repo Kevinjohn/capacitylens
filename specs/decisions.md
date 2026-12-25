@@ -93,8 +93,8 @@ the code, user stories and tests, not here.
 - Resource and catalogue lifecycle uses archive/restore (Editor and up). Resource anonymisation
   (Owner/Admin) irreversibly scrubs identifying details and dependent notes while keeping links.
   There is no company deletion, soft-delete or purge action.
-- Company language, time zone and week start are fixed after company creation (except via full
-  import); company name, date format (company-wide, exported), colour mode and planning
+- Company time zone and week start are fixed after company creation (except via full import);
+  company name, company language, date format (company-wide, exported), colour mode and planning
   configuration are Editor-and-up settings. Colours come only from the preset palette.
 - Client/project privacy is opt-in and Owner-managed: real names stay stored, only Owners receive
   them, and non-Owner writes preserve protected fields. The built-in Internal client is always

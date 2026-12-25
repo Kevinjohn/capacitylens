@@ -69,7 +69,7 @@ test.describe('database-backed frozen company settings (P1.14)', () => {
         headers: await masqueradeTokenHeaders(request, undefined, API),
         data: {
           mutationId: crypto.randomUUID(),
-          intent: { operation: 'settings.update', changes: { language: 'fr' } },
+          intent: { operation: 'settings.update', changes: { language: 'xx-unsupported' } },
         },
       }
     )

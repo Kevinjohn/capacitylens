@@ -148,13 +148,15 @@ describe('SettingsCompanyOptions', () => {
     expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
   })
 
-  it('disables the language control while saving and re-enables once settled', async () => {
+  it('disables the language control while saving and restores focus once settled', async () => {
     const pending = createDeferred<void>()
     const updateSetting = vi.fn(() => pending.promise)
     renderOptions(true, updateSetting)
     const select = screen.getByRole('combobox', { name: 'Language' })
     expect(select).toHaveValue('en')
     expect(select).toBeEnabled()
+    select.focus()
+    expect(select).toHaveFocus()
 
     fireEvent.change(select, { target: { value: 'en' } })
     expect(updateSetting).toHaveBeenCalledTimes(1)
@@ -171,6 +173,7 @@ describe('SettingsCompanyOptions', () => {
     })
     expect(select).toBeEnabled()
     expect(select).not.toHaveAttribute('aria-busy')
+    expect(select).toHaveFocus()
   })
 
   it('shows language as read-only text for viewers', () => {

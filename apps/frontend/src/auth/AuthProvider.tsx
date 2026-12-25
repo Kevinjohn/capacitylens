@@ -82,21 +82,18 @@ function publishAuthCheck(
   }
   // Screens shown before any company is active render in the installation's default language.
   // Once a company is open, AppShell's useCompanyLocale owns the company-scoped language.
-  // A background session recheck while staying on Company Setup must not overwrite a language
-  // the owner explicitly selected on that screen.
-  const stayingInCompanySetup =
-    previous.kind === 'pass' &&
-    previous.companySetupRequired &&
-    !previous.accessGate &&
-    next.kind === 'pass' &&
-    next.companySetupRequired &&
-    !next.accessGate
+  // While staying on Company Setup (or transitioning straight out of it after creating a company),
+  // keep the language the owner selected so a focus refresh or post-create recheck cannot flash
+  // back to the installation default.
+  const wasInCompanySetup =
+    previous.kind === 'pass' && previous.companySetupRequired && !previous.accessGate
+  const keepingSetupLocale = wasInCompanySetup && next.kind === 'pass' && !next.accessGate
   if (next.kind === 'signIn') {
     syncLocale(next.defaultLanguage)
   } else if (
     next.kind === 'pass' &&
     next.defaultLanguage !== undefined &&
-    !stayingInCompanySetup &&
+    !keepingSetupLocale &&
     (next.companySetupRequired ||
       next.accessGate !== undefined ||
       useStore.getState().activeCompanyId === null)

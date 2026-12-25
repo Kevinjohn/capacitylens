@@ -16,6 +16,18 @@ import { resolveCapacityOverviewAccessDecision } from './auth/capacityOverviewAc
 import { resolveCapacityOverviewAccess } from './store/selectors'
 import { useDiagnosticsAccessDecision } from './components/diagnostics/useDiagnosticsAccessDecision'
 import { ROUTE_HELP } from './lib/tourAnchors'
+import { useLocale } from './i18n'
+
+/**
+ * Re-renders a routed element in place whenever the active UI locale changes without remounting
+ * the route or losing form state / keyboard focus. React Router stores route elements as stable
+ * references across parent re-renders, so without this wrapper `<Outlet />` and `<RouterProvider />`
+ * bail out when `AppShell` or `AuthProvider` re-renders on a locale switch.
+ */
+function LocalizedRoute({ render }: { render: () => ReactNode }) {
+  useLocale()
+  return <>{render()}</>
+}
 
 // The scheduler is the index route (first paint) so it stays eager. The CRUD list
 // pages are split out, not needed until navigated to, which trims the initial
@@ -174,30 +186,38 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: (
-          <CompanyDateRoute>
-            <SchedulerView />
-          </CompanyDateRoute>
+          <LocalizedRoute
+            render={() => (
+              <CompanyDateRoute>
+                <SchedulerView />
+              </CompanyDateRoute>
+            )}
+          />
         ),
       },
-      { path: 'overview', element: <CapacityOverviewRoute /> },
-      { path: 'resources', element: <ResourceList /> },
-      { path: 'disciplines', element: <DisciplineRoute /> },
-      { path: 'clients', element: <ClientList /> },
-      { path: 'projects', element: <ProjectList /> },
-      { path: 'activities', element: <ActivityRoute /> },
+      { path: 'overview', element: <LocalizedRoute render={() => <CapacityOverviewRoute />} /> },
+      { path: 'resources', element: <LocalizedRoute render={() => <ResourceList />} /> },
+      { path: 'disciplines', element: <LocalizedRoute render={() => <DisciplineRoute />} /> },
+      { path: 'clients', element: <LocalizedRoute render={() => <ClientList />} /> },
+      { path: 'projects', element: <LocalizedRoute render={() => <ProjectList />} /> },
+      { path: 'activities', element: <LocalizedRoute render={() => <ActivityRoute />} /> },
       {
         path: 'timeoff',
         element: (
-          <CompanyDateRoute>
-            <TimeOffList />
-          </CompanyDateRoute>
+          <LocalizedRoute
+            render={() => (
+              <CompanyDateRoute>
+                <TimeOffList />
+              </CompanyDateRoute>
+            )}
+          />
         ),
       },
-      { path: 'team', element: <TeamAccessView /> },
-      { path: 'settings', element: <SettingsView /> },
-      { path: 'diagnostics', element: <DiagnosticsRoute /> },
-      { path: 'account', element: <AccountView /> },
-      { path: ROUTE_HELP.slice(1), element: <HelpView /> },
+      { path: 'team', element: <LocalizedRoute render={() => <TeamAccessView />} /> },
+      { path: 'settings', element: <LocalizedRoute render={() => <SettingsView />} /> },
+      { path: 'diagnostics', element: <LocalizedRoute render={() => <DiagnosticsRoute />} /> },
+      { path: 'account', element: <LocalizedRoute render={() => <AccountView />} /> },
+      { path: ROUTE_HELP.slice(1), element: <LocalizedRoute render={() => <HelpView />} /> },
     ],
   },
   {
@@ -205,16 +225,20 @@ export const router = createBrowserRouter([
     // cannot wrap invitation acceptance before a company is selected.
     path: PUBLIC_AUTH_ENTRY_PATHS.invitation,
     errorElement: <RouteError />,
-    element: <InvitationRoute />,
+    element: <LocalizedRoute render={() => <InvitationRoute />} />,
   },
   {
     // Address confirmation links open signed out or on the limited screen for an unconfirmed address.
     path: PUBLIC_AUTH_ENTRY_PATHS.emailVerification,
     errorElement: <RouteError />,
     element: (
-      <Suspense fallback={<RouteLoading />}>
-        <VerifyEmail />
-      </Suspense>
+      <LocalizedRoute
+        render={() => (
+          <Suspense fallback={<RouteLoading />}>
+            <VerifyEmail />
+          </Suspense>
+        )}
+      />
     ),
   },
   {
@@ -223,16 +247,20 @@ export const router = createBrowserRouter([
     path: PUBLIC_AUTH_ENTRY_PATHS.passwordReset,
     errorElement: <RouteError />,
     element: (
-      <Suspense fallback={<RouteLoading />}>
-        <ResetPassword />
-      </Suspense>
+      <LocalizedRoute
+        render={() => (
+          <Suspense fallback={<RouteLoading />}>
+            <ResetPassword />
+          </Suspense>
+        )}
+      />
     ),
   },
   {
     // A navigation miss is not a render failure. Keep it out of RouteError's reload-only path and
     // give stale bookmarks and mistyped URLs a stable route back into the product.
     path: '*',
-    element: <NotFound />,
+    element: <LocalizedRoute render={() => <NotFound />} />,
     errorElement: <RouteError />,
   },
 ])

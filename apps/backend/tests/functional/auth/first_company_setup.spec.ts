@@ -190,7 +190,7 @@ test.group('authenticated first company setup', (group) => {
       [{ weekStartsOn: 1, timeZone: null }, 422],
       [{ weekStartsOn: 1, timeZone: '' }, 422],
       [{ weekStartsOn: '1', timeZone: 'Etc/GMT' }, 422],
-      [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: 'fr' }, 422],
+      [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: 'xx-unsupported' }, 422],
       [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: null }, 422],
       [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: '' }, 422],
       [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: 123 }, 422],

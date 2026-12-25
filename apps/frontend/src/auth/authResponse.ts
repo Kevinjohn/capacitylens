@@ -1,7 +1,7 @@
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import type { ApiResult } from '@/api/queryClient'
 import { useStore } from '@/store/useStore'
-import { m, resolveSupportedLanguage } from '@/i18n'
+import { m, readDocumentDefaultLanguage, resolveSupportedLanguage } from '@/i18n'
 import type { AccessGate, AdmissionSummary, AuthStatusResult } from './authStatus'
 import { parseAuthUser } from './validateAuthUser'
 
@@ -48,7 +48,9 @@ function parseSignInResult(body: unknown): AuthStatusResult {
     passwordResetEmail: fields?.passwordResetEmail === true,
     allowOpenSignUp: fields?.allowOpenSignUp === true,
     defaultLanguage: resolveSupportedLanguage(
-      typeof fields?.defaultLanguage === 'string' ? fields.defaultLanguage : undefined
+      typeof fields?.defaultLanguage === 'string'
+        ? fields.defaultLanguage
+        : readDocumentDefaultLanguage()
     ),
   }
 }

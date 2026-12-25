@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { APP_NAME } from '@capacitylens/shared/brand'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { readInvitationPreview } from '@/account/invitationSignUpApi'
@@ -57,9 +57,11 @@ function SignedInInvitationCard({
   reload = () => window.location.reload(),
 }: SignedInInvitationGateProps & { token: string | undefined }) {
   const linkState = useInvitationLinkState(token)
+  const activeLocale = useLocale()
   useEffect(() => {
+    void activeLocale
     document.title = `${m.signed_in_invitation_title()} · ${APP_NAME}`
-  }, [])
+  }, [activeLocale])
   const signOut = () =>
     signOutAndReload({
       reload: () => {

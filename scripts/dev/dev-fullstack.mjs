@@ -141,25 +141,32 @@ export async function runDevelopmentStack({ demo = false, capture = false } = {}
         CAPACITYLENS_MAIL_PASSWORD: '',
         CAPACITYLENS_MAIL_FROM: '',
       })
-      const acePreparations = [
-        ['migration:run', '--force', '--no-schema-generate'],
-        ['demo:prepare'],
-        ['demo:seed'],
-        // The screenshot capture dataset: more than a page of rows in every list.
-        ...(capture ? [['demo:capture']] : []),
-      ].map((args) => ['--dir', 'apps/backend', 'exec', 'node', 'ace.js', ...args])
-      // A fresh frozen install has no compiled shared-package exports yet.
-      for (const args of [
-        ['--dir', 'packages/shared', 'exec', 'tsc', '--build', 'tsconfig.build.json', '--force'],
-        ...acePreparations,
-      ]) {
-        const child = start('demo preparation', args, apiEnvironment, true)
-        const [code] = await once(child, 'exit')
-        if (code !== 0) throw new Error('Demo preparation failed')
-        if (isProcessTreeRunning(child))
-          throw new Error('Demo preparation left running descendants')
-        children.splice(children.indexOf(child), 1)
-      }
+    }
+    // A fresh frozen install has no compiled i18n or shared-package exports yet.
+    const workspaceBuilds = [
+      ['--filter', '@capacitylens/i18n', 'build'],
+      ['--dir', 'packages/shared', 'exec', 'tsc', '--build', 'tsconfig.build.json', '--force'],
+    ]
+    const preparationSteps = demo
+      ? [
+          ...workspaceBuilds,
+          ...[
+            ['migration:run', '--force', '--no-schema-generate'],
+            ['demo:prepare'],
+            ['demo:seed'],
+            // The screenshot capture dataset: more than a page of rows in every list.
+            ...(capture ? [['demo:capture']] : []),
+          ].map((args) => ['--dir', 'apps/backend', 'exec', 'node', 'ace.js', ...args]),
+        ]
+      : workspaceBuilds
+    const prepLabel = demo ? 'demo preparation' : 'workspace preparation'
+    for (const args of preparationSteps) {
+      const child = start(prepLabel, args, apiEnvironment, true)
+      const [code] = await once(child, 'exit')
+      if (code !== 0) throw new Error(`${demo ? 'Demo' : 'Workspace'} preparation failed`)
+      if (isProcessTreeRunning(child))
+        throw new Error(`${demo ? 'Demo' : 'Workspace'} preparation left running descendants`)
+      children.splice(children.indexOf(child), 1)
     }
     start('api', ['--filter', '@capacitylens/backend', 'run', 'dev'], apiEnvironment)
     if (demo) await waitUntilReady(`http://127.0.0.1:${API_PORT}/health/ready`)

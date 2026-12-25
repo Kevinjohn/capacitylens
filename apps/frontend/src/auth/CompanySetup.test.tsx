@@ -157,7 +157,7 @@ it('preselects defaultLanguage, re-renders immediately against a real compiled s
     const { fetch, requests } = stubFetch(() =>
       Response.json({ companyId: 'wayne' }, { status: 201 })
     )
-    render(
+    const { rerender } = render(
       <LocalizedCompanySetup
         defaultLanguage={'fr' as never}
         onCreated={vi.fn()}
@@ -171,7 +171,36 @@ it('preselects defaultLanguage, re-renders immediately against a real compiled s
     expect(screen.getByRole('heading', { name: '[fr] Set up your company' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('fr')
 
+    // Trigger a validation error in French, then switch to English: the visible error re-translates.
+    fireEvent.change(screen.getByLabelText('[fr] Company name'), {
+      target: { value: 'Wayne 🚀' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '[fr] Create company' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('[fr] Remove emoji or special characters.')
+
     fireEvent.change(languageSelect, { target: { value: 'en' } })
+    expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Remove emoji or special characters.')
+    expect(document.documentElement.lang).toBe('en')
+
+    // A later prop change to defaultLanguage must not override the user's explicit selection.
+    rerender(
+      <LocalizedCompanySetup
+        defaultLanguage={'en' as never}
+        onCreated={vi.fn()}
+        onConflict={async () => false}
+        onSignOut={vi.fn()}
+      />
+    )
+    rerender(
+      <LocalizedCompanySetup
+        defaultLanguage={'fr' as never}
+        onCreated={vi.fn()}
+        onConflict={async () => false}
+        onSignOut={vi.fn()}
+      />
+    )
+    expect(screen.getByLabelText('Language')).toHaveValue('en')
     expect(screen.getByRole('heading', { name: 'Set up your company' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
 

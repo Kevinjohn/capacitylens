@@ -75,7 +75,7 @@ test.group('first company setup validator', () => {
   test('an unsupported or null language is refused with a field validation error', async ({
     assert,
   }) => {
-    for (const language of ['fr', '', null, 42]) {
+    for (const language of ['xx-unsupported', '', null, 42]) {
       const answer = await answeredThrown(() =>
         createFirstCompanyValidator.validate({
           ...request,
