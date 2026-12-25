@@ -1,31 +1,38 @@
-// Turn the VitePress build in docs/ (built from the specs/docs/ sources) into
-// standalone pages that open straight from disk (file://), with no web server
-// and no JavaScript apart from small inline enhancements tagged with
-// data-cl-keep.
+// Turn the Astro build in docs/ (built from the specs/docs/ sources) into standalone
+// pages that open straight from disk (file://), with no web server and no JavaScript
+// apart from small inline enhancements tagged with data-cl-keep.
 //
-// VitePress server-renders every page's full content into its HTML, so the
-// only things standing between the build and a double-clickable site are:
+// Astro renders every page's full content into its HTML, so the only things standing
+// between the build and a double-clickable site are:
 //   1. absolute URLs rooted at the deploy base (/capacitylens/...), which the
 //      browser resolves against the filesystem root under file://
-//   2. the hydration scripts, which need a server (and re-add search, the
-//      mobile menu and other chrome the static pages do without)
-// This script rewrites every absolute URL to a page-relative one, strips the
-// scripts and the chrome that only works with them, and deletes the now-unused
-// JS bundles. The same output still works when served over HTTP (GitHub
-// Pages), because relative links resolve the same way there.
+//   2. section index pages, which Astro writes as admin.html rather than the
+//      published admin/index.html
+//   3. Starlight's enhancement scripts, which are modules and cannot load under file://
+// The same output still works when served over HTTP (GitHub Pages), because relative
+// links resolve the same way there.
 //
 
-import { readdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import {
+  existsSync,
+  globSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, relative, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE } from '../../specs/docs/.vitepress/base.mjs';
+import { BASE, SITE_URL } from '../../specs/docs/src/site.ts';
 
 const repoDir = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const siteDir = join(repoDir, 'docs');
 
 if (!existsSync(join(siteDir, 'index.html'))) {
   console.error(
-    `docs-standalone: no build found at ${siteDir} — run \`vitepress build specs/docs\` first.`,
+    `docs-standalone: no build found at ${siteDir} — run \`astro build --root specs/docs\` first.`,
   );
   process.exit(1);
 }
@@ -36,71 +43,33 @@ const walk = (dir) =>
     return entry.isDirectory() ? walk(full) : [full];
   });
 
+// Publish each section's index page inside its folder, as its /admin/ address requires.
+const sectionPages = new Map();
+for (const source of globSync('**/index.md', { cwd: join(repoDir, 'specs/docs') })) {
+  const section = dirname(source);
+  if (section === '.' || !existsSync(join(siteDir, `${section}.html`))) continue;
+  mkdirSync(join(siteDir, section), { recursive: true });
+  renameSync(join(siteDir, `${section}.html`), join(siteDir, section, 'index.html'));
+  sectionPages.set(`${section}.html`, `${section}/index.html`);
+}
+
 const files = walk(siteDir);
-
-// Chrome that only functions with the client-side app running. Hiding it with
-// CSS (rather than surgically deleting nested markup) keeps this script free
-// of any HTML parsing.
-// The flyout is the nav bar's overflow menu, which opens on hover/focus handled
-// in script; the sidebar caret toggles a group open, which nothing can do here.
-// (Groups themselves are configured expanded, see config.mts, so hiding the
-// caret hides a control, not any links.)
-const DEAD_CHROME_CSS =
-  '<style>.VPNavBarSearch,.VPNavBarHamburger,.VPLocalNav,.VPBackdrop,.VPFlyout,' +
-  ".VPSidebarItem .caret,.vp-doc [class*='language-'] button.copy{display:none !important}</style>";
-
-// Hosted fallbacks use an absolute base-rooted link. The retained file:// script
-// changes it to a relative link when the artifact is opened from disk.
-const STANDALONE_NOT_FOUND = (hostedHomeHref) =>
-  `<main class="cl-standalone-not-found"><h1>Page not found</h1>` +
-  `<p>The page you’re looking for doesn’t exist or may have moved.</p>` +
-  `<a href="${hostedHomeHref}">Go to the documentation home</a></main>`;
-
-const STANDALONE_NOT_FOUND_CSS =
-  "<style>body{margin:0;background:#fff;color:#2c3e50;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}" +
-  '.cl-standalone-not-found{box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center}' +
-  '.cl-standalone-not-found h1{margin:0;font-size:2rem;line-height:1.25}' +
-  '.cl-standalone-not-found p{margin:1rem 0;color:#5b6472}' +
-  '.cl-standalone-not-found a{color:#3451b2;font-weight:600}</style>';
 
 // Map an absolute base-rooted URL to one relative to the page's directory.
 // A trailing slash means the directory's index page.
 const toRelative = (pageDir, absolutePath) => {
   let target = absolutePath.slice(BASE.length);
   if (target === '' || target.endsWith('/')) target += 'index.html';
+  target = sectionPages.get(target) ?? target;
   const rel = relative(pageDir, join(siteDir, target));
   return rel === '' ? 'index.html' : rel;
-};
-
-// VitePress adds the sidebar's current-page class and aria-current attribute in
-// its client-side navigation. The standalone build removes that client code, so
-// mark the matching server-rendered link while the page file and its relative
-// sidebar href are both available. This keeps the same semantic state in the
-// static pages, including links nested below a sidebar group.
-const markSidebarCurrent = (html, file) => {
-  const sidebar = html.match(/<aside class="VPSidebar"[\s\S]*?<\/aside>/)?.[0];
-  if (!sidebar) return html;
-
-  const currentFile = resolve(file);
-  const marked = sidebar.replace(
-    /<a class="VPLink link link" href="([^"]+)"([^>]*)>/g,
-    (tag, href, attributes) => {
-      const target = href.split('#', 1)[0];
-      if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) return tag;
-      if (resolve(dirname(file), target) !== currentFile) return tag;
-      if (/\baria-current=/.test(attributes)) return tag;
-      return `<a class="VPLink link link" href="${href}" aria-current="page"${attributes}>`;
-    },
-  );
-
-  return html.replace(sidebar, marked);
 };
 
 let pages = 0;
 for (const file of files.filter((f) => f.endsWith('.html'))) {
   const pageDir = dirname(file);
   let html = readFileSync(file, 'utf8');
-  // VitePress scripts go except for small inline enhancements tagged with data-cl-keep. They need
+  // Starlight's scripts go except for small inline enhancements tagged with data-cl-keep. They need
   // no bundle or network request under file://, and one rewrites the hosted 404 home link for
   // file:// access. Repeat until stable so a removal cannot splice a new tag from its neighbours.
   for (let previous; previous !== html;) {
@@ -111,49 +80,37 @@ for (const file of files.filter((f) => f.endsWith('.html'))) {
   }
 
   html = html
-    .replace(/<link rel="modulepreload"[^>]*>/g, '')
-    .replace(/<link rel="preload"[^>]*>/g, '')
-    // The stylesheet preload combo needs the plain form once scripts are gone.
-    .replace(/rel="preload stylesheet"/g, 'rel="stylesheet"')
-    .replace(/(href|src)="(\/capacitylens\/[^"]*|\/capacitylens)"/g, (_, attr, url) => {
+    .replace(/(href|src)="(\/capacitylens\/[^"]*|\/capacitylens)"/g, (attribute, name, url) => {
+      // The 404 page is served at any depth, so its home link has to stay absolute.
+      if (relative(siteDir, file) === '404.html') return attribute;
       const [path, hash] = (url.endsWith('/capacitylens') ? url + '/' : url).split('#');
-      return `${attr}="${toRelative(pageDir, path)}${hash ? '#' + hash : ''}"`;
+      return `${name}="${toRelative(pageDir, path)}${hash ? '#' + hash : ''}"`;
     })
-    .replace('</head>', `${DEAD_CHROME_CSS}</head>`)
-    // Removing VitePress scripts can leave indentation on otherwise empty lines.
-    // Normalise it here so a rebuild is both Prettier-clean and byte-for-byte stable.
+    // Removing scripts can leave indentation on otherwise empty lines.
+    // Normalise it here so a rebuild is byte-for-byte stable.
     .replace(/[^\S\r\n]+$/gm, '');
-
-  if (relative(siteDir, file) === '404.html') {
-    const hostedHomeHref = `${BASE}index.html`;
-    const notFoundContent = STANDALONE_NOT_FOUND(hostedHomeHref);
-    html = html
-      .replace(/<link rel="stylesheet"[^>]*>\s*/g, '')
-      .replace('</head>', `${STANDALONE_NOT_FOUND_CSS}</head>`)
-      .replace('<div id="app"></div>', `<div id="app">${notFoundContent}</div>`);
-    if (!html.includes(notFoundContent)) {
-      throw new Error(
-        'docs-standalone: 404 page is missing its visible message or hosted home link.',
-      );
-    }
-  }
-
-  html = markSidebarCurrent(html, file);
 
   writeFileSync(file, html);
   pages++;
 }
 
-for (const file of files.filter((f) => f.endsWith('.css'))) {
-  const css = readFileSync(file, 'utf8');
-  // Fonts sit in the same directory as the stylesheet that references them.
-  writeFileSync(file, css.replaceAll(`url(${BASE}assets/`, 'url('));
-}
-
-// The client-side app and its data are no longer referenced by anything.
-rmSync(join(siteDir, 'hashmap.json'), { force: true });
+// The scripts are no longer referenced by anything.
 for (const file of files.filter((f) => f.endsWith('.js'))) rmSync(file);
-rmSync(join(siteDir, 'assets', 'chunks'), { recursive: true, force: true });
+
+// Astro splits its sitemap into an index and parts, and lists section pages at their unpublished
+// addresses. The site keeps the single sitemap.xml that robots.txt names.
+for (const file of files.filter((f) => /sitemap-[^/]+\.xml$/.test(f))) rmSync(file);
+const locations = files
+  .filter((f) => f.endsWith('.html'))
+  .map((f) => relative(siteDir, f).replace(/(^|\/)index\.html$/, '$1'))
+  .filter((path) => path !== '404.html')
+  .sort()
+  .map((path) => `<url><loc>${SITE_URL}${path}</loc></url>`);
+writeFileSync(
+  join(siteDir, 'sitemap.xml'),
+  '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locations.join('\n')}\n</urlset>\n`,
+);
 
 // Nothing should still point at the deploy base; a leftover means a URL shape
 // this script does not know about, which would 404 under file://. Match only

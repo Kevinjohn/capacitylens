@@ -13,6 +13,10 @@ const walk = (dir) =>
 const htmlFiles = walk(siteDir).filter((file) => file.endsWith('.html'));
 const sidebarTargets = new Set();
 
+// The guide's page list only: the surrounding <nav> also repeats the header links for narrow screens.
+const sidebarOf = (html) =>
+  html.match(/<sl-sidebar-state-persist\b[\s\S]*?<\/sl-sidebar-state-persist>/)?.[0];
+
 const resolvesTo = (href, pageFile) => {
   const target = href.split('#', 1)[0];
   return target && resolve(dirname(pageFile), target) === pageFile;
@@ -20,10 +24,10 @@ const resolvesTo = (href, pageFile) => {
 
 for (const file of htmlFiles) {
   const html = readFileSync(file, 'utf8');
-  const sidebar = html.match(/<aside class="VPSidebar"[\s\S]*?<\/aside>/)?.[0];
+  const sidebar = sidebarOf(html);
   if (!sidebar) continue;
 
-  for (const [, href] of sidebar.matchAll(/<a class="VPLink link link" href="([^"]+)"/g)) {
+  for (const [, href] of sidebar.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
     const target = href.split('#', 1)[0];
     if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) continue;
     const targetFile = resolve(dirname(file), target);
@@ -48,9 +52,9 @@ for (const file of htmlFiles) {
 
 for (const targetFile of sidebarTargets) {
   const html = readFileSync(targetFile, 'utf8');
-  const sidebar = html.match(/<aside class="VPSidebar"[\s\S]*?<\/aside>/)?.[0] ?? '';
+  const sidebar = sidebarOf(html) ?? '';
   const sidebarCurrent = [
-    ...sidebar.matchAll(/<a class="VPLink link link" href="([^"]+)"[^>]*aria-current="page"/g),
+    ...sidebar.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*aria-current="page"/g),
   ];
   const correctSidebarCurrent = sidebarCurrent.filter(([, href]) =>
     resolvesTo(href, targetFile),

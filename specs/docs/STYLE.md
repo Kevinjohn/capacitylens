@@ -160,8 +160,8 @@ to make it look substantial.
   expected output (or the relevant part of it) shown after.
 - **No cards.** Prose, lists, tables and steps only. Tables are for genuinely tabular
   facts (role × permission); never for layout.
-- **Warnings earn their box.** Use a `::: warning` container only when ignoring it
-  loses data or locks someone out. Use `::: tip` sparingly; most tips are just the
+- **Warnings earn their box.** Use a `:::caution` container only when ignoring it
+  loses data or locks someone out. Use `:::tip` sparingly; most tips are just the
   next sentence.
 - **Links say where they go.** "See [Backups and restore](self-hosting/backups-and-restore.md)",
   never "see here" or "click this".

@@ -2,7 +2,7 @@
 title: Install CapacityLens
 description: Choose a Linux release archive, a tagged source build or Docker Compose.
 next:
-  text: Install without Docker
+  label: Install without Docker
   link: /self-hosting/install-without-docker
 ---
 

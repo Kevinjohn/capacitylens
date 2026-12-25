@@ -1,0 +1,67 @@
+---
+// Builds a Home / Section / Page trail from the page's place in the sidebar, so the trail always
+// matches the navigation structure.
+import { linksIn, trailToCurrent } from "../sidebar.ts";
+import { BASE } from "../site.ts";
+
+const trail = trailToCurrent(Astro.locals.starlightRoute.sidebar);
+const page = trail.at(-1);
+const groups = trail.slice(0, -1);
+---
+
+{
+  page && (
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li>
+          <a href={BASE}>Home</a>
+        </li>
+        {groups.map((group) => (
+          <li>
+            {/* A group has no page of its own, so it leads to its first link. */}
+            <a href={linksIn([group])[0]?.href}>{group.label}</a>
+          </li>
+        ))}
+        <li>
+          <span aria-current="page">{page.label}</span>
+        </li>
+      </ol>
+    </nav>
+  )
+}
+
+<style>
+  .breadcrumbs {
+    font-size: 0.875rem;
+  }
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--sl-color-gray-3);
+  }
+  li + li::before {
+    content: "/";
+    color: var(--sl-color-gray-4);
+  }
+  a {
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+  }
+  span[aria-current] {
+    color: var(--sl-color-white);
+    font-weight: 500;
+  }
+</style>

@@ -1,51 +1,51 @@
 /* Brand blue keeps the documentation visually consistent with the product. */
 :root {
-  --vp-c-brand-1: #2563eb;
-  --vp-c-brand-2: #1d4ed8;
-  --vp-c-brand-3: #3b82f6;
-  --vp-c-brand-soft: rgba(37, 99, 235, 0.14);
+  --sl-color-accent-low: #dbe6fd;
+  --sl-color-accent: #2563eb;
+  --sl-color-accent-high: #1d4ed8;
+  --sl-color-bg-nav: var(--sl-color-bg);
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.125rem;
+  /* The narrow-screen outline bar needs a script, so no space is kept for it. */
+  --sl-mobile-toc-height: 0rem;
 }
 
-.dark {
-  --vp-c-brand-1: #60a5fa;
-  --vp-c-brand-2: #3b82f6;
-  --vp-c-brand-3: #2563eb;
-  --vp-c-brand-soft: rgba(96, 165, 250, 0.16);
+/* The home page has no sidebar; keep its text at the same comfortable width as every other page. */
+:root:not([data-has-sidebar]) {
+  --sl-content-width: 45rem;
 }
 
-/* Code blocks are dark on the light page: terminals and code samples should read
-   as terminals. #24292e is the canvas of the github-dark syntax theme set in
-   config.mts, so tokens and background come from the same palette. */
-:root {
-  --vp-code-block-bg: #24292e;
-  --vp-code-lang-color: rgba(235, 235, 245, 0.5);
-  --vp-code-line-highlight-color: rgba(255, 255, 255, 0.08);
-  --vp-code-line-number-color: rgba(235, 235, 245, 0.4);
-  --vp-code-copy-code-bg: rgba(255, 255, 255, 0.08);
-  --vp-code-copy-code-hover-bg: rgba(255, 255, 255, 0.16);
-  --vp-code-copy-code-border-color: rgba(255, 255, 255, 0.14);
-  --vp-code-copy-code-hover-border-color: rgba(255, 255, 255, 0.24);
-  --vp-code-copy-code-active-text: rgba(235, 235, 245, 0.8);
+/* This divider separates the theme picker, which a light-only site does not have. */
+.header .social-icons::after {
+  display: none;
 }
 
-.vp-doc {
-  font-size: 16px;
-  line-height: 1.7;
+/* The breadcrumb panel sits directly on the article, and collapses on the home page, which has none. */
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
 }
 
-.vp-doc img {
-  border: 1px solid var(--vp-c-divider);
+/* Some pages open with a paragraph of retired anchor ids, which must not push the heading down. */
+.sl-markdown-content .sl-heading-wrapper.level-h1 {
+  margin-top: 0;
+}
+
+.sl-markdown-content img {
+  border: 1px solid var(--sl-color-gray-5);
   border-radius: 6px;
   max-width: 100%;
 }
 
 /* Click a screenshot to open its viewport-fitted overlay. The build-time markup
-   in .vitepress/lightbox.mts uses one checkbox, so opening and closing by click
+   in src/markdown.ts uses one checkbox, so opening and closing by click
    or Space does not add history entries. The standalone build retains the small
    keyboard handler that lets Escape or Tab close an open overlay. */
 
 /* The checkbox must remain focusable and operable with Space, so it cannot use display:none or hidden. */
-.vp-doc .cl-toggle {
+.sl-markdown-content .cl-toggle {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -54,19 +54,19 @@
   white-space: nowrap;
 }
 
-.vp-doc label.cl-zoom {
+.sl-markdown-content label.cl-zoom {
   display: inline-block;
   cursor: zoom-in;
 }
 
 /* Show the invisible checkbox’s keyboard focus on the image so focus remains visible. */
-.vp-doc label.cl-zoom:hover img,
-.vp-doc .cl-toggle:focus-visible + label.cl-zoom img {
-  border-color: var(--vp-c-brand-1);
+.sl-markdown-content label.cl-zoom:hover img,
+.sl-markdown-content .cl-toggle:focus-visible + label.cl-zoom img {
+  border-color: var(--sl-color-accent);
 }
 
-.vp-doc .cl-toggle:focus-visible + label.cl-zoom img {
-  outline: 2px solid var(--vp-c-brand-1);
+.sl-markdown-content .cl-toggle:focus-visible + label.cl-zoom img {
+  outline: 2px solid var(--sl-color-accent);
   outline-offset: 3px;
 }
 
@@ -74,7 +74,9 @@
   display: none;
   position: fixed;
   inset: 0;
-  /* Above everything VitePress positions, including the sticky navbar. */
+  /* Starlight spaces adjacent blocks, which would leave a strip of page above the overlay. */
+  margin: 0;
+  /* Above everything Starlight positions, including the fixed header. */
   z-index: 200;
   align-items: center;
   justify-content: center;
@@ -87,6 +89,11 @@
   padding: clamp(1rem, 4vw, 3rem);
   background: rgba(15, 23, 42, 0.92);
   cursor: zoom-out;
+}
+
+/* Starlight isolates the article's stacking context, which would leave the header and sidebars above the overlay. */
+.main-pane:has(.cl-toggle:checked) {
+  isolation: auto;
 }
 
 /* Each toggle controls only its adjacent overlay; a general sibling selector would reveal later screenshots too. */
@@ -141,13 +148,13 @@ html:has(.cl-toggle:checked) {
    the step, so the whole route stays scannable; the lightbox still opens it full
    size. Numbers are drawn as badges because a grid item loses its list marker.
    On a narrow screen the thumbnail sits above the step text instead. */
-.vp-doc .steps > ol {
+.sl-markdown-content .steps > ol {
   list-style: none;
   padding-left: 0;
   counter-reset: step;
 }
 
-.vp-doc .steps > ol > li {
+.sl-markdown-content .steps > ol > li {
   counter-increment: step;
   position: relative;
   display: grid;
@@ -158,7 +165,7 @@ html:has(.cl-toggle:checked) {
   padding-left: 2.75rem;
 }
 
-.vp-doc .steps > ol > li::before {
+.sl-markdown-content .steps > ol > li::before {
   content: counter(step);
   position: absolute;
   top: 0.1rem;
@@ -166,7 +173,7 @@ html:has(.cl-toggle:checked) {
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 50%;
-  background: var(--vp-c-brand-1);
+  background: var(--sl-color-accent);
   color: #fff;
   font-weight: 600;
   font-size: 0.95rem;
@@ -174,45 +181,45 @@ html:has(.cl-toggle:checked) {
   text-align: center;
 }
 
-.vp-doc .steps > ol > li > * {
+.sl-markdown-content .steps > ol > li > * {
   grid-column: 1 / -1;
 }
 
-.vp-doc .steps > ol > li > p:first-child:has(> label.cl-zoom) {
+.sl-markdown-content .steps > ol > li > p:first-child:has(> label.cl-zoom) {
   grid-column: 2;
   grid-row: 1 / span 9;
   margin: 0.2rem 0 0;
 }
 
-.vp-doc .steps > ol > li:has(> p:first-child > label.cl-zoom) > :not(:first-child) {
+.sl-markdown-content .steps > ol > li:has(> p:first-child > label.cl-zoom) > :not(:first-child) {
   grid-column: 1;
 }
 
-.vp-doc .steps > ol > li > p:first-child:not(:has(> label.cl-zoom)),
-.vp-doc .steps > ol > li:has(> p:first-child > label.cl-zoom) > p:nth-child(2) {
+.sl-markdown-content .steps > ol > li > p:first-child:not(:has(> label.cl-zoom)),
+.sl-markdown-content .steps > ol > li:has(> p:first-child > label.cl-zoom) > p:nth-child(2) {
   margin-top: 0;
 }
 
 @media (max-width: 640px) {
-  .vp-doc .steps > ol > li {
+  .sl-markdown-content .steps > ol > li {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .vp-doc .steps > ol > li > p:first-child:has(> label.cl-zoom),
-  .vp-doc .steps > ol > li:has(> p:first-child > label.cl-zoom) > :not(:first-child) {
+  .sl-markdown-content .steps > ol > li > p:first-child:has(> label.cl-zoom),
+  .sl-markdown-content .steps > ol > li:has(> p:first-child > label.cl-zoom) > :not(:first-child) {
     grid-column: 1;
     grid-row: auto;
   }
 
-  .vp-doc .steps > ol > li > p:first-child:has(> label.cl-zoom) {
+  .sl-markdown-content .steps > ol > li > p:first-child:has(> label.cl-zoom) {
     margin-bottom: 0.75rem;
   }
 }
 
 /* Tables fill the text column instead of shrinking to their content.
-   (VitePress defaults tables to display:block for horizontal scrolling, which
+   (Starlight defaults tables to display:block for horizontal scrolling, which
    also makes them shrink-to-fit; our tables are narrow enough not to need it.) */
-.vp-doc table {
+.sl-markdown-content table {
   display: table;
   width: 100%;
 }
@@ -220,35 +227,25 @@ html:has(.cl-toggle:checked) {
 /* Top-align cell content: with tall rows (the glossary), a vertically centred
    term floats awkwardly, and a deep link anchored to it would land with the
    row's first lines above the fold. */
-.vp-doc td,
-.vp-doc th {
+.sl-markdown-content td,
+.sl-markdown-content th {
   vertical-align: top;
 }
 
-/* Anchor targets inside table cells (the glossary's term ids) need the same
-   sticky-navbar clearance VitePress gives headings, or deep links land with
-   the row hidden behind the navbar. */
-.vp-doc table span[id] {
-  scroll-margin-top: calc(var(--vp-nav-height) + 24px);
-}
-
 /* Step results quoted after a command read quieter than the command itself. */
-.vp-doc blockquote {
+.sl-markdown-content blockquote {
   font-size: 0.9375rem;
 }
 
-/* The published site has no client-side menu. Keep each track reachable on
-   narrow screens with a native details element that works without JavaScript. */
-.guide-links {
-  display: none;
-  font-size: 0.875rem;
-}
-
+/* Lists the guide's pages above the article where the sidebar is behind the menu button. */
 .guide-navigation {
+  display: none;
+  margin-top: 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--vp-c-divider);
+  border: 1px solid var(--sl-color-gray-5);
   border-radius: 6px;
-  background: var(--vp-c-bg-soft);
+  background: var(--sl-color-gray-7);
+  font-size: 0.875rem;
 }
 
 .guide-navigation summary {
@@ -266,60 +263,16 @@ html:has(.cl-toggle:checked) {
 }
 
 .guide-navigation a[aria-current="page"] {
-  color: var(--vp-c-brand-1);
+  color: var(--sl-color-accent);
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 
-/* The standalone build does not run VitePress's client-side active-link
-   update. Keep the current page visible in the sidebar with a marker, a soft
-   background and stronger text so the state does not rely on colour alone. */
-.VPSidebarItem .item > .link[aria-current="page"] {
-  position: relative;
-  margin-inline: -6px;
-  padding-inline: 6px;
-  border-radius: 4px;
-  background: var(--vp-c-brand-soft);
-}
-
-.VPSidebarItem .item > .link[aria-current="page"]::before {
-  position: absolute;
-  inset-block: 4px;
-  inset-inline-start: -6px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--vp-c-brand-1);
-  content: "";
-}
-
-.VPSidebarItem .item > .link[aria-current="page"] .text {
-  color: var(--vp-c-brand-1);
-  font-weight: 700;
-}
-
-@media (max-width: 959px) {
-  /* VitePress moves this sidebar off-canvas and expects JavaScript to open it.
-     The shipped site removes that script, so remove the duplicate from the
-     accessibility tree and use the native guide menu above the page instead. */
-  .VPSidebar {
-    display: none !important;
-  }
-
-  .guide-links {
-    display: block;
-    margin-top: 0;
-  }
-
+/* The width at which Starlight moves the sidebar behind the menu button. */
+@media (max-width: 49.99rem) {
   .guide-navigation {
     display: block;
-    margin-bottom: 0.75rem;
   }
-}
-
-/* The per-page feedback link closes every guide, whether or not it has previous/next links. */
-.page-feedback {
-  margin: 32px 0 0;
-  font-size: 14px;
 }

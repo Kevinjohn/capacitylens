@@ -26,7 +26,7 @@ const capture = (match: RegExpMatchArray, index: number): string => {
   return value
 }
 
-// The prose body only. VitePress renders navigation chrome around it that has no
+// The prose body only. Starlight renders navigation chrome around it that has no
 // screenshots in it, and counting images there would make the coverage check noise.
 const articleOf = (html: string) => {
   const start = html.indexOf('<main')
