@@ -1,8 +1,3 @@
-/* No space for the narrow-screen outline bar, which astro.config.mts turns off. */
-:root {
-  --sl-mobile-toc-height: 0rem;
-}
-
 /* Quick-start steps: wrap an ordered list in <div class="steps"> and start each
    item that has a screenshot with it. The screenshot becomes a thumbnail beside
    the step, so the whole route stays scannable; selecting it still opens it full

@@ -69,13 +69,16 @@ describe('docs screenshots', () => {
 })
 
 describe('docs scripts', () => {
-  it('ships no script a page opened from disk could not load', () => {
-    // Browsers block module files and imports under file://, so a script that is not inline
-    // would work on the hosted site and silently fail in the standalone copy.
+  it('inlines every script a page opened from disk needs', () => {
+    // Browsers block module files and imports under file://. Search and the outline's highlighting
+    // work only when served; anything else that is not inline would silently fail from disk.
+    const servedOnly = /\ssrc="[^"]*\/(?:Search|(?:Mobile)?TableOfContents)\.astro_[^"/]*\.js"/
     const offenders = pages.flatMap((page) => {
       const scripts = [...page.html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
       const unloadable = scripts.filter(
-        (match) => /\ssrc=/.test(capture(match, 1)) || /\bimport\b/.test(capture(match, 2))
+        (match) =>
+          (/\ssrc=/.test(capture(match, 1)) && !servedOnly.test(capture(match, 1))) ||
+          /\bimport\b/.test(capture(match, 2))
       )
       return unloadable.length > 0 ? [{ name: page.name, count: unloadable.length }] : []
     })

@@ -5,20 +5,15 @@
 // only things standing between the build and a double-clickable site are:
 //   1. absolute URLs rooted at the deploy base (/capacitylens/...), which the
 //      browser resolves against the filesystem root under file://
-//   2. the code block script, which Astro links as a separate module file
-//   3. section index pages, which Astro writes as admin.html rather than the
-//      published admin/index.html
+//   2. scripts that Astro links as separate module files
 // The same output still works when served over HTTP (GitHub Pages), because relative
 // links resolve the same way there.
 //
 
 import {
   existsSync,
-  globSync,
-  mkdirSync,
   readdirSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -42,16 +37,6 @@ const walk = (dir) =>
     return entry.isDirectory() ? walk(full) : [full];
   });
 
-// Publish each section's index page inside its folder, as its /admin/ address requires.
-const sectionPages = new Map();
-for (const source of globSync('**/index.md', { cwd: join(repoDir, 'specs/docs') })) {
-  const section = dirname(source);
-  if (section === '.' || !existsSync(join(siteDir, `${section}.html`))) continue;
-  mkdirSync(join(siteDir, section), { recursive: true });
-  renameSync(join(siteDir, `${section}.html`), join(siteDir, section, 'index.html'));
-  sectionPages.set(`${section}.html`, `${section}/index.html`);
-}
-
 const files = walk(siteDir);
 
 // Map an absolute base-rooted URL to one relative to the page's directory.
@@ -59,7 +44,8 @@ const files = walk(siteDir);
 const toRelative = (pageDir, absolutePath) => {
   let target = absolutePath.slice(BASE.length);
   if (target === '' || target.endsWith('/')) target += 'index.html';
-  target = sectionPages.get(target) ?? target;
+  // Starlight links a section page as admin.html, but it is published as admin/index.html.
+  if (!existsSync(join(siteDir, target))) target = target.replace(/\.html$/, '/index.html');
   const rel = relative(pageDir, join(siteDir, target));
   return rel === '' ? 'index.html' : rel;
 };
@@ -68,12 +54,12 @@ let pages = 0;
 for (const file of files.filter((f) => f.endsWith('.html'))) {
   const pageDir = dirname(file);
   const html = readFileSync(file, 'utf8')
-    // Browsers refuse to load module files under file://, so the code block script goes inline.
-    .replace(
-      /<script type="module" src="\/capacitylens\/([^"]+)"><\/script>/g,
-      (_, script) =>
-        `<script type="module">${readFileSync(join(siteDir, script), 'utf8').trim()}</script>`,
-    )
+    // Browsers refuse to load module files under file://, so self-contained scripts go inline.
+    // Search and the "On this page" outline import other modules, so they work only when served.
+    .replace(/<script type="module" src="\/capacitylens\/([^"]+)"><\/script>/g, (tag, script) => {
+      const source = readFileSync(join(siteDir, script), 'utf8').trim();
+      return /\bimport\b/.test(source) ? tag : `<script type="module">${source}</script>`;
+    })
     .replace(/(href|src)="(\/capacitylens\/[^"]*|\/capacitylens)"/g, (attribute, name, url) => {
       // The 404 page is served at any depth, so its links have to stay absolute.
       if (relative(siteDir, file) === '404.html') return attribute;

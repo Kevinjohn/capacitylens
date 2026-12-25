@@ -4,6 +4,7 @@ import { defineConfig, passthroughImageService } from "astro/config";
 import starlightImageZoom from "starlight-image-zoom";
 import { ports } from "../../packages/tooling/ports.mjs";
 import { siteLinks } from "./src/markdown.ts";
+import { sectionPages } from "./src/sectionPages.ts";
 import { sidebar } from "./src/sidebar.ts";
 import { BASE, SITE_URL } from "./src/site.ts";
 
@@ -32,6 +33,7 @@ export default defineConfig({
   },
 
   integrations: [
+    sectionPages(),
     starlight({
       title: "CapacityLens",
       description:
@@ -43,15 +45,9 @@ export default defineConfig({
       sidebar,
       routeMiddleware: "./src/routeData.ts",
       customCss: ["./src/styles/custom.css"],
-      components: {
-        Footer: "./src/components/Footer.astro",
-        // Its script shares a module with the desktop outline's, and file:// pages cannot load modules.
-        MobileTableOfContents: "./src/components/Empty.astro",
-      },
+      components: { Footer: "./src/components/Footer.astro" },
       // Apply Starlight's Markdown handling to specs/docs itself rather than src/content/docs.
       markdown: { processedDirs: ["."] },
-      // Search fetches its index, which file:// pages cannot do.
-      pagefind: false,
     }),
   ],
 });

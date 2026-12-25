@@ -248,7 +248,8 @@ failure paths, including missing or invalid configuration.
 
 Edit Markdown in `specs/docs/`; `docs/` is generated site output and is not committed. Run
 `pnpm run docs:build` after changing documentation to check links and navigation; `docs/` then
-holds a copy that opens from disk with no server. GitHub Pages publishes only when an authorised
+holds a copy that opens from disk with no server. Search needs one: run
+`pnpm run docs:preview`. GitHub Pages publishes only when an authorised
 maintainer runs `gh workflow run pages.yml --ref main`, which builds the site from `main` in that
 run; publishing a release does not update the site. The workflow accepts only `main`, so merge the
 source before publishing.
