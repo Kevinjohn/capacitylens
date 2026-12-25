@@ -1,4 +1,4 @@
-import { m } from '@/i18n'
+import { m, readActiveDateLocale } from '@/i18n'
 import { DomainError } from '@capacitylens/shared/domain/errors'
 import type { DomainErrorCode } from '@capacitylens/shared/domain/errors'
 import type { PackageErrorCode } from '@capacitylens/shared/api/httpErrors'
@@ -41,7 +41,9 @@ const DOMAIN_ERROR_MESSAGES: Record<DomainErrorCode, () => string> = {
   E_DATE_REVERSED: m.domain_error_date_reversed,
   // This message interpolates the span cap, so it needs a wrapper rather than a bare reference.
   E_DATE_SPAN_TOO_LONG: () =>
-    m.domain_error_date_span_too_long({ max: MAX_SPAN_DAYS.toLocaleString('en-GB') }),
+    m.domain_error_date_span_too_long({
+      max: MAX_SPAN_DAYS.toLocaleString(readActiveDateLocale()),
+    }),
   E_TIME_OFF_RESOURCE_INVALID: m.domain_error_time_off_resource_invalid,
   E_TIME_OFF_RESOURCE_INACTIVE: m.domain_error_time_off_resource_inactive,
   E_TIME_OFF_EXTERNAL_RESOURCE: m.domain_error_time_off_external_resource,

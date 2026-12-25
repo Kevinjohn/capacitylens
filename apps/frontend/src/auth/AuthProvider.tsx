@@ -1,4 +1,5 @@
 import { CompanySetup } from './CompanySetup'
+import { CompanySetupRecoveryError } from './companySetupError'
 import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { readFreshBootstrapDirectory } from './useCompanySummaries'
@@ -431,7 +432,7 @@ function AuthenticatedAppProvider({
             acceptPass: isAdoptedOwner,
           })
           if (!next || next.kind === 'error') {
-            throw new Error('Could not verify company access. Refresh the page to try again.')
+            throw new CompanySetupRecoveryError('conflict_verify_failed')
           }
           if (next.kind === 'signIn') return true
           return next.kind === 'pass' && isAdoptedOwner(next)
@@ -443,7 +444,7 @@ function AuthenticatedAppProvider({
             next.kind === 'error' ||
             (next.kind === 'pass' && next.companySetupRequired)
           ) {
-            throw new Error('Company created; session refresh failed. Try refreshing the page.')
+            throw new CompanySetupRecoveryError('refresh_failed')
           }
         }}
       />

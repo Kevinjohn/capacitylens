@@ -28,7 +28,7 @@ for a new one.
 
 ## Set up your company
 
-![Set up your company screen with Company name, Week starts on, Time zone and Create company](../screenshots/flows/company_first_run_setup.jpg)
+![Set up your company screen with Company name, Language, Week starts on, Time zone and Create company](../screenshots/flows/company_first_run_setup.jpg)
 
 Enter **Company name**, choose the company's **Language**, choose whether the week starts on Monday or Sunday, and choose the company's
 time zone. Changing **Language** updates the setup screen straight away, and Editors and higher can change the company's **Language** later in **Settings → Data and support → Company details**. The reminder below **Time zone** applies to **Week starts on** and **Time zone**: check them before you select **Create company** because you can’t change them in Settings later. A

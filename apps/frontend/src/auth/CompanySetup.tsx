@@ -20,9 +20,14 @@ import {
   useLocale,
 } from '@/i18n'
 import type { Locale } from '@/i18n'
+import { CompanySetupRecoveryError } from './companySetupError'
+import type { CompanySetupRecoveryErrorCode } from './companySetupError'
 
 type SetupError =
-  { kind: 'name'; value: string } | { kind: 'message'; text: string } | { kind: 'failed' }
+  | { kind: 'name'; value: string }
+  | { kind: 'message'; text: string }
+  | { kind: 'failed' }
+  | { kind: 'recovery'; code: CompanySetupRecoveryErrorCode }
 
 /** Collects the company name, language and fixed calendar convention after native identity authentication. */
 export function CompanySetup({
@@ -77,9 +82,13 @@ export function CompanySetup({
       }
       await onCreated()
     } catch (failure) {
-      setError(
-        failure instanceof Error ? { kind: 'message', text: failure.message } : { kind: 'failed' }
-      )
+      if (failure instanceof CompanySetupRecoveryError) {
+        setError({ kind: 'recovery', code: failure.code })
+      } else {
+        setError(
+          failure instanceof Error ? { kind: 'message', text: failure.message } : { kind: 'failed' }
+        )
+      }
     } finally {
       setBusy(false)
     }
@@ -92,7 +101,11 @@ export function CompanySetup({
         ? resolveNameFailureMessage(error.value)
         : error.kind === 'failed'
           ? m.company_setup_failed()
-          : error.text
+          : error.kind === 'recovery'
+            ? error.code === 'conflict_verify_failed'
+              ? m.company_setup_conflict_verify_failed()
+              : m.company_setup_refresh_failed()
+            : error.text
 
   return (
     <main className="flex min-h-screen items-center justify-center p-6" data-testid="company-setup">

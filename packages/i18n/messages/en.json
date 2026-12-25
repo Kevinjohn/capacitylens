@@ -64,6 +64,8 @@
   "company_setup_create": "Create company",
   "company_setup_sign_out": "Sign out",
   "company_setup_failed": "Company setup failed. Try again.",
+  "company_setup_conflict_verify_failed": "Could not verify company access. Refresh the page to try again.",
+  "company_setup_refresh_failed": "Company created; session refresh failed. Try refreshing the page.",
   "settings_features_heading": "Scheduling features",
   "settings_display_heading": "My display",
   "settings_support_heading": "Data and support",
