@@ -3,8 +3,6 @@ title: How it compares
 description: A factual comparison of CapacityLens with a spreadsheet, Float, Forecast and Resource Guru, including when each is the better choice.
 ---
 
-# How it compares
-
 Pick the tool that fits how your agency plans. CapacityLens answers one question: who is free
 next week?
 

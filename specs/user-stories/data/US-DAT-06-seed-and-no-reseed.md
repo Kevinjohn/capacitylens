@@ -5,7 +5,7 @@ As an evaluator, I want to explore a demo company on the real server so that I c
 **Status:** Demo
 **Access:** Evaluator running an installed checkout or the published Docker image. Startup output includes the demo Owner sign-in.
 **Entry:** `pnpm run dev:demo` in a checkout, or the disposable Docker command in the Docker guide → sign in → demo company
-**Documentation:** [Try the demo](../../docs/getting-started/try-the-demo.md) · [Disposable Docker demo](../../docs/self-hosting/install-with-docker.md#install-with-docker)
+**Documentation:** [Try the demo](../../docs/getting-started/try-the-demo.md) · [Disposable Docker demo](../../docs/self-hosting/install-with-docker.md)
 **Source:** [dev-demo.mjs](../../../scripts/dev/dev-demo.mjs); [disposable_demo_service.ts](../../../apps/backend/app/services/disposable_demo_service.ts)
 
 ## Acceptance criteria

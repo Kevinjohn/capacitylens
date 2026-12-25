@@ -3,8 +3,6 @@ title: Sign-in and access
 description: Sign in with a password, accept an invitation, ask for approval and join your company.
 ---
 
-# Sign-in and access
-
 Everyone signs in with an email address and password. The disposable demo prints its development sign-in in the terminal. Every server requires a signed-in,
 approved company member. CapacityLens has no
 Google, Microsoft or other company sign-in.
@@ -78,7 +76,7 @@ contains your email address or the product name.
 Select **Forgot password?** when it appears on the sign-in page. Check the email address, then choose
 **Email reset link**. **Back to sign in** returns you to the password form. If recovery is unavailable or
 the email does not arrive, contact the installer. The installer’s
-[stopped-server recovery command](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password)
+[stopped-server recovery command](/self-hosting/backups-and-restore#recover-a-sole-owners-local-password)
 applies to an eligible sole Owner.
 
 Transferring ownership, importing company data and anonymising every person in the company ask for

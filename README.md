@@ -22,7 +22,7 @@ Self-hosted resource-scheduling and capacity-planning:
 - **Your own server, one SQLite file** — Linux + Node 24 + same-machine HTTPS proxy; Export JSON
   any time
 
-<a href="specs/docs/screenshots/demo.mp4">
+<a href="specs/docs/public/screenshots/demo.mp4">
   <img alt="A 60-second walkthrough of the CapacityLens demo: the schedule scrolls through 37 people in seven disciplines, an over-capacity day shows in red, a tentative booking is reassigned to a colleague, a free week is booked by dragging across three days, the schedule zooms out to four weeks, the Resources list moves to its second page and is searched, a client, a project and a person are added, the new person is booked onto the new project, and the Overview shows free days per person for the weeks ahead." src="specs/docs/screenshots/demo.gif">
 </a>
 

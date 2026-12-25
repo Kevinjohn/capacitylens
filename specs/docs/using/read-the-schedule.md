@@ -8,8 +8,6 @@ next: false
 <span id="read-the-schedule"></span>
 <span id="steps"></span>
 
-# Schedule
-
 Schedule shows the visible resources’ bookings and time off, day by day. Use it to find your own work and
 see who is busy.
 

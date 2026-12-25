@@ -9,8 +9,6 @@ next: false
 <span id="work-your-admin-can-own"></span>
 <span id="what-s-next"></span>
 
-# Owner responsibilities
-
 Three decisions stay with you: transferring ownership, importing a replacement schedule and
 anonymising every person. Your Admin runs everything else in the company, including invitations and
 approving new people. The installer handles installation, email delivery, backups and upgrades.

@@ -8,8 +8,6 @@ next: false
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
-# Invite teammates
-
 Invite people, choose what they can do, and later change or stop their access. Only an Owner or
 Admin can do this. An Editor or Viewer who opens **Team & access** sees a note pointing to
 **Account** instead of **Invite someone**.
@@ -37,7 +35,7 @@ Each link works once and expires after seven days. When email delivery is config
 never shown in CapacityLens; when email delivery is not configured, the link is shown once in the
 dialog and cannot be read back after closing it. **Resend** issues a fresh link (emailed or
 copyable) and stops the old one working. An invitation never adds the person to the schedule:
-[link their membership to a Resource](#change-a-member-s-role-or-schedule-row) after they join.
+[link their membership to a Resource](#change-a-members-role-or-schedule-row) after they join.
 
 <span id="what-the-invitee-sees"></span>
 
@@ -85,8 +83,6 @@ to copy when mail is not configured). A row that expires while the list is open 
 and offers neither action: create a new invitation for the unregistered address, which replaces
 the expired one. Acceptance removes the row. Someone who already
 accepted should sign in and [check their access](/sign-in/#when-you-see-a-limited-screen).
-
-<span id="change-a-members-role-or-schedule-row"></span>
 
 ## Change a member's role or schedule row
 

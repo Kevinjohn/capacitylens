@@ -8,8 +8,6 @@ next: false
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
-# Add people to the schedule
-
 Give each person a row on Schedule so you can book their work and time off. They don't need a
 sign-in. Editors, Admins and the Owner can add and edit people; Viewers cannot.
 

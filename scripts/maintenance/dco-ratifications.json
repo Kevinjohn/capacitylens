@@ -18,5 +18,9 @@
   "7688ac038b943ff38e8bd9c0984d3864efed403f": {
     "ratifierEmail": "kevinjohngallagher@hotmail.com",
     "attestationCommit": "79a154f2915eb39952d99504f1fcb55220bf5d72"
+  },
+  "fed2441c63b1f245f47ce090c8566c5a705d60b2": {
+    "ratifierEmail": "kevinjohngallagher@hotmail.com",
+    "attestationCommit": "6991b85eba6cbdd928fc1959a909bafb1f000b3e"
   }
 }

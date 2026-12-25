@@ -3,8 +3,6 @@ title: Philosophy
 description: What CapacityLens deliberately does not do, the rules it follows when adding settings, and the standing decisions you notice in daily use.
 ---
 
-# Philosophy
-
 CapacityLens answers one question for small agencies: who is free next week? This page explains what it leaves out and why. The full list of standing
 decisions is in [DECISIONS.md](https://github.com/Kevinjohn/capacitylens/blob/main/specs/decisions.md).
 

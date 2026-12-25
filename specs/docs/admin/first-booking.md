@@ -9,8 +9,6 @@ next: false
 <span id="steps"></span>
 <span id="what-s-next"></span>
 
-# Make the first booking
-
 Book one piece of work to check everything is ready. You need a
 [person on the schedule](/admin/add-people) and an [activity](/admin/prepare-work).
 

@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Plan work as an Editor
-
 Keep the team's plan up to date: bookings, resources, time off, clients, projects, activities and
 ordinary company settings. Admins and Owners manage membership and decide who can join. Only the
 Owner imports data, transfers ownership or anonymises all people.

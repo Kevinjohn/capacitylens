@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Check the plan as a Viewer
-
 Read the whole plan and change only your own display. Changing bookings, resources, time off or
 company settings needs the Editor role or above.
 

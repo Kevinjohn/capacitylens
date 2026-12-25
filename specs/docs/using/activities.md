@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Activities
-
 Set up the kinds of work people are booked to do, such as Wireframes, Build or Admin, and choose
 where each can be used. Only an Editor, Admin or Owner can add or change them.
 

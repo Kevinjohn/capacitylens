@@ -3,8 +3,6 @@ title: Install with Docker
 description: Run the single published CapacityLens image with Docker Compose, with optional HTTPS or disposable demo mode, and keep the database in persistent volumes.
 ---
 
-# Install with Docker
-
 Use these instructions with a release that publishes the single `ghcr.io/kevinjohn/capacitylens`
 image to GitHub Container Registry. That single container serves both the web app and the API on
 port `8787`, runs `app:upgrade` automatically on startup, and trusts forwarded client addresses from

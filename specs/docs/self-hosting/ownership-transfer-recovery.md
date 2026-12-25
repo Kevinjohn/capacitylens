@@ -3,8 +3,6 @@ title: Ownership transfer recovery
 description: Check company roles and gather diagnostics when an immediate ownership transfer has an uncertain outcome.
 ---
 
-# Ownership transfer recovery
-
 An Owner transfers ownership to an active, accessible Admin from **Team & access**. The transfer
 takes effect immediately: the selected Admin becomes Owner and the former Owner becomes Admin in
 one transaction. There is no nominee-acceptance step or pending transfer to complete later.

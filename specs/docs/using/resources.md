@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Resources
-
 Add and maintain everyone who can be booked on [Schedule](/using/read-the-schedule): your people,
 plus any placeholders and external parties. Only an Editor, Admin or Owner can change them.
 

@@ -3,8 +3,6 @@ title: Verify and hand over
 description: Check native service readiness, persistence and backup recovery, and agree who maintains hosting.
 ---
 
-# Verify and hand over
-
 Before people use the installation, confirm that the service is stable, HTTPS reaches the
 application, and its data survives a restart.
 

@@ -5,8 +5,6 @@ prev: false
 next: false
 ---
 
-# Team & access
-
 Manage company members and review access requests. To check your own role and permissions, open
 [Account](/using/account#your-access).
 

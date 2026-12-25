@@ -7,8 +7,6 @@ next: false
 
 <span id="what-s-next"></span>
 
-# Admin FAQ
-
 ## Why did inviting someone not put them on the schedule?
 
 An invitation gives sign-in access only. [Add them in Resources](/admin/add-people) to book their

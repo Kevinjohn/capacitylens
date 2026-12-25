@@ -5,7 +5,7 @@ As a hosting operator, I want to verify the pre-built archive for my server so t
 **Status:** Operator
 **Access:** Hosting operator with a supported Linux host, Node 24 and permission to prepare the installation directory.
 **Entry:** GitHub Releases → select a release with Linux archives → download the matching archive and checksum list
-**Documentation:** [Native installation](../../docs/self-hosting/install-without-docker.md#clone-install-and-build)
+**Documentation:** [Native installation](../../docs/self-hosting/install-without-docker.md#2-install-from-a-pre-built-release-tarball-recommended)
 **Source:** [Release tarballs](../../../.github/workflows/release-tarballs.yml) · [Archive builder](../../../scripts/release/build-release-archive.mjs)
 **Coverage:** [Archive layout and checksums](../../../scripts/release/build-release-archive.test.mjs)
 

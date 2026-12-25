@@ -4,8 +4,6 @@ description: Answers about native installation, authentication, backups, upgrade
 next: false
 ---
 
-# Install and operations FAQ
-
 ## Installation
 
 ### Do I need Docker?
@@ -24,7 +22,7 @@ records.
 
 ### Who creates the first company?
 
-The person who accepts the [one-time setup invitation](/self-hosting/install-without-docker#_5-open)
+The person who accepts the [one-time setup invitation](/self-hosting/install-without-docker#5-open)
 chooses a password, then
 enters **Company name** in the browser and selects **Create company**. The company opens with that
 identity as Owner. No company command or service restart is needed. See
@@ -63,7 +61,7 @@ before stopping the old service. For upgrades between stable releases, follow
 
 ### How do I recover the sole Owner's access?
 
-Follow [Recover a sole Owner's local password](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password)
+Follow [Recover a sole Owner's local password](/self-hosting/backups-and-restore#recover-a-sole-owners-local-password)
 for the stopped-server command and its required service environment. The audited command issues a
 single-use link for the eligible sole Owner. Deliver the link privately. The generic Account Kit
 reset-link command is not registered.

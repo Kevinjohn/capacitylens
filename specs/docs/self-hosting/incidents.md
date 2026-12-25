@@ -3,8 +3,6 @@ title: When something goes wrong
 description: Preserve data and credentials while diagnosing a CapacityLens service, database, backup or Owner-access incident.
 ---
 
-# When something goes wrong
-
 Preserve the database and logs before attempting recovery. Stop the service before changing release
 files, restoring a database or running an offline operator command. Never use ad hoc SQL to change
 account, membership, audit or migration records.
@@ -36,7 +34,7 @@ Use [Upgrades](/self-hosting/upgrades) for rollback and recovery.
 ## Sole Owner password recovery
 
 Confirm the target is the sole active Owner. Stop the service, then follow
-[Recover a sole Owner's local password](/self-hosting/backups-and-restore#recover-a-sole-owner-s-local-password)
+[Recover a sole Owner's local password](/self-hosting/backups-and-restore#recover-a-sole-owners-local-password)
 to run the audited command from the build directory as the service user with the service
 environment.
 
