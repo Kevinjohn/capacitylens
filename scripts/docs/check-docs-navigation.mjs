@@ -37,6 +37,12 @@ for (const file of htmlFiles) {
 }
 
 const failures = [];
+// The home and 404 pages are the only ones a reader does not reach through the sidebar.
+for (const file of htmlFiles) {
+  const page = relative(siteDir, file);
+  if (page !== 'index.html' && page !== '404.html' && !sidebarTargets.has(file))
+    failures.push(`${page}: missing from the sidebar`);
+}
 if (sidebarTargets.size === 0) {
   failures.push('no sidebar-linked pages were found');
 }

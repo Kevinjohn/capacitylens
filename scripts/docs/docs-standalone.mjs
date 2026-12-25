@@ -131,8 +131,25 @@ for (const file of walk(siteDir).filter((f) => f.endsWith('.html') || f.endsWith
     }
   }
 }
+// A section link must name an id on its page, or the reader lands at the top.
+const idsByPage = new Map();
+const idsOf = (page) => {
+  if (!idsByPage.has(page))
+    idsByPage.set(
+      page,
+      new Set([...readFileSync(page, 'utf8').matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id)),
+    );
+  return idsByPage.get(page);
+};
+for (const file of files.filter((f) => f.endsWith('.html') && relative(siteDir, f) !== '404.html')) {
+  for (const [, path, section] of readFileSync(file, 'utf8').matchAll(/href="([^"#:]*)#([^"]+)"/g)) {
+    const page = path ? resolve(dirname(file), path) : file;
+    if (existsSync(page) && !idsOf(page).has(decodeURIComponent(section)))
+      broken.push(`${relative(siteDir, file)} → ${path}#${section}`);
+  }
+}
 if (broken.length > 0) {
-  console.error(`docs-standalone: links with no file at the other end:\n  ${broken.join('\n  ')}`);
+  console.error(`docs-standalone: links with no file or section at the other end:\n  ${broken.join('\n  ')}`);
   process.exit(1);
 }
 

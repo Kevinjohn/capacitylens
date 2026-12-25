@@ -27,6 +27,9 @@ overrides:
   # GHSA-c859-jr93-m5j4).
   test-exclude>glob: ^15.0.0
   test-exclude>minimatch: ^11.0.8
+  # Astro loads svgo only for its optional SVG optimiser, which the documentation site does not use. Leaving it
+  # out keeps vulnerable domutils and css-what releases out of the tree (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr).
+  astro>svgo: '-'
 
 # pnpm 11 blocks dependency postinstall scripts by default; esbuild's is the one we
 # trust and need (it links the platform binary Vite/Vitest shell out to). Keep the

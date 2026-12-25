@@ -66,9 +66,25 @@ describe('docs screenshots', () => {
 
     expect(uncovered).toEqual([])
   })
+
+  it('ships the script that opens them', () => {
+    const inert = withScreenshots.filter(
+      (page) => !/customElements\.define\([`'"]starlight-image-zoom[`'"]/.test(page.html)
+    )
+    expect(inert.map((page) => page.name)).toEqual([])
+  })
 })
 
 describe('docs scripts', () => {
+  it('ships the theme picker, and the copy button wherever there is code', () => {
+    const missing = pages.filter(
+      (page) =>
+        !page.html.includes('starlight-theme-select`,') ||
+        (page.html.includes('class="expressive-code"') && !page.html.includes('.clipboard'))
+    )
+    expect(missing.map((page) => page.name)).toEqual([])
+  })
+
   it('inlines every script a page opened from disk needs', () => {
     // Browsers block module files and imports under file://. Search and the outline's highlighting
     // work only when served; anything else that is not inline would silently fail from disk.

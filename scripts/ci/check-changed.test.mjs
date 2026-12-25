@@ -695,6 +695,15 @@ test('a documentation-only change formats and needs no application build', () =>
   assert.equal(staticScope(['package.json']).scope, 'full')
 })
 
+test('the documentation site code is linted and type-checked like other code', () => {
+  for (const path of ['specs/docs/astro.config.mts', 'specs/docs/src/site.ts']) {
+    assert.equal(staticScope([path]).scope, 'full')
+    const steps = planChecks([path], everything)
+    assert.ok(!step(steps, 'typecheck').skip)
+    assert.ok(step(steps, 'lint: 1 file(s)').args.includes(path))
+  }
+})
+
 test('a backend source change runs the specs that import it, with the reason and a build', () => {
   const missingBuild = (path) => path !== 'apps/backend/public/assets'
   const importers = (path) =>
