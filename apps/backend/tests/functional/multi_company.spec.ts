@@ -493,14 +493,22 @@ test.group('multi-company creation and isolation', (group) => {
       email: 'invitee-b@beta.example',
     })
 
-    // Even a dual-company manager cannot revoke Company B's invitation through Company A's route.
+    // Even a dual-company manager cannot revoke or resend Company B's invitation through Company
+    // A's route, and the answer is the one a missing invitation gets.
     await MembershipFactory.merge({ scopeId: companyB, userId: ownerAId, role: 'admin' }).create()
     const inviteBId = (inviteB.body().data as { id: number }).id
-    const crossRevoke = await signedInAs(
-      client.visit('api.invitations.destroy', { companyId: companyA, id: inviteBId }),
-      ownerA
-    ).send()
-    crossRevoke.assertStatus(404)
+    for (const route of ['api.invitations.destroy', 'api.invitation_deliveries.store'] as const) {
+      const [foreign, missing] = [
+        await signedInAs(client.visit(route, { companyId: companyA, id: inviteBId }), ownerA),
+        await signedInAs(client.visit(route, { companyId: companyA, id: 999_999 }), ownerA),
+      ].map((response) => ({
+        status: response.status(),
+        body: response.body() as unknown,
+        cacheControl: response.header('cache-control'),
+      }))
+      assert.equal(missing.status, 404)
+      assert.deepEqual(foreign, missing)
+    }
     await db.from('memberships').where({ scope_id: companyB, user_id: ownerAId }).delete()
 
     // Admin A invites Carol to Company A, then Admin A is demoted before Carol accepts:

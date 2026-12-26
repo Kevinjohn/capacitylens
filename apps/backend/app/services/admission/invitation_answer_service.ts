@@ -1,6 +1,9 @@
 import { inject } from '@adonisjs/core'
 import type { Invitation } from '@kevinjohn/adonisjs-account-kit/types'
-import { isCommittedFailure } from '@kevinjohn/adonisjs-account-kit/errors'
+import {
+  E_ACCOUNT_KIT_INVITATION_NOT_FOUND,
+  isCommittedFailure,
+} from '@kevinjohn/adonisjs-account-kit/errors'
 import Company from '#models/company'
 import { InvitationLinkCapture } from '#services/admission/invitation_link_capture'
 import { AuthorizationService } from '#services/auth/authorization_service'
@@ -60,7 +63,8 @@ export class InvitationAnswerService {
 
   /**
    * Confirms the caller manages invitations for the requested company and, when an invitation id
-   * is named, that it does not belong to another company.
+   * is named, that it does not belong to another company. That refusal is Account Kit's own for a
+   * missing invitation, so the answer never reveals that the id exists elsewhere.
    */
   async requireInvitationManager(signIn: RequestSignIn, companyId: string, invitationId?: number) {
     return this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
@@ -83,7 +87,7 @@ export class InvitationAnswerService {
           .select('scope')
           .first()
         if (stored && String(stored.scope) !== companyId) {
-          throw new NotFoundException('Invitation not found.')
+          throw new E_ACCOUNT_KIT_INVITATION_NOT_FOUND()
         }
       }
       return actorId
