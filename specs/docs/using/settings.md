@@ -213,8 +213,8 @@ If Settings closes before you can reload, the page reloads automatically.
 ### Beta import contract
 
 **Import JSON** replaces the selected company's scheduling records and supported settings
-atomically. It keeps scheduling IDs in the file and existing member-to-person links, which means every linked person
-must still be present. Another company's data stays in place. An import cannot be undone. Export
+atomically. It keeps scheduling IDs in the file and existing member-to-person links, which means
+every linked person must still be present. Another company's data stays in place. An import cannot be undone. Export
 before replacing data if you may need the current version. The disposable demo uses the same server validation and password proof; restarting its command restores the demo data.
 
 A full beta export also restores into a fresh installation. Create its Owner and company first,
