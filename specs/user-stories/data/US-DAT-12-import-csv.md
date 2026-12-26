@@ -30,6 +30,9 @@ dry-run preview so I can move off a spreadsheet without re-entering every record
 - A file is refused when a row has more columns than the header, even if the extra ones are empty,
   because an unquoted comma may have shifted its values. A file with a header row but no data rows
   is refused too. Blank rows are ignored.
+- When the import will create disciplines, the preview says how many and that **Use disciplines** in
+  Settings shows them if they are hidden. The import does not change that setting.
+- The preview filter matches the row number, record, result label and details shown.
 - Confirming a valid preview atomically inserts the new rows (and any new disciplines named by
   imported people) against the previewed company revision, records an audit entry, advances the
   planning revision and refreshes the UI. A stale revision is refused with 409.

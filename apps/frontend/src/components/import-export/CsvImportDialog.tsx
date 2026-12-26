@@ -261,7 +261,7 @@ function CsvPreviewTable({ preview }: { preview: CsvImportPreviewSummary }) {
       (row) =>
         row.label.toLowerCase().includes(trimmed) ||
         (row.reason ?? '').toLowerCase().includes(trimmed) ||
-        row.outcome.includes(trimmed) ||
+        outcomeLabel(row.outcome).toLowerCase().includes(trimmed) ||
         String(row.rowNumber).includes(trimmed)
     )
   }, [errorsOnly, orderedRows, trimmed])

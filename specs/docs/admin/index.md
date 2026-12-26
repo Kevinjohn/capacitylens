@@ -87,7 +87,8 @@ Open **Settings** → **Data and support** → **Import and export** and select 
 to Editors, Admins and Owners). Download the starter CSV template for each record type, fill it
 from your spreadsheet, and import in order:
 
-1. **People** — adds people (and creates any new disciplines named in the `discipline` column).
+1. **People** — adds people (and creates any new disciplines named in the `discipline` column). New
+   companies start with disciplines off: turn on **Use disciplines** in Settings to see them.
 2. **Clients** — adds clients with optional preset colours.
 3. **Projects** — links each project to an existing active client by name.
 

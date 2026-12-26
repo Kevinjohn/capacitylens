@@ -214,6 +214,51 @@ describe('CSV import flow', () => {
     expect(screen.getByText('Client 26')).toBeInTheDocument()
   })
 
+  it('filters rows by the result shown and explains hidden disciplines', async () => {
+    const rows = Array.from({ length: 12 }, (_, index) => ({
+      rowNumber: index + 2,
+      label: `Person ${index + 1}`,
+      outcome: index === 0 ? ('create' as const) : ('skip' as const),
+      reason: index === 0 ? null : 'Duplicate name in this file.',
+    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          data: {
+            entity: 'people',
+            baseRevision: 2,
+            totalRows: rows.length,
+            counts: { create: 1, skip: 11, error: 0, disciplines: 1 },
+            ignoredHeaders: [],
+            rows,
+          },
+        })
+      )
+    )
+
+    render(
+      <PermissionContext.Provider value={permissionValue('editor', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    )
+
+    fireEvent.click(screen.getByTestId('import-csv'))
+    selectCsvFile('name,discipline\nPerson 1,Design')
+    expect(await screen.findByTestId('csv-preview-summary')).toHaveTextContent(
+      '1 new discipline will also be created. If disciplines are hidden, turn on “Use disciplines” in Settings to see them.'
+    )
+
+    const filter = screen.getByLabelText('Filter preview rows')
+    fireEvent.change(filter, { target: { value: 'Add' } })
+    expect(screen.getByText('Person 1')).toBeInTheDocument()
+    expect(screen.queryByText('Person 2')).not.toBeInTheDocument()
+
+    // The internal outcome name is not on screen, so it matches nothing.
+    fireEvent.change(filter, { target: { value: 'create' } })
+    expect(screen.queryByText('Person 1')).not.toBeInTheDocument()
+  })
+
   it('shows the inline columns & format guide before upload, updates per entity and collapses on preview', async () => {
     vi.stubGlobal(
       'fetch',
