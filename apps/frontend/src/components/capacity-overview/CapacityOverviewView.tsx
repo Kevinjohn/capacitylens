@@ -9,6 +9,7 @@ import {
 import { useStore } from '@/store/useStore'
 import { buildPlanningCapacity } from '@/store/planningCapacity'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
+import { useLocale } from '@/i18n'
 import type { CapacityDisplayMode } from './capacityOverviewBar'
 import type { CapacityOverviewHorizon } from './capacityOverviewDates'
 import { CapacityOverviewTable } from './CapacityOverviewTable'
@@ -30,33 +31,34 @@ export function CapacityOverviewView() {
   const capacity = useStore(buildPlanningCapacity)
   const placeholdersEnabled = hasPlaceholdersEnabled(data, activeCompanyId)
   const disciplinesEnabled = hasDisciplinesEnabled(data, activeCompanyId)
-  const model = useMemo(
-    () =>
-      buildCapacityOverviewModel({
-        data: scopedData,
-        today,
-        weekStartsOn,
-        horizon,
-        capacity,
-        includeTentative,
-        placeholdersEnabled,
-        hasAvailability,
-        disciplinesEnabled,
-        blocksMode: schedulingMode === 'blocks',
-      }),
-    [
-      capacity,
-      disciplinesEnabled,
-      horizon,
-      hasAvailability,
-      includeTentative,
-      placeholdersEnabled,
-      schedulingMode,
-      scopedData,
+  const activeLocale = useLocale()
+  const model = useMemo(() => {
+    void activeLocale
+    return buildCapacityOverviewModel({
+      data: scopedData,
       today,
       weekStartsOn,
-    ]
-  )
+      horizon,
+      capacity,
+      includeTentative,
+      placeholdersEnabled,
+      hasAvailability,
+      disciplinesEnabled,
+      blocksMode: schedulingMode === 'blocks',
+    })
+  }, [
+    activeLocale,
+    capacity,
+    disciplinesEnabled,
+    horizon,
+    hasAvailability,
+    includeTentative,
+    placeholdersEnabled,
+    schedulingMode,
+    scopedData,
+    today,
+    weekStartsOn,
+  ])
 
   return (
     <CapacityOverviewTable

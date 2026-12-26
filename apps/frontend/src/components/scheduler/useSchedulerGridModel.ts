@@ -6,6 +6,7 @@ import { LAYOUT } from './layout'
 import { buildSchedulerModel, applyVisibleUtilisation } from './schedulerModel'
 import { applyPendingVisualOverlay } from './pendingVisualOverlay'
 import { useCompanyToday } from '@/hooks/useCompanyToday'
+import { useLocale } from '@/i18n'
 import { buildVisibleSpanLabels, resolveVisibleWindow } from './visibleSpan'
 import { buildAverageUtilisationLabel } from './schedulerGridDialog'
 import type { useSchedulerViewport } from './useSchedulerViewport'
@@ -121,20 +122,20 @@ function useSchedulerModelProjection({
     )
     return allocations === data.allocations ? data : { ...data, allocations }
   }, [data, phase])
+  const activeLocale = useLocale()
   // The static model spans the timeline so scrolling does not rebuild it. It sums no utilisation,
   // because the visible projection below sets the visible window's.
-  const staticModel = useMemo(
-    () =>
-      buildSchedulerModel({
-        data: drawnData,
-        geom,
-        days,
-        capacity,
-        filters: ui.filters,
-        preferences: modelPreferences,
-      }),
-    [drawnData, geom, days, capacity, ui.filters, modelPreferences]
-  )
+  const staticModel = useMemo(() => {
+    void activeLocale
+    return buildSchedulerModel({
+      data: drawnData,
+      geom,
+      days,
+      capacity,
+      filters: ui.filters,
+      preferences: modelPreferences,
+    })
+  }, [drawnData, geom, days, capacity, ui.filters, modelPreferences, activeLocale])
   return useMemo(
     () =>
       applyVisibleUtilisation({
@@ -205,11 +206,12 @@ export function useSchedulerGridModel(preferences: GridPreferences, viewport: Gr
     [days, leftEdgeIndex, ui.zoom, ui.focusDate]
   )
 
+  const activeLocale = useLocale()
   // Cache span labels with the window so every row reuses the same description without rebuilding it on unrelated renders.
-  const { long: visibleWeeksLabel, compact: visibleSpanCompact } = useMemo(
-    () => buildVisibleSpanLabels(visibleStart, visibleEnd),
-    [visibleStart, visibleEnd]
-  )
+  const { long: visibleWeeksLabel, compact: visibleSpanCompact } = useMemo(() => {
+    void activeLocale
+    return buildVisibleSpanLabels(visibleStart, visibleEnd)
+  }, [visibleStart, visibleEnd, activeLocale])
 
   const model = useSchedulerModelProjection({
     preferences,

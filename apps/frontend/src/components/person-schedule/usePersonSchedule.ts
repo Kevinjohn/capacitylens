@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { addDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
 import type { Company, AppData, ID, ISODate, Resource } from '@capacitylens/shared/types/entities'
 import { useAccessGrant, usePermissionStatus, useRole } from '@/auth/permissionContext'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { resolveResourceDisplayName } from '@/lib/metadata'
 import { isResourceKindEnabled } from '@/lib/resourceGrouping'
 import {
@@ -102,31 +102,32 @@ export function usePersonSchedule({
   const permissionAvailable = permissionStatus === 'resolved' && role !== null
   const canSeeTimeOffNotes = permissionStatus === 'resolved' && grant.canSeeTimeOffNote
 
-  const built = useMemo(
-    () =>
-      buildAvailableSchedule({
-        companyId,
-        resourceId,
-        activeCompany,
-        activeCompanyId,
-        companyView,
-        data,
-        today,
-        permissionAvailable,
-        canSeeTimeOffNotes,
-      }),
-    [
+  const activeLocale = useLocale()
+  const built = useMemo(() => {
+    void activeLocale
+    return buildAvailableSchedule({
       companyId,
-      companyView,
+      resourceId,
       activeCompany,
       activeCompanyId,
-      canSeeTimeOffNotes,
+      companyView,
       data,
-      permissionAvailable,
-      resourceId,
       today,
-    ]
-  )
+      permissionAvailable,
+      canSeeTimeOffNotes,
+    })
+  }, [
+    activeLocale,
+    companyId,
+    companyView,
+    activeCompany,
+    activeCompanyId,
+    canSeeTimeOffNotes,
+    data,
+    permissionAvailable,
+    resourceId,
+    today,
+  ])
 
   useEffect(() => {
     if (!built) return

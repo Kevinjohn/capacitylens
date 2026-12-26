@@ -28,7 +28,7 @@ the code, user stories and tests, not here.
   `@capacitylens/i18n` message package, which is the single source of truth for shipped locales.
   `CAPACITYLENS_DEFAULT_LANGUAGE` names the installation's starting UI language (default `en`,
   refused at startup if unsupported), stamped onto the served HTML shell for first paint and
-  delivered on `/api/v1/bootstrap` and `/api/v1/session` so screens before a company exists render
+  delivered on `/api/v1/bootstrap` and `/api/v1/auth/me` so screens before a company exists render
   in it. Company setup offers the shipped languages preselected to that default, switches the setup
   screen immediately on change, and stores the choice on the company; stopped-server recovery
   stores the installation default. The Owner may change company `language` later in Settings after
