@@ -13,11 +13,10 @@ import { PageLoadingState } from '@/components/common/LoadingState'
  * membership. The signed-in person can check again or sign out, so the screen is never a dead end.
  */
 export function CompanyAccessRecovery() {
-  const companies = useStore((state) => state.companySummaries)
   const complete = useStore((state) => state.companySummariesComplete)
   const ambiguous = useStore((state) => state.companySummariesAmbiguous)
   const loadState = useStore((state) => state.companySummariesLoadState)
-  const directoryAmbiguous = ambiguous || companies.length > 1
+  const directoryAmbiguous = ambiguous
   const loading = !directoryAmbiguous && (loadState === 'idle' || loadState === 'loading')
 
   const { user, signOut, refreshAuth } = useAuth()

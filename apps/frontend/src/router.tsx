@@ -120,14 +120,23 @@ function DisciplineRoute() {
   return enabled ? <DisciplineList /> : <Navigate to="/" replace />
 }
 
-/** Renders the capacity overview only when company access is allowed. */
+/**
+ * Renders the capacity overview only when company access is allowed. The access setting is on the
+ * company's row, so until a planning read has brought that row it shows the loader, or nothing
+ * after a failed read, as `CompanyDateRoute` does.
+ */
 export function CapacityOverviewRoute() {
   const role = useRole()
   const status = usePermissionStatus()
   const access = useStore((state) =>
     resolveCapacityOverviewAccess(state.data, state.activeCompanyId)
   )
+  const companyLoaded = useStore((state) =>
+    state.data.companies.some((company) => company.id === state.activeCompanyId)
+  )
+  const failed = useStore((state) => state.planning.phase.kind === 'failed')
   const decision = resolveCapacityOverviewAccessDecision({ role, status, access })
+  if (!companyLoaded) return failed ? null : <ContentLoadingState />
   if (decision === 'pending') return <ContentLoadingState />
   return decision === 'allowed' ? (
     <CompanyDateRoute>

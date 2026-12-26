@@ -19,6 +19,7 @@ import {
   useSidebar,
 } from './ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
+import { CompanySwitcher } from './CompanySwitcher'
 import { m } from '@/i18n'
 import { CHROME_SPACING } from './scheduler/layout'
 import type React from 'react'
@@ -57,7 +58,11 @@ export function AppSidebar({ adminLinks, navLinks, open }: AppSidebarProps) {
         } as React.CSSProperties
       }
     >
-      <SidebarHeaderContent expanded={expanded} toggleLabel={toggleLabel} />
+      <SidebarHeaderContent
+        expanded={expanded}
+        toggleLabel={toggleLabel}
+        onNavigate={closeOnMobile}
+      />
       <SidebarNavigation
         navLinks={navLinks}
         adminLinks={adminLinks}
@@ -74,24 +79,29 @@ export function AppSidebar({ adminLinks, navLinks, open }: AppSidebarProps) {
 function SidebarHeaderContent({
   expanded,
   toggleLabel,
+  onNavigate,
 }: {
   expanded: boolean
   toggleLabel: string
+  onNavigate: () => void
 }) {
   return (
-    <SidebarHeader className="flex-row items-center">
-      <Tooltip>
-        <TooltipTrigger
-          render={<SidebarTrigger aria-expanded={expanded} aria-label={toggleLabel} />}
-        />
-        <TooltipContent>{toggleLabel}</TooltipContent>
-      </Tooltip>
-      <div
-        data-visual-intent="brand"
-        className="whitespace-nowrap text-base font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:hidden"
-      >
-        {APP_NAME}
+    <SidebarHeader className="flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger
+            render={<SidebarTrigger aria-expanded={expanded} aria-label={toggleLabel} />}
+          />
+          <TooltipContent>{toggleLabel}</TooltipContent>
+        </Tooltip>
+        <div
+          data-visual-intent="brand"
+          className="whitespace-nowrap text-base font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:hidden"
+        >
+          {APP_NAME}
+        </div>
       </div>
+      <CompanySwitcher onSwitch={onNavigate} />
     </SidebarHeader>
   )
 }

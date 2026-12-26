@@ -6,11 +6,10 @@ import type {
 } from '@kevinjohn/adonisjs-account-kit/types'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import type { AdmissionAuthorizeCallbacks } from '@kevinjohn/adonisjs-account-admission/types'
-import type { Role } from '@capacitylens/shared/account/types'
+import { isRole } from '@capacitylens/shared/account/types'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { AuditService } from '#services/audit_service'
-import { InstallationCompanyService } from '#services/installation_company_service'
 
 /** Roles an invitation may carry; ownership moves only through company setup or transfer. */
 export const INVITABLE_ROLES = ['viewer', 'editor', 'admin'] as const
@@ -24,22 +23,10 @@ export type InvitableRole = (typeof INVITABLE_ROLES)[number]
 export class AdmissionRuleService {
   #authorization: AuthorizationService
   #audit: AuditService
-  #installationCompany: InstallationCompanyService
 
-  constructor(
-    authorization: AuthorizationService,
-    audit: AuditService,
-    installationCompany: InstallationCompanyService
-  ) {
+  constructor(authorization: AuthorizationService, audit: AuditService) {
     this.#authorization = authorization
     this.#audit = audit
-    this.#installationCompany = installationCompany
-  }
-
-  // Reuses the Kit callback's transaction when it supplies one, so the read sees its uncommitted state.
-  async #getCompanyRole(userId: string, trx: Trx | undefined): Promise<Role | null> {
-    const companyId = await this.#installationCompany.getInstallationCompanyId(trx)
-    return companyId ? this.#authorization.getActiveCompanyRole(userId, companyId, trx) : null
   }
 
   isInvitableRole(value: unknown): value is InvitableRole {
@@ -53,27 +40,53 @@ export class AdmissionRuleService {
 
   /**
    * Whether the person holds the authorization to see admission requests: an admitted Owner or
-   * Admin.
+   * Admin of the named company, or of any active company when no company is specified.
    */
-  async canDecideAdmission(userId: string, trx?: Trx) {
-    const role = await this.#getCompanyRole(userId, trx)
-    return Boolean(
-      role && access.can(role, 'invitations:manage') && (await this.isAdmitted(userId, trx))
+  async canDecideAdmission(userId: string, trx?: Trx, companyId?: string) {
+    if (!(await this.isAdmitted(userId, trx))) return false
+    if (companyId) {
+      const role = await this.#authorization.getActiveCompanyRole(userId, companyId, trx)
+      return Boolean(role && access.can(role, 'invitations:manage'))
+    }
+    const manageable = await this.#authorization.listManageableCompanyIds(
+      userId,
+      'invitations:manage',
+      trx
     )
+    return manageable.length > 0
   }
 
-  /** Owners and Admins decide admission, never for someone their role cannot administer. */
+  /**
+   * Owners and Admins decide admission, never for someone their role cannot administer and never
+   * across companies the actor does not manage.
+   */
   readonly admissionAuthorize: AdmissionAuthorizeCallbacks = {
     decide: async (actor, userId, context) => {
       const trx = context?.trx
-      const actorRole = await this.#getCompanyRole(String(actor.id), trx)
-      if (!actorRole || !access.can(actorRole, 'invitations:manage')) return false
-      const subjectRole = await this.#getCompanyRole(String(userId), trx)
-      const isSelf = String(actor.id) === String(userId)
-      return (
-        !subjectRole ||
-        access.decideManagement({ actorRole, targetRole: subjectRole, isSelf }).allowed
+      const actorId = String(actor.id)
+      const subjectId = String(userId)
+      const manageable = await this.#authorization.listManageableCompanyIds(
+        actorId,
+        'invitations:manage',
+        trx
       )
+      if (manageable.length === 0) return false
+      const subjectMemberships = await access.memberships.listForUser(subjectId, trx)
+      if (subjectMemberships.length === 0) return true
+      const isSelf = actorId === subjectId
+      for (const membership of subjectMemberships) {
+        const companyId = String(membership.scopeId)
+        if (!manageable.includes(companyId)) continue
+        const actorRole = await this.#authorization.getActiveCompanyRole(actorId, companyId, trx)
+        if (!actorRole || !access.can(actorRole, 'invitations:manage')) continue
+        if (
+          !isRole(membership.role) ||
+          access.decideManagement({ actorRole, targetRole: membership.role, isSelf }).allowed
+        ) {
+          return true
+        }
+      }
+      return false
     },
     // The Kit checks the decider's own admission; listing, which discloses addresses, needs the same.
     list: async (actor, context) => this.canDecideAdmission(String(actor.id), context?.trx),

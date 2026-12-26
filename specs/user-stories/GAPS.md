@@ -153,7 +153,7 @@ of every implementation guarantee.
 
 - **Replacement invitation fragment while signed in — resolved.** The
   [signed-in invitation gate](../../apps/frontend/src/auth/SignedInInvitationGate.tsx#L49) and the
-  signed-out [invitation route](../../apps/frontend/src/router.tsx#L151) share
+  signed-out [invitation route](../../apps/frontend/src/router.tsx#L166) share
   [`useInvitationLink`](../../apps/frontend/src/auth/useInvitationLink.ts#L36). Browser startup,
   the pending or failed session gate and both mounted screens take the current fragment.
   A hash change remounts the active view. When an invitation view unmounts after navigation away,

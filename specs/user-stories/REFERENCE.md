@@ -37,8 +37,9 @@ browser journey was run. An unavailable user flow is explicitly labelled. See [t
 - Signed-in people can manage their own account. Confirmation, admission and membership may limit
   access to company screens. A schedulable resource is separate from an account or membership.
 - View as member is read-only. Device display preferences and navigation do not grant write access.
-- The product serves one company. The disposable demo uses the real server and sign-in; changes
-  survive refresh and reset on command restart.
+- An installation serves one or more companies. An Owner creates another through the API, and anyone
+  with more than one active membership switches company in the sidebar header. The disposable demo
+  uses the real server and sign-in; changes survive refresh and reset on command restart.
 - Feature switches can hide disciplines, placeholders, external parties, inline activity creation,
   Task and Overview. An absence caused by a configured switch is not a removed feature.
 
@@ -87,7 +88,7 @@ the link is unavailable, resend to replace it. The team directory cannot retriev
 The browser reads `#token=…` and sends the proof in the API request body. Older reset and
 confirmation addresses with the proof in the path follow ordinary navigation rules.
 The exact public [entry matchers](../../apps/frontend/src/auth/authEntryRoute.ts#L7) are shared with
-the [browser router](../../apps/frontend/src/router.tsx#L165). The
+the [browser router](../../apps/frontend/src/router.tsx#L176). The
 [auth routes](../../apps/backend/start/routes/auth.ts) and
 [invitation routes](../../apps/backend/start/routes/admission.ts) own the receiving API operations.
 Preview checks the link without consuming it. Each completion story covers its own validation
@@ -205,14 +206,15 @@ first company assigns Owner after the admission and installation checks.
   can return more than 25 matches at once. The package callback checks live invitation authority
   and admission on each page. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
-  [`AdmissionDecisionService.decide`](../../apps/backend/app/services/admission/admission_decision_service.ts#L56)
+  [`AdmissionDecisionService.decide`](../../apps/backend/app/services/admission/admission_decision_service.ts#L70)
   checks decision authority before looking up the target. Without authority, real and unknown
   account IDs both receive 403; an authorised manager still receives 404 for a missing account.
 - An Owner or Admin's approval
-  [grants the membership](../../apps/backend/app/services/membership/admission_membership_service.ts#L62)
+  [grants the membership](../../apps/backend/app/services/membership/admission_membership_service.ts#L64)
   after the decision commits, unless no company exists, admission still refuses the person or any
-  membership row exists. If that grant fails the approval stands, and the person's next session read
-  [retries it](../../apps/backend/app/services/membership/admission_membership_service.ts#L78) with
+  membership row exists. If that grant fails the approval stands. While the installation has one
+  company, the person's next session read
+  [retries it](../../apps/backend/app/services/membership/admission_membership_service.ts#L88) with
   the approver from the admission record. An operator approval or a deleted approver does not
   trigger this automatic grant; the admitted identity completes the explicit join step.
 - An admitted identity without a membership in the existing company can

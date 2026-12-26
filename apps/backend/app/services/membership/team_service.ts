@@ -1,8 +1,8 @@
 import { inject } from '@adonisjs/core'
 import NotFoundException from '#exceptions/not_found_exception'
+import Company from '#models/company'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { CurrentActorService, type RequestSignIn } from '#services/auth/current_actor_service'
-import { InstallationCompanyService } from '#services/installation_company_service'
 import {
   type MemberDirectory,
   MemberDirectoryService,
@@ -16,25 +16,22 @@ export type TeamRead = MemberDirectory
 export class TeamService {
   #currentActor: CurrentActorService
   #authorization: AuthorizationService
-  #installationCompany: InstallationCompanyService
   #memberDirectory: MemberDirectoryService
 
   constructor(
     currentActor: CurrentActorService,
     authorization: AuthorizationService,
-    installationCompany: InstallationCompanyService,
     memberDirectory: MemberDirectoryService
   ) {
     this.#currentActor = currentActor
     this.#authorization = authorization
-    this.#installationCompany = installationCompany
     this.#memberDirectory = memberDirectory
   }
 
   /**
-   * Authorizes the caller for member and invitation management on the installation company and
-   * reads the company-wide member directory. Members, open invitations and admission requests are
-   * listed a page at a time by their own lists.
+   * Authorizes the caller for member and invitation management on the requested company and
+   * reads its member directory. Members, open invitations and admission requests are listed a page
+   * at a time by their own lists.
    */
   async read(signIn: RequestSignIn, companyId: string): Promise<TeamRead> {
     return this.#currentActor.withActor(signIn, async ({ actor, trx }) => {
@@ -47,7 +44,11 @@ export class TeamService {
         actor,
         trx,
       })
-      if ((await this.#installationCompany.getInstallationCompanyId(trx)) !== companyId) {
+      const company = await Company.query({ client: trx })
+        .where('id', companyId)
+        .select('id')
+        .first()
+      if (!company) {
         throw new NotFoundException('Company not found.')
       }
       return this.#memberDirectory.read(trx, { companyId, actor: authorized })

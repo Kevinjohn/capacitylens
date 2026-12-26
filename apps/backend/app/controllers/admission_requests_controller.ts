@@ -23,11 +23,13 @@ export default class AdmissionRequestsController {
   }
 
   async index({ auth, request, serialize }: HttpContext) {
-    const { status, cursor, search } = await request.validateUsing(admissionQueryValidator)
+    const { companyId, status, cursor, search } =
+      await request.validateUsing(admissionQueryValidator)
     const actor = auth.getUserOrFail()
     const page = await this.#decisions.listRequests({
       actorId: actor.id,
       current: await auth.use('web').current(),
+      companyId,
       status,
       cursor,
       search,

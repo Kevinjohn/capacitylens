@@ -151,7 +151,7 @@ blocks additional open sign-up until the first company exists, even when sign-up
 Browser setup requires exactly one existing sign-in identity and no company or membership. If
 multiple identities were created before the company, browser setup refuses rather than choosing
 an Owner. Resolving that uncommon state currently needs the hosting operator's stopped-server
-`company:initialize` initialiser. This is a limitation, not an extra installation step. A second company is never created.
+`company:initialize` initialiser. This is a limitation, not an extra installation step. The initialiser never creates a second company.
 
 ## Restore planning from a beta JSON export
 

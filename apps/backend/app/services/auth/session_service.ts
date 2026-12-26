@@ -82,7 +82,8 @@ export class SessionService {
     const admitted = actor.emailVerified && admission.admitted
     let membershipRequired =
       admitted && (await this.#admissionMemberships.isMembershipRequired(actor.userId, trx))
-    // An Owner or Admin's approval whose membership grant failed is granted on this read.
+    // An Owner or Admin's approval that granted no membership is granted on this read, while the
+    // installation has one company.
     if (
       membershipRequired &&
       (await this.#admissionMemberships.grantMembershipMissedOnApproval(actor.userId, trx))

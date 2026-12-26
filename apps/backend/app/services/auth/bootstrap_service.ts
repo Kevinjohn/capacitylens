@@ -5,9 +5,7 @@ import { CurrentActorService, type RequestSignIn } from '#services/auth/current_
 import { MasqueradeControlService } from '#services/auth/masquerade_control_service'
 import { SessionService } from '#services/auth/session_service'
 import { CompanyDirectoryService } from '#services/company_directory_service'
-import CompanySummaryTransformer, {
-  type CompanySummary,
-} from '#transformers/company_summary_transformer'
+import CompanySummaryTransformer from '#transformers/company_summary_transformer'
 
 /** Options for composing the boot read. */
 export interface BootstrapReadOptions {
@@ -134,13 +132,10 @@ export class BootstrapService {
     return {
       masquerade,
       session: { authenticated: true as const, ...session },
-      companies:
-        summaries === null
-          ? { ambiguous: true as const, items: [] as CompanySummary[] }
-          : {
-              ambiguous: false as const,
-              items: summaries.map((summary) => new CompanySummaryTransformer(summary).toObject()),
-            },
+      companies: {
+        ambiguous: false as const,
+        items: summaries.map((summary) => new CompanySummaryTransformer(summary).toObject()),
+      },
     }
   }
 }

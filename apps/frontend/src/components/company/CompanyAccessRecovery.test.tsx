@@ -31,26 +31,6 @@ describe('Company access recovery', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it.each([false, true])(
-    'shows multiple-membership ambiguity before loading (complete=%s)',
-    (complete) => {
-      useStore.getState().setCompanySummaries({
-        list: [
-          { id: 'company-a', name: 'Wayne Enterprises', role: 'owner' },
-          { id: 'company-b', name: 'Stark Industries', role: 'viewer' },
-        ],
-        complete,
-      })
-
-      render(<CompanyAccessRecovery />)
-
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'This installation has more than one company. Contact your administrator to resolve it.'
-      )
-      expect(screen.queryByText('Wayne Enterprises')).not.toBeInTheDocument()
-    }
-  )
-
   it('shows a server 409 ambiguity response even when its directory is incomplete', () => {
     useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
     render(<CompanyAccessRecovery />)

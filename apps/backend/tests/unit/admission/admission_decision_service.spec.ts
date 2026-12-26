@@ -7,12 +7,24 @@ import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_UNVERIFIED_EMAIL } from '@kevinjohn/adonisjs-account-kit/errors'
 import { AdmissionDecisionService } from '#services/admission/admission_decision_service'
+import { InstallationCompanyService } from '#services/installation_company_service'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
 
 const current = { userId: 1 } as never
 
-test.group('admission decision service', () => {
+test.group('admission decision service', (group) => {
+  group.each.setup(() => {
+    class SingleCompanyProbe extends InstallationCompanyService {
+      override async hasMultipleCompanies() {
+        return false
+      }
+    }
+    app.container.swap(InstallationCompanyService, () => new SingleCompanyProbe())
+    return () => {
+      app.container.restore(InstallationCompanyService)
+    }
+  })
   test('only the refusals Account Admission names become product refusals', async ({
     assert,
     cleanup,

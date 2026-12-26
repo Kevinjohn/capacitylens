@@ -93,7 +93,7 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
     try {
       await admissionDecision.mutateAsync({
         params: { userId: request.userId },
-        body: { decision },
+        body: { decision, ...(companyId ? { companyId } : {}) },
       })
       if (!live.current) return
       await refresh()

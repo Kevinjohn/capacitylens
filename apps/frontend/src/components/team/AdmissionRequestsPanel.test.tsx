@@ -97,7 +97,10 @@ describe('AdmissionRequestsPanel', () => {
 
     await waitFor(() =>
       expect(decisions).toEqual([
-        { path: '/api/v1/admission/requests/u1/decisions', body: { decision: 'approve' } },
+        {
+          path: '/api/v1/admission/requests/u1/decisions',
+          body: { decision: 'approve', companyId: 'acme' },
+        },
       ])
     )
   })

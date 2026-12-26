@@ -202,6 +202,38 @@ describe('Overview route access', () => {
     expect(screen.getByText('Schedule content')).toBeInTheDocument()
   })
 
+  it('waits for the company row before reading its access setting', async () => {
+    await resetStoreWithCompany()
+    const companyId = useStore.getState().activeCompanyId
+    if (!companyId) throw new Error('Expected an active company')
+    await useStore.getState().updateCompany(companyId, { capacityOverviewAccess: 'everyone' })
+    const loaded = useStore.getState().data
+    // A company switch clears the planning rows until the new company's read arrives.
+    useStore.setState({ data: { ...loaded, companies: [] } })
+    renderRoute('viewer', 'resolved')
+
+    expect(screen.queryByText('Schedule content')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…')
+
+    act(() => useStore.setState({ data: loaded }))
+    expect(await screen.findByText('Overview content')).toBeInTheDocument()
+  })
+
+  it('stops loading when the planning read fails and leaves the alert to the shell', async () => {
+    await resetStoreWithCompany()
+    useStore.setState((state) => ({
+      data: { ...state.data, companies: [] },
+      planning: {
+        ...state.planning,
+        phase: { kind: 'failed', error: new Error('Read failed'), lastWrite: null },
+      },
+    }))
+    renderRoute('viewer', 'resolved')
+
+    expect(screen.queryByText('Schedule content')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
   it('waits for role resolution before deciding', async () => {
     await resetStoreWithCompany()
     renderRoute('viewer', 'pending')

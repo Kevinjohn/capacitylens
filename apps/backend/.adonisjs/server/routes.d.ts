@@ -12,6 +12,7 @@ export type ScannedRoutes = {
     'api.planning_mutations.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.first_company_setup.store': { paramsTuple?: []; params?: {} }
     'api.companies.index': { paramsTuple?: []; params?: {} }
+    'api.companies.store': { paramsTuple?: []; params?: {} }
     'api.company_language.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.import_previews.store': { paramsTuple?: []; params?: {} }
     'api.imports.store': { paramsTuple?: []; params?: {} }
@@ -110,6 +111,7 @@ export type ScannedRoutes = {
   POST: {
     'api.planning_mutations.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.first_company_setup.store': { paramsTuple?: []; params?: {} }
+    'api.companies.store': { paramsTuple?: []; params?: {} }
     'api.import_previews.store': { paramsTuple?: []; params?: {} }
     'api.imports.store': { paramsTuple?: []; params?: {} }
     'api.csv_import_previews.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }

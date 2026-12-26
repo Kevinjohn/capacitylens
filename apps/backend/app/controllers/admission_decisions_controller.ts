@@ -16,7 +16,7 @@ export default class AdmissionDecisionsController {
   }
 
   async store({ auth, request, logger, serialize }: HttpContext) {
-    const { decision, params } = await request.validateUsing(decideAdmissionValidator)
+    const { decision, companyId, params } = await request.validateUsing(decideAdmissionValidator)
     const actor = auth.getUserOrFail()
     const current = await auth.use('web').current()
     return serialize(
@@ -25,6 +25,7 @@ export default class AdmissionDecisionsController {
         current,
         userId: params.userId,
         decision,
+        companyId,
         logger,
       })
     )

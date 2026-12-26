@@ -23,7 +23,9 @@ An invitation creates a new sign-in. If you already have an account, or signed u
 invitation, select **Ask for access**. An Owner or Admin approves new people in **Team & access**
 under **Waiting for approval**; select **Check again** once they tell you it's done, and the company
 opens. If nobody can approve you, the installer can with `admission:approve`; then select **Join
-company** when offered.
+company** when offered. **Join company** works only while the installation has one company. With more
+than one, wait for an Owner or Admin to approve you: the installer's approval cannot add you to a
+company.
 
 An invitation does not put you on the schedule. An Owner or Admin links your membership to a
 scheduled person after you join.
@@ -55,7 +57,8 @@ Before the app opens, the sign-in checks show the first step that applies.
   declined your request or paused your access. Follow the message or ask an Owner or Admin about their decision.
 - **Join the company.** You are approved but not yet a member, for example after the installer
   approved you or recorded an invitation for an existing sign-in. Select **Join company** to join with the invited role, or
-  as a Viewer when none was recorded.
+  as a Viewer when none was recorded. If the installation has more than one company, joining is
+  refused; ask an Owner or Admin to invite you at a different address.
 
 Approval, refusal and withdrawal take effect on your next request. A suspended membership is
 retained. If you are still admitted, a company page can show **No company access** with your email

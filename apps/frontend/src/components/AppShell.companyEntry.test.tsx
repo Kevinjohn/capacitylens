@@ -105,22 +105,42 @@ it('does not apply a late joined-company handoff after an explicit company choic
   expect(useStore.getState().activeCompanyId).toBe(DEFAULT_COMPANY_ID)
 })
 
-it('shows an installation error when the company directory contains multiple memberships', async () => {
-  const companies = [makeCompany(), makeCompany({ id: 'acct-other', name: 'Other Co' })]
-  companyDirectory.refused = true
+it('enters the last-selected company from device storage when multiple memberships exist', async () => {
+  const otherCompanyId = 'acct-other'
+  const companies = [makeCompany(), makeCompany({ id: otherCompanyId, name: 'Other Co' })]
+  companyDirectory.response = companies.map(({ id, name }) => ({ id, name, role: 'owner' }))
+  localStorage.setItem('capacitylens/lastCompanyId', otherCompanyId)
   loadPlanningData(makeAppData({ companies }))
   useStore.setState({
     activeCompanyId: null,
     companySummaries: companies.map(({ id, name }) => ({ id, name, role: 'owner' as const })),
+    companySummariesComplete: true,
   })
 
-  renderAppShell({ initialEntries: ['/account'] })
+  renderAppShell({})
 
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'This installation has more than one company. Contact your administrator to resolve it.'
-  )
-  expect(screen.queryByRole('button', { name: 'Other Co' })).not.toBeInTheDocument()
-  expect(useStore.getState().activeCompanyId).toBeNull()
+  await waitFor(() => expect(useStore.getState().activeCompanyId).toBe(otherCompanyId))
+  expect(screen.getByTestId('company-switcher')).toHaveTextContent('Other Co')
+  localStorage.removeItem('capacitylens/lastCompanyId')
+})
+
+it('falls back to the first available company when multiple memberships exist and no preference is stored', async () => {
+  localStorage.removeItem('capacitylens/lastCompanyId')
+  const otherCompanyId = 'acct-other'
+  const companies = [makeCompany(), makeCompany({ id: otherCompanyId, name: 'Other Co' })]
+  companyDirectory.response = companies.map(({ id, name }) => ({ id, name, role: 'owner' }))
+  loadPlanningData(makeAppData({ companies }))
+  useStore.setState({
+    activeCompanyId: null,
+    companySummaries: companies.map(({ id, name }) => ({ id, name, role: 'owner' as const })),
+    companySummariesComplete: true,
+  })
+
+  renderAppShell({})
+
+  await waitFor(() => expect(useStore.getState().activeCompanyId).toBe(DEFAULT_COMPANY_ID))
+  expect(localStorage.getItem('capacitylens/lastCompanyId')).toBe(DEFAULT_COMPANY_ID)
+  localStorage.removeItem('capacitylens/lastCompanyId')
 })
 
 it('loads until the directory is complete, then opens its sole company', async () => {
