@@ -10,6 +10,7 @@ import type {
   PlanningIntent,
   PlanningMutationSuccess,
 } from '@/api/planningContracts'
+import { isCompanyEmptyOfUserContent } from '@capacitylens/shared/data/internalClient'
 import { can } from '@capacitylens/shared/domain/access'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import {
@@ -219,10 +220,7 @@ export class StubPlanningTransport implements PlanningTransport {
     const exampleDataAvailable =
       !isMasquerading &&
       can(this.#access.role, 'members:manage') &&
-      companyRows.resources.length === 0 &&
-      companyRows.clients.every((client) => client.builtin === true) &&
-      companyRows.projects.length === 0 &&
-      companyRows.allocations.length === 0
+      isCompanyEmptyOfUserContent(companyRows)
     return ifRevision === revision
       ? { ...base, content: 'unchanged' }
       : { ...base, content: 'full', data: companyRows, exampleDataAvailable }
