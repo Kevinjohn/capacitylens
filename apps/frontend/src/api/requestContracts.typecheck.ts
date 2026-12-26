@@ -84,11 +84,23 @@ export function checkBodyContracts() {
       confirmationId: 42,
     } satisfies Route.Body<'api.company_anonymisations.store'>,
     {
+      // @ts-expect-error The company language is a shipped locale.
+      language: 'xx-unsupported',
+      confirmationId: 'x',
+    } satisfies Route.Body<'api.company_language.update'>,
+    {
       action: 'transfer-ownership',
       companyId: 'a-studio',
       password: 'secret',
       intent: { toUserId: 42 },
       // @ts-expect-error A transfer-ownership intent names the new owner by id.
+    } satisfies Route.Body<'api.password_confirmations.store'>,
+    {
+      action: 'change-language',
+      companyId: 'a-studio',
+      password: 'secret',
+      intent: { language: 'xx-unsupported' },
+      // @ts-expect-error A change-language intent names a shipped locale.
     } satisfies Route.Body<'api.password_confirmations.store'>,
     {
       // @ts-expect-error The recovery email is a string.

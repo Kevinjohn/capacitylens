@@ -125,6 +125,22 @@ test.group('environment', () => {
       assert.throws(() => envSchema[key](key, value), key)
   })
 
+  test('default language accepts shipped locales, defaults to en, and rejects unsupported values', ({
+    assert,
+  }) => {
+    const key = 'CAPACITYLENS_DEFAULT_LANGUAGE'
+    const validate = envSchema[key]
+    assert.equal(validate(key, undefined), 'en')
+    assert.equal(validate(key, ''), 'en')
+    assert.equal(validate(key, 'en'), 'en')
+    for (const value of ['xx-unsupported', 'EN', ' en ', 'english', 'en-GB']) {
+      assert.throws(
+        () => validate(key, value),
+        `${key} must be one of: ${validate(key, undefined)}`
+      )
+    }
+  })
+
   test('passwords are secrets that stay out of logs and stringification', ({ assert }) => {
     for (const key of [
       'CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD',

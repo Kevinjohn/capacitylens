@@ -49,4 +49,23 @@ test.group('typed company calendar settings', (group) => {
       assert.equal(planning.body().data.revision, revision)
     }
   })
+
+  test('refuses changing company language through ordinary settings mutations', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const { cookie } = await loginAsMember()
+    const before = await readState(companyId, true)
+
+    for (const language of ['en', 'xx-unsupported']) {
+      const refused = await mutate(client, cookie, {
+        operation: 'settings.update',
+        changes: { language },
+      })
+      refused.assertStatus(422)
+    }
+    assert.deepEqual(await readState(companyId, true), before)
+  })
 })

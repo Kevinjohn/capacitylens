@@ -12,22 +12,3 @@ export function isPlanningReadyForChange(planning: PlanningCacheMetadata): boole
       (planning.phase.kind === 'writing' && planning.phase.readError === null))
   )
 }
-
-/**
- * Returns whether `planning` is `basis` advanced by exactly one acknowledged change in the same
- * context. Every committed change advances the company revision by one, so nothing else was
- * committed in between and rows read at `basis` are current apart from that change.
- */
-export function isSoleAcknowledgedAdvance(
-  basis: Pick<PlanningCacheMetadata, 'context' | 'revision'>,
-  planning: PlanningCacheMetadata
-): boolean {
-  return (
-    basis.revision !== null &&
-    planning.context === basis.context &&
-    planning.revision === basis.revision + 1 &&
-    'lastWrite' in planning.phase &&
-    planning.phase.lastWrite?.kind === 'acknowledged' &&
-    planning.phase.lastWrite.revision === planning.revision
-  )
-}

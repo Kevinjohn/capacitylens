@@ -24,7 +24,7 @@ the page directly.
 | Export the schedule                                   | Code names | Code names | Code names | Real names |
 | Add records with Import CSV                           |     —      |    Yes     |    Yes     |    Yes     |
 | Replace the schedule with Import JSON                 |     —      |     —      |     —      |    Yes     |
-| Anonymise the company; transfer ownership             |     —      |     —      |     —      |    Yes     |
+| Change company language; anonymise; transfer ownership |     —      |     —      |     —      |    Yes     |
 
 Each company has exactly one Owner. Nobody becomes Owner through an invitation or a role change, only
 through [an ownership transfer](#hand-the-company-to-someone-else). An Admin can invite, suspend

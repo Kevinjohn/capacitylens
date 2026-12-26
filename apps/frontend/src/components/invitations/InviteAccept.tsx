@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { isRole } from '@capacitylens/shared/account/types'
 import { parseUserName } from '@capacitylens/shared/lib/strings'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { readInvitationPreview, signUpWithInvitation } from '@/account/invitationSignUpApi'
 import type { InvitationPreview } from '@/account/invitationSignUpApi'
 import { resolveRoleLabel } from '@/lib/accessCopy'
@@ -94,9 +94,11 @@ function InviteAcceptForToken({ token }: { token: string | undefined }) {
     }
   }, [])
 
+  const activeLocale = useLocale()
   useEffect(() => {
+    void activeLocale
     document.title = `${m.invite_title()} · ${APP_NAME}`
-  }, [])
+  }, [activeLocale])
 
   const submit = async (event: FormEvent, preview: InvitationPreview) => {
     event.preventDefault()

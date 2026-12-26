@@ -2,7 +2,7 @@ import { SignOutButton } from './SignOutButton'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { APP_NAME } from '@capacitylens/shared/brand'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { AuthUser } from './authContext'
@@ -23,9 +23,11 @@ type AccessScreenProps = {
  * company. The server enforces every gate; this screen only explains the current one.
  */
 export function AccessScreen(props: AccessScreenProps) {
+  const activeLocale = useLocale()
   useEffect(() => {
+    void activeLocale
     document.title = `${m.limited_title()} · ${APP_NAME}`
-  }, [])
+  }, [activeLocale])
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas p-6">
       <main className="w-full max-w-md" data-testid={`access-${props.gate}`}>

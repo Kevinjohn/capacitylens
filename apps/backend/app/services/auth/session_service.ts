@@ -97,6 +97,7 @@ export class SessionService {
         admitted && (await this.#firstCompanySetup.isFirstCompanySetupRequired(actor.userId, trx)),
       // Admitted but not yet a member: the person completes their membership explicitly.
       membershipRequired,
+      defaultLanguage: capacitylens.defaultLanguage,
     }
   }
 
@@ -114,6 +115,7 @@ export class SessionService {
       passwordResetEmail: mailConfigured,
       needsSetup: !hasUsers,
       allowOpenSignUp,
+      defaultLanguage: capacitylens.defaultLanguage,
     }
   }
 

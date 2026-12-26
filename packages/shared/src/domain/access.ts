@@ -15,7 +15,7 @@ export const accessPermissions = {
   masquerade: { use: 'admin' },
   resources: { anonymise: 'admin' },
   ownership: { transfer: 'owner' },
-  company: { import: 'owner', anonymise: 'owner' },
+  company: { import: 'owner', anonymise: 'owner', language: 'owner' },
 } as const satisfies Record<string, Record<string, Role>>
 
 type Permissions = typeof accessPermissions

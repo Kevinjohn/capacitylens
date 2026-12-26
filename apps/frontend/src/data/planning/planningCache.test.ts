@@ -120,6 +120,40 @@ describe('planning cache', () => {
     expect(execute).toHaveBeenCalledTimes(1)
   })
 
+  it('does not offer example data when a confirmed write removes the last visible content', async () => {
+    const person = makeResource({ id: 'person-1', companyId: context.companyId, kind: 'person' })
+    const read = vi
+      .fn<PlanningTransport['read']>()
+      .mockResolvedValueOnce({
+        content: 'full',
+        revision: 1,
+        access: makePlanningAccess(),
+        data: { ...makeCanonicalData(), resources: [person] },
+        today: companyToday,
+        exampleDataAvailable: false,
+      })
+      .mockResolvedValueOnce({
+        content: 'unchanged',
+        revision: 2,
+        access: makePlanningAccess(),
+        today: companyToday,
+      })
+    const execute = vi.fn<PlanningTransport['execute']>((_context, execution) =>
+      Promise.resolve({
+        ...makeReceipt(execution.mutationId, 2),
+        changes: { upserts: [], removed: [{ entity: 'resources', id: person.id }] },
+      })
+    )
+    const h = createHarness({ execute, read })
+    h.cache.setContext(context)
+    await h.cache.refresh()
+
+    await h.cache.execute(h.cache.begin(), intent)
+    expect(h.state().data.resources).toEqual([])
+    expect(h.state().planning.revision).toBe(2)
+    expect(h.state().planning.exampleDataAvailable).toBe(false)
+  })
+
   it('recomputes getting-started steps on committed receipt even when the follow-up read is unchanged', async () => {
     const read = vi
       .fn<PlanningTransport['read']>()

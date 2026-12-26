@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import type { ISODate, Resource } from '../../types/entities.js'
 import { isHalfDay, isOnClosure, isOnTimeOff, isWorkingDay } from '../capacity.js'
 
 import {
@@ -13,32 +14,53 @@ import {
 } from '../../../tests/helpers/capacityTestKit.js'
 
 describe('resource availability boundaries', () => {
-  const boundedResource = makeResource({
-    firstAvailableDate: '2026-09-08',
-    lastAvailableDate: '2026-09-10',
+  const first = '2026-09-08'
+  const last = '2026-09-10'
+  const range = { firstAvailableDate: first, lastAvailableDate: last }
+
+  // Every date is a working day, so only the availability dates can bring the hours to zero.
+  it.each<[string, Partial<Resource>, ISODate, number]>([
+    ['before the first day', range, '2026-09-07', 0],
+    ['on the first day', range, first, 8],
+    ['between the two', range, '2026-09-09', 8],
+    ['on the last day', range, last, 8],
+    ['after the last day', range, '2026-09-11', 0],
+    ['before a single day', { ...range, lastAvailableDate: first }, '2026-09-07', 0],
+    ['on a single day', { ...range, lastAvailableDate: first }, first, 8],
+    ['after a single day', { ...range, lastAvailableDate: first }, '2026-09-09', 0],
+    ['long before, with no first day', { lastAvailableDate: last }, '2026-01-05', 8],
+    ['after the last day, with no first day', { lastAvailableDate: last }, '2026-09-11', 0],
+    ['before the first day, with no last day', { firstAvailableDate: first }, '2026-09-07', 0],
+    ['long after, with no last day', { firstAvailableDate: first }, '2027-01-04', 8],
+    ['with neither day', {}, '2026-09-07', 8],
+    ['before a placeholder range', { ...range, kind: 'placeholder' }, '2026-09-07', 8],
+    ['after a placeholder range', { ...range, kind: 'placeholder' }, '2026-09-11', 8],
+    ['before an external range', { ...range, kind: 'external' }, '2026-09-07', 8],
+    ['after an external range', { ...range, kind: 'external' }, '2026-09-11', 8],
+  ])('gives the same scheduled and available hours %s', (_name, overrides, date, expected) => {
+    const resource = makeResource(overrides)
+
+    expect(scheduledHoursOnDay(resource, date)).toBe(expected)
+    expect(resolveAvailableHoursOnDay({ resource, date, timeOff: [] })).toBe(expected)
   })
 
-  it.each([
-    ['2026-09-07', 0],
-    ['2026-09-08', 8],
-    ['2026-09-10', 8],
-    ['2026-09-11', 0],
-  ] as const)('returns boundary-aware capacity on %s', (date, expected) => {
-    expect(resolveAvailableHoursOnDay({ resource: boundedResource, date, timeOff: [] })).toBe(
-      expected
-    )
-  })
+  it('keeps scheduled hours but no available hours on an in-range half-day off', () => {
+    const resource = makeResource({ ...range, halfDays: [2] })
+    const span = { startDate: first, endDate: first }
 
-  it('does not apply person-only boundaries to a non-person row', () => {
-    const placeholder = makeResource({
-      kind: 'placeholder',
-      firstAvailableDate: '2026-09-08',
-      lastAvailableDate: '2026-09-10',
-    })
-
+    expect(scheduledHoursOnDay(resource, first)).toBe(4)
+    expect(resolveAvailableHoursOnDay({ resource, date: first, timeOff: [] })).toBe(4)
     expect(
-      resolveAvailableHoursOnDay({ resource: placeholder, date: '2026-09-07', timeOff: [] })
-    ).toBe(8)
+      resolveAvailableHoursOnDay({ resource, date: first, timeOff: [makeTimeOff(span)] })
+    ).toBe(0)
+    expect(
+      resolveAvailableHoursOnDay({
+        resource,
+        date: first,
+        timeOff: [],
+        closures: [makeClosure(span)],
+      })
+    ).toBe(0)
   })
 })
 

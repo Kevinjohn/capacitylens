@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { APP_NAME } from '@capacitylens/shared/brand'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { useStore } from '@/store/useStore'
 import { useAuth } from '@/auth/authContext'
 import { SignOutButton } from '@/auth/SignOutButton'
@@ -24,9 +24,14 @@ export function CompanyAccessRecovery() {
   const [checking, setChecking] = useState(false)
   const inFlight = useRef(false)
   const checkButtonRef = useRef<HTMLButtonElement>(null)
+  const activeLocale = useLocale()
   useEffect(() => {
     if (loading) return
+    void activeLocale
     document.title = `${m.company_access_heading()} · ${APP_NAME}`
+  }, [activeLocale, loading])
+  useEffect(() => {
+    if (loading) return
     const frame = requestAnimationFrame(() => checkButtonRef.current?.focus())
     return () => cancelAnimationFrame(frame)
   }, [loading])

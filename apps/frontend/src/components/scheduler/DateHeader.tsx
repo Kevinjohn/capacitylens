@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
 import { formatCalendarField } from '@/lib/calendarDateFormat'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { formatDayMonth, formatMonthYear } from '@/lib/dateDisplay'
 import { useDateStyle } from '@/store/useDateStyle'
 import { parseDate, getWeekday } from '@capacitylens/shared/lib/dateMath'
@@ -185,13 +185,17 @@ export const DateHeader = memo(function DateHeaderComponent({
 
   const resolveSpanWidth = (span: Span) =>
     geometry.spanWidth(span.start, span.start + span.days - 1)
-  // Month grouping depends on visible dates; week labels also follow the company date style.
+  // Month grouping depends on visible dates; week labels also follow the company date style and locale.
   const dateStyle = useDateStyle()
-  const months = useMemo(() => buildMonthSpans(days), [days])
-  const weeks = useMemo(
-    () => buildWeekBlocks(days, weekStartsOn, dateStyle),
-    [days, weekStartsOn, dateStyle]
-  )
+  const activeLocale = useLocale()
+  const months = useMemo(() => {
+    void activeLocale
+    return buildMonthSpans(days)
+  }, [days, activeLocale])
+  const weeks = useMemo(() => {
+    void activeLocale
+    return buildWeekBlocks(days, weekStartsOn, dateStyle)
+  }, [days, weekStartsOn, dateStyle, activeLocale])
 
   return (
     // The date header uses column index 2 to match the timeline cells and the grid's two-column accessibility model.

@@ -19,6 +19,7 @@ test.group('company directory access grant', (group) => {
         'ownership:transfer',
         'company:import',
         'company:anonymise',
+        'company:language',
       ],
       canSeePrivateNames: true,
       canSeeTimeOffNote: true,

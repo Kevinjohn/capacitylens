@@ -5,6 +5,7 @@ import { parseUserName } from '@capacitylens/shared/lib/strings'
 import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 import { isAccountEmail, normalizeAccountEmail } from '@capacitylens/shared/account/validation'
 import access from '#config/access_control'
+import capacitylens from '#config/capacitylens'
 import { OperatorDatabase } from '@kevinjohn/adonisjs-sqlite-backup'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
 import { InitialCompanyDefaultsService } from '#services/initial_company_defaults_service'
@@ -73,6 +74,7 @@ export class CompanyInitializationService {
           name,
           ownerId: String(user.id),
           actorId: null,
+          language: capacitylens.defaultLanguage,
         })
       })
     })

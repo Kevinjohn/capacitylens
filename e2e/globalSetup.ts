@@ -19,6 +19,8 @@ function run(description: string, command: string, args: string[], options?: Spa
  */
 export default async function globalSetup(): Promise<void> {
   await clearRawE2eCoverageDir()
+  run('Paraglide compilation', 'pnpm', ['run', 'paraglide:compile'])
+  run('Shared package build', 'pnpm', ['--filter', '@capacitylens/shared', 'build'])
   run('Backend code generation', 'pnpm', ['--dir', 'apps/backend', 'codegen'], {
     // Code generation loads route configuration, which validates the app environment.
     env: {
@@ -34,7 +36,6 @@ export default async function globalSetup(): Promise<void> {
       CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: '',
     },
   })
-  run('Paraglide compilation', 'pnpm', ['run', 'paraglide:compile'])
   // Deployment settings from a local environment file must not change what the specs see.
   run(
     'SPA build',

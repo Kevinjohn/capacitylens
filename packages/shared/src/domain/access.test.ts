@@ -24,6 +24,7 @@ const LOWEST_ROLE: Record<PermissionKey, Role> = {
   'resources:anonymise': 'admin',
   'company:import': 'owner',
   'company:anonymise': 'owner',
+  'company:language': 'owner',
   'ownership:transfer': 'owner',
 }
 
