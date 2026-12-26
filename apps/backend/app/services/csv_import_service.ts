@@ -18,6 +18,8 @@ import { isPresetColor } from '@capacitylens/shared/lib/color'
 import { createId } from '@capacitylens/shared/lib/id'
 import {
   MAX_NAME_LENGTH,
+  MIN_NAME_CHARACTERS,
+  countNameCharacters,
   countUnicodeCharacters,
   hasDisallowedChars,
   normalizeUserText,
@@ -118,7 +120,7 @@ function readCell(cells: readonly string[], index: number | undefined): string {
 
 function validateTextCell(
   raw: string,
-  options: { column: string; required: boolean }
+  options: { column: string; required: boolean; requireNameCharacters?: boolean }
 ): TextCellResult {
   if (raw.trim().length === 0) {
     return options.required
@@ -148,6 +150,12 @@ function validateTextCell(
     return {
       value: null,
       error: `Column "${options.column}" exceeds ${MAX_NAME_LENGTH} characters.`,
+    }
+  }
+  if (options.requireNameCharacters && countNameCharacters(normalized) < MIN_NAME_CHARACTERS) {
+    return {
+      value: null,
+      error: `Column "${options.column}" needs at least ${MIN_NAME_CHARACTERS} letters or numbers.`,
     }
   }
   return { value: normalized, error: null }
@@ -224,6 +232,7 @@ function planPeopleRows(options: {
     const nameResult = validateTextCell(readCell(row.cells, columns.name), {
       column: 'name',
       required: true,
+      requireNameCharacters: true,
     })
     if (nameResult.error) errors.push(nameResult.error)
     const label = nameResult.value ?? (readCell(row.cells, columns.name).trim() || '(blank name)')
@@ -284,6 +293,7 @@ function planPeopleRows(options: {
     const disciplineResult = validateTextCell(readCell(row.cells, columns.discipline), {
       column: 'discipline',
       required: false,
+      requireNameCharacters: true,
     })
     if (disciplineResult.error) errors.push(disciplineResult.error)
 
@@ -379,6 +389,7 @@ function planClientRows(options: {
     const nameResult = validateTextCell(readCell(row.cells, columns.name), {
       column: 'name',
       required: true,
+      requireNameCharacters: true,
     })
     if (nameResult.error) errors.push(nameResult.error)
     const label = nameResult.value ?? (readCell(row.cells, columns.name).trim() || '(blank name)')
@@ -482,6 +493,7 @@ function planProjectRows(options: {
     const nameResult = validateTextCell(readCell(row.cells, columns.name), {
       column: 'name',
       required: true,
+      requireNameCharacters: true,
     })
     if (nameResult.error) errors.push(nameResult.error)
 

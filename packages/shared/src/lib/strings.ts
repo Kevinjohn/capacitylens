@@ -20,6 +20,14 @@ export function countUnicodeCharacters(value: string): number {
   return Array.from(value).length
 }
 
+/** Fewest letters or digits a name may have; spaces, punctuation and symbols do not count. */
+export const MIN_NAME_CHARACTERS = 2
+
+/** Count the letters and digits in a name, the unit of {@link MIN_NAME_CHARACTERS}. */
+export function countNameCharacters(value: string): number {
+  return value.match(/[\p{L}\p{N}]/gu)?.length ?? 0
+}
+
 // Stateless and reusable, build it once at module scope (same idiom as GRAPHEME_SEGMENTER below)
 // instead of allocating a fresh encoder on every length check.
 const TEXT_ENCODER = new TextEncoder()

@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
+import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
-import { CSV_MAX_ROWS } from '@capacitylens/shared/data/csvImport'
+import { CSV_MAX_ROWS, type CsvImportEntity } from '@capacitylens/shared/data/csvImport'
 import {
   createFixtureCompanyForOwner,
   seedDataOwner,
@@ -11,6 +12,7 @@ import { firstError } from '#tests/helpers/http_errors'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { readState } from '#tests/helpers/state_fixture'
 import Client from '#models/client'
+import type User from '#models/user'
 
 const companyId = 'a-csv-studio'
 
@@ -28,6 +30,17 @@ test.group('csv import', (group) => {
       await db.from('memberships').where({ user_id: user.id, scope_id: companyId }).update({ role })
     }
     return user
+  }
+
+  async function previewCsv(client: ApiClient, user: User, entity: CsvImportEntity, csv: string) {
+    const response = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity, csv })
+      .send()
+    response.assertStatus(200)
+    return response.body().data
   }
 
   test('previews and atomically imports people with defaults, aliases and disciplines', async ({
@@ -373,5 +386,31 @@ test.group('csv import', (group) => {
     assert.include(archivedProbe.body().data.rows[0].reason, 'archived')
 
     await rows.assertCount('projects', 0)
+  })
+
+  test('refuses names the edit forms would refuse to save', async ({ client, assert }) => {
+    const user = await setupCompany('editor')
+
+    const people = await previewCsv(
+      client,
+      user,
+      'people',
+      'name,job_title,discipline\nQ,Designer,\nAda Vale,Designer,#1\nR&D,Q,UX'
+    )
+    assert.deepEqual(
+      people.rows.map((row: { reason: string | null }) => row.reason),
+      [
+        'Column "name" needs at least 2 letters or numbers.',
+        'Column "discipline" needs at least 2 letters or numbers.',
+        // A short job title is allowed.
+        null,
+      ]
+    )
+
+    const clients = await previewCsv(client, user, 'clients', 'name\nQ.')
+    assert.equal(clients.rows[0].reason, 'Column "name" needs at least 2 letters or numbers.')
+
+    const projects = await previewCsv(client, user, 'projects', 'name,client\nQ,Internal')
+    assert.equal(projects.rows[0].reason, 'Column "name" needs at least 2 letters or numbers.')
   })
 })

@@ -17,7 +17,8 @@ dry-run preview so I can move off a spreadsheet without re-entering every record
 - Choosing a `.csv` file runs a stateless server-side dry-run preview (bounded to 512 KiB, 500 data
   rows and 32 columns, with no multipart file staging) that lists every row as **Add**, **Skip**
   (already present or duplicated in the file) or **Error** (formula prefix, unsupported character,
-  invalid colour/working days, or unknown/archived client).
+  a name with fewer than 2 letters or digits, invalid colour/working days, or unknown/archived
+  client).
 - While any row has an error, committing is disabled in the UI and refused by the server so partial
   corrupt data is never written.
 - Clients and projects match by the name the importer sees: Owners match private real names, and

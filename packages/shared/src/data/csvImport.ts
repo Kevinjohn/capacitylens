@@ -50,13 +50,7 @@ export type CsvParseResult =
 
 /** Canonical column names recognised per entity. */
 export type CsvPeopleColumn =
-  | 'name'
-  | 'job_title'
-  | 'employment_type'
-  | 'engagement'
-  | 'working_days'
-  | 'discipline'
-  | 'colour'
+  'name' | 'job_title' | 'employment_type' | 'engagement' | 'working_days' | 'discipline' | 'colour'
 
 /** Canonical column names recognised for client CSVs. */
 export type CsvClientColumn = 'name' | 'colour'

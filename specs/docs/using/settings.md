@@ -185,6 +185,9 @@ columns than the header, or if there are no rows below the header. List `working
 (`Mon;Tue;Wed` or `1;2;3`), not as a number of days per week. If you are not an Owner, use a private
 client's code name.
 
+Names of people, clients, projects and disciplines need at least two letters or numbers, as they do
+in the forms.
+
 Existing records are skipped rather than overwritten. Rows with spreadsheet formula prefixes
 (`=`, `+`, `-` and `@`) or invalid fields are sorted to the top of the preview (with an **Errors
 only** filter) and committing is blocked until all row errors are fixed. Imports apply atomically
