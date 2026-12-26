@@ -115,15 +115,6 @@ export const listCompanyWorkingDays = (data: AppData, activeCompanyId: ID | null
 // relevant slice) so Zustand selectors never return fresh objects directly,
 // avoiding the useSyncExternalStore re-render trap.
 
-// These helpers search only the supplied company-scoped data and can miss stale IDs. Callers must
-// narrow the result before dereferencing it.
-/** Find an activity by its stable ID. */
-export const getActivityById = (data: AppData, id: ID) =>
-  data.activities.find((activity) => activity.id === id)
-/** Find a resource by its stable ID. */
-export const getResourceById = (data: AppData, id: ID) =>
-  data.resources.find((resource) => resource.id === id)
-
 /** A discipline row and the resources displayed within its scheduler group. */
 export interface DisciplineGroup {
   /** Null identifies the ungrouped resources bucket. */
