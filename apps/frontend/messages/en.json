@@ -15,6 +15,7 @@
   "nav_collapse_menu": "Collapse menu",
   "nav_expand_menu": "Expand menu",
   "nav_switch_company": "Switch company",
+  "nav_switch_company_writing": "Wait for pending schedule changes to finish before switching company.",
   "nav_sign_out": "Sign out",
   "nav_account": "Account",
   "nav_help": "Help",

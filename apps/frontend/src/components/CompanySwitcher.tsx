@@ -26,6 +26,12 @@ export function CompanySwitcher({ onSwitch }: CompanySwitcherProps) {
 
   const handleChange = (nextCompanyId: string | null) => {
     if (!nextCompanyId || nextCompanyId === activeCompanyId) return
+    // Switching would drop queued edits, so the current company stays until they are saved.
+    const { planning, setNotice } = useStore.getState()
+    if (planning.phase.kind === 'writing') {
+      setNotice(m.nav_switch_company_writing(), 'error')
+      return
+    }
     writeStoredLastCompanyId(nextCompanyId)
     void masqueradeModel.transitionCompany(nextCompanyId)
     onSwitch?.()
