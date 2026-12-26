@@ -162,8 +162,8 @@ alongside your own work.
 
 **Export JSON** downloads the current company's scheduling records. **Import CSV** (Editors, Admins
 and Owners) adds people, clients or projects from a UTF-8 CSV file without replacing existing data.
-**Import JSON** replaces those records after you confirm; in signed-in server deployments, only an
-Owner can import JSON.
+**Import JSON** replaces those records and the company settings after you confirm; in
+signed-in server deployments, only an Owner can import JSON.
 
 #### Additive CSV import
 
@@ -212,8 +212,8 @@ If Settings closes before you can reload, the page reloads automatically.
 
 ### Beta import contract
 
-Import replaces the selected company's scheduling records and supported settings atomically. It
-keeps scheduling IDs in the file and existing member-to-person links, which means every linked person
+**Import JSON** replaces the selected company's scheduling records and supported settings
+atomically. It keeps scheduling IDs in the file and existing member-to-person links, which means every linked person
 must still be present. Another company's data stays in place. An import cannot be undone. Export
 before replacing data if you may need the current version. The disposable demo uses the same server validation and password proof; restarting its command restores the demo data.
 

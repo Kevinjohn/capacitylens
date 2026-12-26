@@ -79,8 +79,8 @@ the email does not arrive, contact the installer. The installer’s
 [stopped-server recovery command](/self-hosting/backups-and-restore#recover-a-sole-owners-local-password)
 applies to an eligible sole Owner.
 
-Transferring ownership, importing company data and anonymising every person in the company ask for
-your password again for each action. Other administration needs only the right role.
+Transferring ownership, replacing company data with **Import JSON** and anonymising every person in
+the company ask for your password again for each action. Other administration needs only the right role.
 
 Address confirmation and password resets need the server's email delivery; without it, CapacityLens
 says so instead of sending. Invitations are emailed when mail is configured, or shown once to the

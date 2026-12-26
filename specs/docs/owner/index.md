@@ -48,8 +48,9 @@ Running the company yourself as well? Skip step 3 and go straight to
 
 ## What stays with you
 
-Appointing an Admin does not make them the Owner. Transferring ownership and importing data stay
-with you.
+Appointing an Admin does not make them the Owner. Transferring ownership and replacing the
+schedule with **Import JSON** stay with you. Editors and Admins can add people, clients and projects
+with **Import CSV**.
 [Owner responsibilities](/owner/responsibilities) covers each of them.
 
 <span id="in-more-detail"></span>
