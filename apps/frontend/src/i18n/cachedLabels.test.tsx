@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -104,15 +104,34 @@ describe('text cached by an open view', () => {
     expect(screen.getAllByTitle(/\[fr\] 4 weeks/).length).toBeGreaterThan(0)
   })
 
-  it('refreshes Overview group headings', async () => {
+  it('refreshes Overview group headings and placeholder schedule buttons', async () => {
     const { CapacityOverviewView } =
       await import('@/components/capacity-overview/CapacityOverviewView')
     await renderView(() => <CapacityOverviewView />)
     expect(screen.getByText('Overall')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^View Placeholder — / })).toBeInTheDocument()
 
     switchToFrench()
 
     expect(screen.getByText('[fr] Overall')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /^\[fr\] View \[fr\] Placeholder — / })
+    ).toBeInTheDocument()
+  })
+
+  it('refreshes activity group headings in an open booking dialog', async () => {
+    const { AllocationDialog } = await import('@/components/scheduler/AllocationDialog')
+    const { makeAllocation } = await import('@/test/fixtures')
+    const allocationId = makeAllocation().id
+    await renderView(() => (
+      <AllocationDialog kind="edit" allocationId={allocationId} onClose={() => {}} />
+    ))
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Activity' }), { key: 'ArrowDown' })
+    expect(screen.getByRole('group', { name: 'Project-specific' })).toBeInTheDocument()
+
+    switchToFrench()
+
+    expect(screen.getByRole('group', { name: '[fr] Project-specific' })).toBeInTheDocument()
   })
 
   it('refreshes the stand-in names in Activities and Time off', async () => {
