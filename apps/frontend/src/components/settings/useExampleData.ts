@@ -1,4 +1,4 @@
-import type { AppData } from '@capacitylens/shared/types/entities'
+import { isCompanyEmptyOfUserContent } from '@capacitylens/shared/data/internalClient'
 import { useState } from 'react'
 import { useCan } from '@/auth/permissionContext'
 import { companyDataRequests } from '@/data/companyDataRequests'
@@ -9,16 +9,6 @@ import { runSuspendedReplacement } from '@/store/suspendedReplacement'
 import type { SuspendedReplacementOutcome } from '@/store/suspendedReplacement'
 import { useScopedData } from '@/store/useScopedData'
 import { useStore } from '@/store/useStore'
-
-/** Ignore the infrastructure Internal client when deciding whether rows hold user content. */
-function isEmptyOfUserContent(data: AppData): boolean {
-  return (
-    data.resources.length === 0 &&
-    data.clients.every((client) => client.builtin === true) &&
-    data.projects.length === 0 &&
-    data.allocations.length === 0
-  )
-}
 
 function reportExampleData(
   outcome: SuspendedReplacementOutcome<unknown>,
@@ -72,7 +62,7 @@ export function useExampleData() {
   const companyId = useStore((state) => state.activeCompanyId)
   const setNotice = useStore((state) => state.setNotice)
   const canManageMembers = useCan('members:manage')
-  const hasNoActiveContent = isEmptyOfUserContent(useScopedData())
+  const hasNoActiveContent = isCompanyEmptyOfUserContent(useScopedData())
   const exampleDataAvailable = useStore((state) => state.planning.exampleDataAvailable)
   const [busy, setBusy] = useState(false)
   const [examplesMayBeApplied, setExamplesMayBeApplied] = useState(false)

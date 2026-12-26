@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { AppData, ID } from '@capacitylens/shared/types/entities'
+import { useLocale } from '@/i18n'
 import { useStore } from '@/store/useStore'
 import { resolvePersonScheduleIdentity, usePersonSchedule } from './usePersonSchedule'
 
@@ -28,16 +29,13 @@ export function usePersonScheduleDrawer({
     companyId: selection?.companyId ?? null,
     resourceId: selection?.resourceId ?? null,
   })
-  const titlesByResourceId = useMemo(
-    () =>
-      new Map(
-        data.resources.map((resource) => [
-          resource.id,
-          resolvePersonScheduleIdentity(resource, data),
-        ])
-      ),
-    [data]
-  )
+  const activeLocale = useLocale()
+  const titlesByResourceId = useMemo(() => {
+    void activeLocale
+    return new Map(
+      data.resources.map((resource) => [resource.id, resolvePersonScheduleIdentity(resource, data)])
+    )
+  }, [data, activeLocale])
   const viewSchedule = useCallback((resourceId: ID, opener: HTMLButtonElement) => {
     const companyId = useStore.getState().activeCompanyId
     if (!companyId) return

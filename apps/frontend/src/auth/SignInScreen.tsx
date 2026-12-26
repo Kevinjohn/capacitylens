@@ -1,5 +1,5 @@
 import { ForgotPassword } from './ForgotPassword'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { useEffect, useId, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
@@ -44,9 +44,11 @@ export function SignInScreen({
   })
   const ids = useSignInIds()
 
+  const activeLocale = useLocale()
   useEffect(() => {
+    void activeLocale
     document.title = `${m.sign_in_button()} · ${APP_NAME}`
-  }, [])
+  }, [activeLocale])
 
   return (
     <SignInView

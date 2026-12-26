@@ -20,7 +20,12 @@ import type {
   KitContext,
 } from '@kevinjohn/adonisjs-confirm-action-with-password/types'
 
-export const PASSWORD_CONFIRMATION_KINDS = ['transfer-ownership', 'import', 'anonymise'] as const
+export const PASSWORD_CONFIRMATION_KINDS = [
+  'transfer-ownership',
+  'import',
+  'anonymise',
+  'change-language',
+] as const
 export type PasswordConfirmationKind = (typeof PASSWORD_CONFIRMATION_KINDS)[number]
 
 /** The permission each password-confirmed action needs. */
@@ -28,6 +33,7 @@ export const PASSWORD_CONFIRMATION_PERMISSIONS = {
   'transfer-ownership': 'ownership:transfer',
   'import': 'company:import',
   'anonymise': 'company:anonymise',
+  'change-language': 'company:language',
 } as const satisfies Record<PasswordConfirmationKind, PermissionKey>
 
 /** Product rules for password-confirmed actions: who may confirm, and when. */

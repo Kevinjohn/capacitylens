@@ -149,7 +149,7 @@
   },
   {
     "path": "specs/docs/screenshots/flows/company_first_run_setup.jpg",
-    "sha256": "5040f29a27971f5afb934fef685fe64dbe4e2c2e0a9eb2cb6596a79aeff2b3c4"
+    "sha256": "c3717c6ca12eab9e2953d6a8ca1806b6ce220dba4027196c1afcfdd250342056"
   },
   {
     "path": "specs/docs/screenshots/flows/diagnostics.jpg",
@@ -209,7 +209,7 @@
   },
   {
     "path": "specs/docs/screenshots/flows/settings_account_disclosures.png",
-    "sha256": "57adcbfb474bfa4dc5037b9def96f84f4ba772db4f295fe070b1c7e82fc5a680"
+    "sha256": "3e0e233e7591252a5de8ee5a14ada24d02f238e9295def2539940e502f759160"
   },
   {
     "path": "specs/docs/screenshots/flows/admin_company_settings_2.png",

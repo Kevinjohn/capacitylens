@@ -45,8 +45,12 @@ coverage/
 /to-my-siblings/
 
 # Generated Paraglide output and cache are rebuilt from the committed project and message sources.
-/apps/frontend/src/paraglide/
-/apps/frontend/project.inlang/cache/
+/packages/i18n/dist/
+/packages/i18n/project.inlang/cache/
+/packages/i18n/project.inlang/.lix/
+/packages/i18n/project.inlang/.meta.json
+/packages/i18n/project.inlang/README.md
+/packages/i18n/project.inlang/.gitignore
 
 # Build artifacts (incremental TS, local SQLite DB + WAL/SHM)
 *.tsbuildinfo

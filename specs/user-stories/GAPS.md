@@ -62,14 +62,14 @@ of every implementation guarantee.
 - **Removing a working day can remove its ordinary allocation load from capacity figures.**
   [Scheduling invariants](../decisions.md#scheduling-invariants) say narrowing a working pattern
   leaves existing allocations in place so the resulting over-capacity remains visible. The
-  [availability rule](../../packages/shared/src/lib/capacity/availability.ts#L135) sets availability
+  [availability rule](../../packages/shared/src/lib/capacity/availability.ts#L120) sets availability
   to zero on a removed weekday, and the
   [load rule](../../packages/shared/src/lib/capacity/primitives.ts#L75) excludes ordinary allocation
   load on that day too. The booking stays stored and visible, but a removed working day alone
   does not create an over-capacity marker. Reduced hours on a retained working day can still do so.
   Reconcile that distinction with the standing rule.
 
-- **Planning conflicts can disappear.** The [planning cache](../../apps/frontend/src/data/planning/planningCache.ts#L522)
+- **Planning conflicts can disappear.** The [planning cache](../../apps/frontend/src/data/planning/planningCache.ts#L517)
   records a 409 refusal and starts a fresh read. The [notice rules](../../apps/frontend/src/data/planning/planningNotices.ts#L4)
   suppress a separate toast for 409. Successful reconciliation can therefore clear a known
   refusal without leaving visible feedback. [Browser data](../decisions.md#browser-data) calls
@@ -79,7 +79,7 @@ of every implementation guarantee.
   its [heading](../../apps/frontend/src/components/ProductOrientation.tsx#L17). See
   [Understand the product at entry](navigation/US-NAV-12-product-orientation.md).
 - **Import help understates what is replaced.** The
-  [in-app text](../../apps/frontend/messages/en.json#L163) says the import keeps setup settings.
+  [in-app text](../../packages/i18n/messages/en.json#L163) says the import keeps setup settings.
   The [import transaction](../../apps/backend/app/services/company_import_service.ts#L242) replaces
   the supported settings, including company name, week start and time zone. It keeps the
   destination company ID, sign-ins and memberships. See [Import JSON](data/US-DAT-02-import-json.md).
@@ -102,7 +102,7 @@ of every implementation guarantee.
   deletes bookings, time off, company closures, phases and disciplines in the transaction.
   [#2928](https://github.com/Kevinjohn/capacitylens/issues/2928) proposes retaining those rows
   with Lucid Soft Delete. Retention and cleanup remain open. No new recovery action is available.
-  [Example-data eligibility](../../apps/backend/app/services/example_company.ts#L246) counts all
+  [Example-data eligibility](../../packages/shared/src/data/internalClient.ts#L65) counts all
   bookings still present, together with archived resources, clients and projects. The built-in
   Internal client is exempt.
 

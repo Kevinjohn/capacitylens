@@ -26,6 +26,7 @@ const ACTIONS = [
   'resources:anonymise',
   'company:import',
   'company:anonymise',
+  'company:language',
   'ownership:transfer',
 ] as const satisfies readonly PermissionKey[]
 

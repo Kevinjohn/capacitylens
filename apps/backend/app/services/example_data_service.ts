@@ -1,11 +1,8 @@
 import capacitylens from '#config/capacitylens'
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import {
-  buildExampleCompany,
-  countExampleRows,
-  isCompanyEmptyOfUserContent,
-} from '#services/example_company'
+import { isCompanyEmptyOfUserContent } from '@capacitylens/shared/data/internalClient'
+import { buildExampleCompany, countExampleRows } from '#services/example_company'
 import logger from '@adonisjs/core/services/logger'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import { ProductRowService } from '#services/product_row_service'

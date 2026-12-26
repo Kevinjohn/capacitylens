@@ -13,6 +13,7 @@ RUN apt-get update \
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/backend/package.json apps/backend/package.json
 COPY apps/frontend/package.json apps/frontend/package.json
+COPY packages/i18n/package.json packages/i18n/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/tooling/package.json packages/tooling/package.json
 RUN pnpm install --frozen-lockfile

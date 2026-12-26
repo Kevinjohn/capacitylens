@@ -11,5 +11,5 @@ runs:
         cache: pnpm
     - run: pnpm install --frozen-lockfile
       shell: bash
-    - run: pnpm --filter @capacitylens/shared build && pnpm --dir apps/backend codegen
+    - run: pnpm --filter @capacitylens/i18n build && pnpm --filter @capacitylens/shared build && pnpm --dir apps/backend codegen
       shell: bash

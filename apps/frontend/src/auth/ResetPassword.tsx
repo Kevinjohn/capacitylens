@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { MAX_PASSWORD_LENGTH, getPasswordLengthFailure } from '@capacitylens/shared/domain/password'
 import { resolveResetPasswordFailureMessage } from './resetPasswordFailure'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { resolvePasswordLengthMessage } from '@/lib/validation'
 import { authApi } from './authApi'
 import { readLinkToken } from './authEntryRoute'
@@ -108,9 +108,11 @@ function LinkStatus({ state, hasToken, retryInspection }: ResetPasswordViewProps
 }
 
 function useResetPasswordTitle() {
+  const activeLocale = useLocale()
   useEffect(() => {
+    void activeLocale
     document.title = `${m.reset_title()} · ${APP_NAME}`
-  }, [])
+  }, [activeLocale])
 }
 
 function resolvePasswordValidationError(
