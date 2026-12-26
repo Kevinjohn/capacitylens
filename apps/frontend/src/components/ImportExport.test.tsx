@@ -56,13 +56,23 @@ afterEach(() => {
 })
 
 describe('ImportExport', () => {
-  it('hides import controls for non-owners while keeping export available', () => {
-    render(
+  it('hides JSON import for non-owners and hides CSV import for viewers while keeping export available', () => {
+    const { rerender } = render(
       <PermissionContext.Provider value={permissionValue('admin', 'resolved')}>
         <ImportExport />
       </PermissionContext.Provider>
     )
     expect(screen.queryByTestId('import-input')).not.toBeInTheDocument()
+    expect(screen.getByTestId('import-csv')).toBeInTheDocument()
+
+    rerender(
+      <PermissionContext.Provider value={permissionValue('viewer', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    )
+    expect(screen.queryByTestId('import-input')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('import-csv')).not.toBeInTheDocument()
+    expect(screen.getByTestId('export-data')).toBeInTheDocument()
   })
 
   it('previews, requires password confirmation, and submits a company import for the owner', async () => {

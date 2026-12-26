@@ -1,0 +1,376 @@
+import { test } from '@japa/runner'
+import db from '@adonisjs/lucid/services/db'
+import { CSV_MAX_ROWS } from '@capacitylens/shared/data/csvImport'
+import {
+  createFixtureCompanyForOwner,
+  seedDataOwner,
+  signedInAs,
+} from '#tests/helpers/authenticated_data_fixture'
+import { freshDatabase } from '#tests/helpers/fresh_database'
+import { firstError } from '#tests/helpers/http_errors'
+import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
+import { readState } from '#tests/helpers/state_fixture'
+import Client from '#models/client'
+
+const companyId = 'a-csv-studio'
+
+test.group('csv import', (group) => {
+  group.setup(() => freshDatabase())
+  group.each.setup(async () => {
+    await db.from('rate_limits').delete()
+    await db.from('audit_entries').delete()
+  })
+
+  async function setupCompany(role: 'viewer' | 'editor' | 'admin' | 'owner' = 'owner') {
+    const user = await seedDataOwner(false)
+    await createFixtureCompanyForOwner(user.id, 'Metropolis Studio', companyId)
+    if (role !== 'owner') {
+      await db.from('memberships').where({ user_id: user.id, scope_id: companyId }).update({ role })
+    }
+    return user
+  }
+
+  test('previews and atomically imports people with defaults, aliases and disciplines', async ({
+    client,
+    assert,
+    db: rows,
+  }) => {
+    const user = await setupCompany('editor')
+    const csv = [
+      '\uFEFFFull Name,Role,Employment,Hours,Days,Team,Color,Extra Column',
+      '"Kent, Clark",Senior Designer,permanent,8,Mon;Tue;Wed;Thu;Fri,Design,#2d75da,ignored',
+      'Diana Prince,Lead Developer,freelancer,7.5,Mon;Tue;Wed;Thu,Development,,ignored',
+      'Diana Prince,Duplicate Row,permanent,8,Mon;Tue,Development,,ignored',
+    ].join('\r\n')
+
+    const preview = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'people', csv })
+      .send()
+    preview.assertStatus(200)
+    const previewData = preview.body().data
+    assert.equal(previewData.entity, 'people')
+    assert.equal(previewData.totalRows, 3)
+    assert.deepEqual(previewData.counts, { create: 2, skip: 1, error: 0, disciplines: 2 })
+    assert.deepEqual(previewData.ignoredHeaders, ['Extra Column'])
+    assert.equal(previewData.rows[2].outcome, 'skip')
+    assert.include(previewData.rows[2].reason, 'Duplicate name')
+
+    const applied = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+      .json({ entity: 'people', csv, baseRevision: previewData.baseRevision })
+      .send()
+    applied.assertStatus(200)
+    const appliedData = applied.body().data
+    assert.equal(appliedData.created, 2)
+    assert.equal(appliedData.skipped, 1)
+    assert.equal(appliedData.disciplinesCreated, 2)
+    assert.equal(appliedData.changed, true)
+    assert.isAbove(appliedData.revision, previewData.baseRevision)
+
+    const state = await readState(companyId, true)
+    assert.equal(state.disciplines.length, 2)
+    assert.equal(state.resources.length, 2)
+    const clark = state.resources.find((row) => row.name === 'Kent, Clark')
+    assert.exists(clark)
+    assert.equal(clark?.jobTitle, 'Senior Designer')
+    assert.equal(clark?.workingHoursPerDay, 8)
+    assert.deepEqual(clark?.workingDays, [1, 2, 3, 4, 5])
+    assert.equal(clark?.color, '#2d75da')
+
+    const diana = state.resources.find((row) => row.name === 'Diana Prince')
+    assert.exists(diana)
+    assert.equal(diana?.employmentType, 'freelancer')
+    assert.equal(diana?.workingHoursPerDay, 7.5)
+    assert.deepEqual(diana?.workingDays, [1, 2, 3, 4])
+
+    // Re-importing the exact same CSV skips every row without bumping the revision.
+    const repeatPreview = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'people', csv })
+      .send()
+    repeatPreview.assertStatus(200)
+    assert.deepEqual(repeatPreview.body().data.counts, {
+      create: 0,
+      skip: 3,
+      error: 0,
+      disciplines: 0,
+    })
+
+    const repeatApply = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+      .json({ entity: 'people', csv, baseRevision: repeatPreview.body().data.baseRevision })
+      .send()
+    repeatApply.assertStatus(200)
+    assert.equal(repeatApply.body().data.changed, false)
+    assert.equal(repeatApply.body().data.revision, appliedData.revision)
+
+    await rows.assertHas('audit_entries', {
+      company_id: companyId,
+      operation: 'csvImport',
+    })
+  })
+
+  test('imports clients and then projects linked to those clients', async ({ client, assert }) => {
+    const user = await setupCompany('admin')
+    const clientsCsv = [
+      'name,colour',
+      'Wayne Enterprises,#2d75da',
+      'Internal,#e65621',
+      'Daily Planet,',
+    ].join('\n')
+
+    const clientPreview = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'clients', csv: clientsCsv })
+      .send()
+    clientPreview.assertStatus(200)
+    assert.deepEqual(clientPreview.body().data.counts, {
+      create: 2,
+      skip: 1,
+      error: 0,
+      disciplines: 0,
+    })
+
+    const clientApply = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+      .json({
+        entity: 'clients',
+        csv: clientsCsv,
+        baseRevision: clientPreview.body().data.baseRevision,
+      })
+      .send()
+    clientApply.assertStatus(200)
+    assert.equal(clientApply.body().data.created, 2)
+
+    const projectsCsv = [
+      'name,client,colour',
+      'Gotham Portal,Wayne Enterprises,#5c34d4',
+      'Front Page Redesign,Daily Planet,',
+      'Studio Website,Internal,',
+    ].join('\n')
+
+    const projectPreview = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'projects', csv: projectsCsv })
+      .send()
+    projectPreview.assertStatus(200)
+    assert.deepEqual(projectPreview.body().data.counts, {
+      create: 3,
+      skip: 0,
+      error: 0,
+      disciplines: 0,
+    })
+
+    const projectApply = await signedInAs(
+      client.visit('api.csv_imports.store', { companyId }),
+      user
+    )
+      .json({
+        entity: 'projects',
+        csv: projectsCsv,
+        baseRevision: projectPreview.body().data.baseRevision,
+      })
+      .send()
+    projectApply.assertStatus(200)
+    assert.equal(projectApply.body().data.created, 3)
+
+    const state = await readState(companyId, true)
+    assert.equal(state.projects.length, 3)
+    const studio = state.projects.find((row) => row.name === 'Studio Website')
+    assert.equal(studio?.clientId, state.clients.find((row) => row.builtin === true)?.id)
+    const gotham = state.projects.find((row) => row.name === 'Gotham Portal')
+    const wayne = state.clients.find((row) => row.name === 'Wayne Enterprises')
+    assert.equal(gotham?.clientId, wayne?.id)
+  })
+
+  test('reports row-level validation errors and refuses apply atomically while errors remain', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('owner')
+    const csv = [
+      'name,job_title,working_hours_per_day,colour',
+      'Valid Person,Designer,8,#2d75da',
+      '=SUM(A1:A2),Formula Attack,8,#2d75da',
+      'Bad Hours,Engineer,0,#2d75da',
+      'Bad Colour,Engineer,8,#123456',
+    ].join('\n')
+
+    const preview = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'people', csv })
+      .send()
+    preview.assertStatus(200)
+    const data = preview.body().data
+    assert.deepEqual(data.counts, { create: 1, skip: 0, error: 3, disciplines: 0 })
+    assert.include(data.rows[1].reason, 'spreadsheet formula')
+    assert.include(data.rows[2].reason, 'working_hours_per_day')
+    assert.include(data.rows[3].reason, 'preset hex colour')
+
+    const apply = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+      .json({ entity: 'people', csv, baseRevision: data.baseRevision })
+      .send()
+    apply.assertStatus(400)
+    assert.equal(firstError(apply).code, 'E_INVALID_IMPORT')
+
+    // Nothing was written because the file still had errors.
+    const state = await readState(companyId, true)
+    assert.equal(state.resources.length, 0)
+  })
+
+  test('refuses malformed CSV, missing headers, oversized row count and stale revision', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('owner')
+
+    const malformed = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'clients', csv: 'name\n"unclosed' })
+      .send()
+    malformed.assertStatus(400)
+    assert.equal(firstError(malformed).code, 'E_INVALID_IMPORT')
+
+    const missingClientCol = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'projects', csv: 'name\nPortal' })
+      .send()
+    missingClientCol.assertStatus(400)
+    assert.include(firstError(missingClientCol).message, 'client')
+
+    const tooManyRows = [
+      'name',
+      ...Array.from({ length: CSV_MAX_ROWS + 1 }, (_, i) => `Client ${i}`),
+    ].join('\n')
+    const bounded = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .json({ entity: 'clients', csv: tooManyRows })
+      .send()
+    bounded.assertStatus(400)
+    assert.equal(firstError(bounded).code, 'E_INVALID_IMPORT')
+
+    const currentRevision = await readPlanningRevision(companyId)
+    const stale = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+      .json({
+        entity: 'clients',
+        csv: 'name\nAcme Studio',
+        baseRevision: currentRevision + 5,
+      })
+      .send()
+    stale.assertStatus(409)
+    assert.equal(firstError(stale).code, 'E_IMPORT_SNAPSHOT_STALE')
+  })
+
+  test('refuses Viewers and prevents non-Owners from probing private client real names', async ({
+    client,
+    assert,
+    db: rows,
+  }) => {
+    const viewer = await setupCompany('viewer')
+    const denied = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'clients', csv: 'name\nLexCorp' })
+      .send()
+    denied.assertStatus(403)
+
+    // Promote to Editor and create a private client whose real name Editors must never discover.
+    await db
+      .from('memberships')
+      .where({ user_id: viewer.id, scope_id: companyId })
+      .update({ role: 'editor' })
+    const now = new Date().toISOString()
+    await Client.create({
+      id: 'private-client-1',
+      companyId,
+      name: 'Secret Wayne Labs',
+      color: '#2d75da',
+      isPrivate: true,
+      codeName: 'Project Owl',
+      builtin: null,
+      archivedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    // Previewing a clients CSV with the private real name must NOT report "Already exists".
+    const clientProbe = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'clients', csv: 'name\nSecret Wayne Labs' })
+      .send()
+    clientProbe.assertStatus(200)
+    assert.equal(clientProbe.body().data.rows[0].outcome, 'create')
+
+    // Previewing a projects CSV naming the private real name must NOT resolve that private client.
+    const projectProbe = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'projects', csv: 'name,client\nNew Work,Secret Wayne Labs' })
+      .send()
+    projectProbe.assertStatus(200)
+    assert.equal(projectProbe.body().data.rows[0].outcome, 'error')
+    assert.include(projectProbe.body().data.rows[0].reason, 'was not found')
+
+    // The code name Editors see does match, and the replies carry only that name.
+    const codeNameClient = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'clients', csv: 'name\nProject Owl' })
+      .send()
+    codeNameClient.assertStatus(200)
+    assert.equal(codeNameClient.body().data.rows[0].outcome, 'skip')
+    const codeNameProject = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'projects', csv: 'name,client\nNew Work,Project Owl' })
+      .send()
+    codeNameProject.assertStatus(200)
+    assert.equal(codeNameProject.body().data.rows[0].outcome, 'create')
+    assert.equal(codeNameProject.body().data.rows[0].label, 'New Work ("Project Owl")')
+
+    // Archived public clients cannot accept new imported projects.
+    await Client.create({
+      id: 'archived-client-1',
+      companyId,
+      name: 'Retired Co',
+      color: '#3ace6b',
+      isPrivate: null,
+      codeName: null,
+      builtin: null,
+      archivedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    })
+    const archivedProbe = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'projects', csv: 'name,client\nLegacy,Retired Co' })
+      .send()
+    archivedProbe.assertStatus(200)
+    assert.equal(archivedProbe.body().data.rows[0].outcome, 'error')
+    assert.include(archivedProbe.body().data.rows[0].reason, 'archived')
+
+    await rows.assertCount('projects', 0)
+  })
+})

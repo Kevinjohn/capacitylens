@@ -1,0 +1,43 @@
+# US-DAT-12 — Import people, clients and projects from CSV
+
+As an Editor, Admin or Owner, I want to import people, clients and projects from a CSV file with a
+dry-run preview so I can move off a spreadsheet without re-entering every record by hand.
+
+**Status:** Current
+**Access:** Editor, Admin, Owner (`planning:write`)
+**Entry:** Settings → Data and support → Import and export → Import CSV
+**Documentation:** [Settings](../../docs/using/settings.md#import-and-export)
+**Source:** [CsvImportDialog.tsx](../../../apps/frontend/src/components/import-export/CsvImportDialog.tsx)
+
+## Acceptance criteria
+
+- Editors, Admins and Owners can open **Import CSV**, choose **People**, **Clients** or
+  **Projects**, and download a starter UTF-8 CSV template for the chosen record type. Viewers do not
+  see the control and receive 403 from the server endpoints.
+- Choosing a `.csv` file runs a stateless server-side dry-run preview (bounded to 512 KiB, 500 data
+  rows and 32 columns, with no multipart file staging) that lists every row as **Add**, **Skip**
+  (already present or duplicated in the file) or **Error** (formula prefix, unsupported character,
+  invalid colour/hours/working days, or unknown/archived client).
+- While any row has an error, committing is disabled in the UI and refused by the server so partial
+  corrupt data is never written.
+- Clients and projects match by the name the importer sees: Owners match private real names, and
+  everyone else matches private code names, so a CSV preview cannot reveal a private real name.
+  Projects can name the built-in **Internal** client.
+- A row with more values than the header is refused, because an unquoted comma has shifted its
+  columns.
+- Confirming a valid preview atomically inserts the new rows (and any new disciplines named by
+  imported people) against the previewed company revision, records an audit entry, advances the
+  planning revision and refreshes the UI. A stale revision is refused with 409.
+
+## User flow
+
+```mermaid
+flowchart TD
+  open["Settings → Import CSV"] --> pick["Choose People, Clients or Projects"]
+  pick --> template["Optionally download starter CSV template"]
+  pick --> file["Choose UTF-8 CSV file"]
+  file --> preview["Server dry-run preview (Add / Skip / Error)"]
+  preview --> errors["Errors present: fix CSV and choose again"]
+  preview --> clean["No errors: Add N records atomically"]
+  clean --> refresh["Company schedule refreshes with new records"]
+```

@@ -1,4 +1,6 @@
 import type { Route } from '@capacitylens/backend/registry'
+import { isCsvImportEntity } from '@capacitylens/shared/data/csvImport'
+import type { CsvImportEntity } from '@capacitylens/shared/data/csvImport'
 import { requestApi } from '@/api/queryClient'
 import type { ApiResult } from '@/api/queryClient'
 import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
@@ -12,6 +14,12 @@ export type ImportPreviewSummary = Route.Response<'api.import_previews.store'>['
 
 /** The confirmed import of one transfer document into one company. */
 export type ApplyImportInput = Route.Body<'api.imports.store'>
+
+/** What the server reports about an additive CSV import dry-run preview. */
+export type CsvImportPreviewSummary = Route.Response<'api.csv_import_previews.store'>['data']
+
+/** The body of a committed additive CSV import. */
+export type CsvImportReply = Route.Response<'api.csv_imports.store'>
 
 /**
  * The counts a committed import reports. `imported` is null for an off-spec success body; the
@@ -120,5 +128,88 @@ export const companyDataRequests = {
   /** Adds the small example company to an empty company. Not idempotent: a second call is refused. */
   addExampleData(companyId: string) {
     return requestApi('api.example_data.store', { params: { companyId } })
+  },
+
+  /**
+   * Asks the server to validate a UTF-8 CSV payload without changing company data and return
+   * row-by-row create, skip and error outcomes.
+   *
+   * @throws An `Error` with a safe display message when the server refuses the CSV or answers off-spec.
+   */
+  async readCsvImportPreview(
+    companyId: string,
+    input: { entity: CsvImportEntity; csv: string }
+  ): Promise<CsvImportPreviewSummary> {
+    const reply = await requestApi(
+      'api.csv_import_previews.store',
+      { params: { companyId }, body: input },
+      API_BULK_TIMEOUT_MS
+    )
+    if (!reply.ok) {
+      throw new Error(reply.failure.message ?? m.data_csv_failed({ status: reply.failure.status }))
+    }
+    const result: unknown = reply.data.data
+    const counts = isRecord(result) && isRecord(result.counts) ? result.counts : null
+    const createCount = counts ? parseCount(counts.create) : null
+    const skipCount = counts ? parseCount(counts.skip) : null
+    const errorCount = counts ? parseCount(counts.error) : null
+    const disciplinesCount = counts ? parseCount(counts.disciplines) : null
+    const totalRows = isRecord(result) ? parseCount(result.totalRows) : null
+    if (
+      !isRecord(result) ||
+      !isCsvImportEntity(result.entity) ||
+      typeof result.baseRevision !== 'number' ||
+      !Number.isSafeInteger(result.baseRevision) ||
+      totalRows === null ||
+      createCount === null ||
+      skipCount === null ||
+      errorCount === null ||
+      disciplinesCount === null ||
+      !Array.isArray(result.rows) ||
+      !Array.isArray(result.ignoredHeaders) ||
+      !result.ignoredHeaders.every((header) => typeof header === 'string')
+    ) {
+      throw new Error(m.data_csv_failed({ status: 0 }))
+    }
+    const rows: CsvImportPreviewSummary['rows'] = []
+    for (const entry of result.rows) {
+      if (
+        !isRecord(entry) ||
+        typeof entry.rowNumber !== 'number' ||
+        !Number.isSafeInteger(entry.rowNumber) ||
+        typeof entry.label !== 'string' ||
+        (entry.outcome !== 'create' && entry.outcome !== 'skip' && entry.outcome !== 'error') ||
+        (entry.reason !== null && typeof entry.reason !== 'string')
+      ) {
+        throw new Error(m.data_csv_failed({ status: 0 }))
+      }
+      rows.push({
+        rowNumber: entry.rowNumber,
+        label: entry.label,
+        outcome: entry.outcome,
+        reason: entry.reason,
+      })
+    }
+    return {
+      entity: result.entity,
+      baseRevision: result.baseRevision,
+      totalRows,
+      counts: {
+        create: createCount,
+        skip: skipCount,
+        error: errorCount,
+        disciplines: disciplinesCount,
+      },
+      ignoredHeaders: result.ignoredHeaders,
+      rows,
+    }
+  },
+
+  /** Applies a validated additive CSV import bound to the previewed planning revision. */
+  applyCsvImport(
+    companyId: string,
+    body: { entity: CsvImportEntity; csv: string; baseRevision: number }
+  ): Promise<ApiResult<CsvImportReply>> {
+    return requestApi('api.csv_imports.store', { params: { companyId }, body }, API_BULK_TIMEOUT_MS)
   },
 }

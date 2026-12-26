@@ -303,6 +303,10 @@ export const replies: Record<string, Exposure> = {
   'api.planning_events.show': { none: COUNTS },
   'api.imports.store': { none: COUNTS },
   'api.import_previews.store': { none: PREVIEW },
+  'api.csv_imports.store': { none: COUNTS },
+  'api.csv_import_previews.store': {
+    none: 'additive CSV preview returns only caller-supplied row labels, counts and revision; non-owners match only public rows',
+  },
 }
 
 /** Marks one client, project and time-off note, and adds an archived private client. */

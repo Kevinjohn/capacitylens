@@ -138,6 +138,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/imports_controller').default['store']>>>
     }
   }
+  'api.csv_import_previews.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/companies/:companyId/csv-imports/preview'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/csv_import').previewCsvImportValidator)>>
+      paramsTuple: [ParamValue]
+      params: { companyId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/csv_import').previewCsvImportValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/csv_import_previews_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_import_previews_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/csv_import_previews_controller').default['store']>>>
+    }
+  }
+  'api.csv_imports.store': {
+    methods: ["POST"]
+    pattern: '/api/v1/companies/:companyId/csv-imports'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/csv_import').applyCsvImportValidator)>>
+      paramsTuple: [ParamValue]
+      params: { companyId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/csv_import').applyCsvImportValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/csv_imports_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_imports_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/csv_imports_controller').default['store']>>>
+    }
+  }
   'api.company_export.show': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/companies/:companyId/export'

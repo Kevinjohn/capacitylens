@@ -32,6 +32,15 @@ const contracts: Record<string, BodyContract> = {
     untyped: ['document'],
     scalar: { baseRevision: '1' },
   },
+  'api.csv_import_previews.store': {
+    params: (companyId) => ({ companyId }),
+    body: () => ({ entity: 'clients', csv: 'name\nAcme' }),
+  },
+  'api.csv_imports.store': {
+    params: (companyId) => ({ companyId }),
+    body: () => ({ entity: 'clients', csv: 'name\nAcme', baseRevision: 0 }),
+    scalar: { baseRevision: '1' },
+  },
   'api.company_anonymisations.store': {
     params: (companyId) => ({ companyId }),
     body: () => ({ confirmationId: 'x' }),

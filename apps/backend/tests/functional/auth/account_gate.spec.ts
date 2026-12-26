@@ -67,6 +67,8 @@ test.group('account gate', (group) => {
       'POST /api/v1/companies/:companyId/masquerade': 'admitted',
       'GET,HEAD /api/v1/companies': 'admitted',
       'POST /api/v1/companies/:companyId/anonymisation': 'admitted',
+      'POST /api/v1/companies/:companyId/csv-imports': 'admitted',
+      'POST /api/v1/companies/:companyId/csv-imports/preview': 'admitted',
       'POST /api/v1/companies/:companyId/example-data': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/export': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/getting-started': 'admitted',

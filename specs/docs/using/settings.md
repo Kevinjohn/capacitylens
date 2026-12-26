@@ -160,8 +160,37 @@ alongside your own work.
 
 ### Import and export
 
-**Export JSON** downloads the current company's scheduling records. **Import JSON** replaces those
-records after you confirm; in signed-in server deployments, only an Owner can import.
+**Export JSON** downloads the current company's scheduling records. **Import CSV** (Editors, Admins
+and Owners) adds people, clients or projects from a UTF-8 CSV file without replacing existing data.
+**Import JSON** replaces those records after you confirm; in signed-in server deployments, only an
+Owner can import JSON.
+
+#### Additive CSV import
+
+Select **Import CSV** to choose **People**, **Clients** or **Projects**, review the inline
+**Columns & format guide**, download a starter CSV template and upload a comma-separated UTF-8
+`.csv` file (up to 512 KiB and 500 data rows). The browser checks for Excel workbooks or non-UTF-8
+files first, then sends the CSV for a stateless server-side dry-run preview before anything is
+written:
+
+- **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
+  `working_hours_per_day`, `working_days`, `discipline` and `colour` (common header aliases such as
+  `Full Name`, `Role`, `Hours`, `Team` and `Color` are recognised, and extra columns are ignored).
+- **Clients** accepts `name` (required) and optional `colour`.
+- **Projects** accepts `name` and `client` (both required, matching an active client or `Internal`)
+  plus optional `colour`.
+
+Put double quotes around any value that contains a comma. List `working_days` as days (`Mon;Tue;Wed`
+or `1;2;3`), not as a number of days per week. If you are not an Owner, use a private client's code
+name.
+
+Existing records are skipped rather than overwritten. Rows with spreadsheet formula prefixes
+(`=`, `+`, `-` and `@`) or invalid fields are sorted to the top of the preview (with an **Errors
+only** filter) and committing is blocked until all row errors are fixed. Imports apply atomically
+against the previewed company revision; if the company changes before you confirm, preview the file
+again.
+
+#### Full JSON import
 
 The file must be a full `capacitylens-beta` version `2` export. It includes the company and its
 planning records, with their IDs and supported settings. It excludes members, sign-in details and
