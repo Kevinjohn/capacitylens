@@ -71,6 +71,11 @@ list shows up to 25 people at a time before searching, with **Previous** and **N
 are more. To find someone, type part of their email address in the search field. Search results
 can occupy a longer page.
 
+When the installation has more than one company, someone who signed up without an invitation appears
+to every company. The first **Approve** or **Decline** applies to all of them. **Approve** adds the
+person to your company only. Any company can still approve a declined person from **Declined**.
+People you invited appear only to your company.
+
 ## Revoke an invitation
 
 <span id="outstanding-invites"></span>
@@ -136,6 +141,7 @@ follow the [existing-account steps](/sign-in/#join-through-an-invitation).
 
 A new account for the same person needs a fresh invitation, or an Owner or Admin's approval.
 
-Each company manages its own members, invitations and admission decisions independently.
+Each company manages its own members and invitations. Companies on the same installation share the
+[requests from people who signed up without an invitation](#approve-new-people).
 
 Next: [Admin FAQ](/admin/faq) — fix a stuck invitation.

@@ -49,10 +49,20 @@ When it is on, email delivery is configured and the company exists, the sign-in 
 **Need an account? Create one**. The person enters a name and email address, then chooses a
 password from the confirmation email; nobody is signed in until then. The server refuses open
 sign-up until the first company exists. A person who signs up still needs a confirmed address and
-approval from an Owner or Admin before joining. When no Owner or Admin can decide,
-the operator can approve the account with `admission:approve`. Use that command only while the
-installation has one company: it does not choose a company, so with more than one the approved person
-cannot join any.
+approval from an Owner or Admin before joining. With more than one company, the person appears to
+every company and the first decision applies to all of them; approving adds the person to the
+approving company only. See [Approve new people](/admin/invite-teammates#approve-new-people).
+
+When no Owner or Admin can decide, the operator can approve the account with `admission:approve`.
+For someone who is not yet a member, use that command only while the installation has one company: it
+does not choose a company, so with more than one the approved person cannot join any. An Owner or
+Admin cannot approve them afterwards and no command withdraws the approval; an Owner or Admin has to
+[invite them](/admin/invite-teammates#send-an-invitation) at a different address.
+
+The same applies when an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS`
+allows their address. With one company the person joins once the address is allowed. With more than
+one they do not, and the server logs `ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN` when they check
+their access. Allow the domain before anyone approves them.
 
 SQL audit records remain active for every installation; no setting disables them.
 

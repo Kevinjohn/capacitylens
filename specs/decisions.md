@@ -75,9 +75,11 @@ the code, user stories and tests, not here.
   optimistic concurrency (`expectedUpdatedAt`, returning 409 `E_STALE_REVISION` on mismatch),
   client-minted mutation UUIDs for idempotency, and hard deletes that detach surviving children.
   Lost write replies prompt a refetch and never replay the write.
-- Planning entities, companies and users use table-global UUID primary keys (client-minted UUIDs
-  for newly created planning rows). Every create path rejects non-UUID IDs, and create and import
-  return one opaque conflict answer that reads the same whoever holds the ID. Empty optionals are
+- Planning entities, companies and users use table-global primary keys. New rows get UUIDs
+  (client-minted for planning rows), and planning create requests reject any other ID. Two kinds of
+  row can hold another ID: the built-in Internal client is `internal:<company id>`, and JSON import
+  keeps the bounded identifiers in the file. Create and import return one opaque conflict answer
+  that reads the same whoever holds the ID. Empty optionals are
   `null` on the wire, in storage and in exports, never coerced from empty strings. Ordinary writes
   reject invalid input rather than repairing it; blind writes preserve hidden fields; unknown
   fields are stripped on ordinary routes and refused on identity, membership and import routes.
@@ -124,6 +126,13 @@ the code, user stories and tests, not here.
 - Admission approval is for joining only; **Suspend** is the only way to cut off a member (no
   admission revocation). When SMTP is unconfigured, address confirmation and password reset are
   refused while invitations fall back to a one-time copyable link in the UI.
+- Open sign-ups share one queue across every company on the installation (owner, 2026-12-26; may be
+  revisited). A person who signs up without an invitation is listed to every company, the first
+  decision applies to all of them, and approval adds the person to the approving company only. A
+  declined person can still be approved from **Declined** by any company. Invited people are listed
+  only to their own company.
+- An approval does not record its company, so with more than one company a missed membership grant
+  is never retried and an operator approval cannot lead to a membership.
 - Administrative password resets for other members are deferred (handled by operator CLI commands).
   Changing or resetting a password ends every session. Ownership transfer, full import,
   company-wide people anonymisation and self-account deletion each require a single-use,
