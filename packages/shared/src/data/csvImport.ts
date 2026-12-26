@@ -35,7 +35,13 @@ export interface CsvParsedTable {
 
 /** Machine-readable reason why raw CSV text could not be parsed. */
 export type CsvParseErrorCode =
-  'empty' | 'tooLarge' | 'tooManyRows' | 'tooManyColumns' | 'malformed' | 'missingHeader'
+  | 'empty'
+  | 'tooLarge'
+  | 'tooManyRows'
+  | 'tooManyColumns'
+  | 'malformed'
+  | 'missingHeader'
+  | 'noDataRows'
 
 /** Outcome of parsing raw CSV text. */
 export type CsvParseResult =
@@ -382,16 +388,21 @@ export function parseCsvText(rawText: string): CsvParseResult {
   if (!headerRecord || isBlankRow(headerRecord.cells)) {
     return { kind: 'error', code: 'missingHeader', message: 'CSV file is missing a header row.' }
   }
-  // Extra values mean an unquoted comma shifted the row, so its cells sit under the wrong headers.
-  const shifted = records.find(
-    (record) => !isBlankRow(record.cells.slice(headerRecord.cells.length))
-  )
+  if (records.length === 1) {
+    return {
+      kind: 'error',
+      code: 'noDataRows',
+      message: 'This CSV file has a header row but no data rows. Add at least one row below it.',
+    }
+  }
+  // Extra cells, even empty ones, mean an unquoted comma may have shifted the row's values.
+  const shifted = records.find((record) => record.cells.length > headerRecord.cells.length)
   if (shifted) {
     return {
       kind: 'error',
       code: 'malformed',
       rowNumber: shifted.rowNumber,
-      message: `Row ${shifted.rowNumber} has more values than the header row. Put double quotes around any value that contains a comma.`,
+      message: `Row ${shifted.rowNumber} has more columns than the header row. Put double quotes around any value that contains a comma, and remove any extra commas at the end of the row.`,
     }
   }
 

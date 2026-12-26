@@ -23,8 +23,9 @@ dry-run preview so I can move off a spreadsheet without re-entering every record
 - Clients and projects match by the name the importer sees: Owners match private real names, and
   everyone else matches private code names, so a CSV preview cannot reveal a private real name.
   Projects can name the built-in **Internal** client.
-- A row with more values than the header is refused, because an unquoted comma has shifted its
-  columns.
+- A file is refused when a row has more columns than the header, even if the extra ones are empty,
+  because an unquoted comma may have shifted its values. A file with a header row but no data rows
+  is refused too. Blank rows are ignored.
 - Confirming a valid preview atomically inserts the new rows (and any new disciplines named by
   imported people) against the previewed company revision, records an audit entry, advances the
   planning revision and refreshes the UI. A stale revision is refused with 409.

@@ -84,7 +84,20 @@ describe('parseCsvText', () => {
       code: 'malformed',
       rowNumber: 3,
     })
-    expect(parseCsvText('name\n"Smith, Jones & Co",,')).toMatchObject({ kind: 'ok' })
+    // The extra cell is empty, but the unquoted comma still shifted the discipline.
+    expect(
+      parseCsvText('name,job_title,discipline\nAlex Smith,Director, Operations,')
+    ).toMatchObject({ kind: 'error', code: 'malformed', rowNumber: 2 })
+    expect(parseCsvText('name\n,,\n"Smith, Jones & Co"')).toMatchObject({
+      kind: 'ok',
+      table: { rows: [{ rowNumber: 3, cells: ['Smith, Jones & Co'] }] },
+    })
+  })
+
+  it('refuses a file with a header row and no data rows', () => {
+    for (const csv of ['name,colour', 'name,colour\n', 'name,colour\n,\n  , \n']) {
+      expect(parseCsvText(csv)).toMatchObject({ kind: 'error', code: 'noDataRows' })
+    }
   })
 
   it('enforces byte, row and column bounds', () => {
