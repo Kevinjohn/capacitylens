@@ -24,7 +24,7 @@ import {
 } from '@capacitylens/shared/lib/strings'
 import {
   EMPLOYMENT_TYPES,
-  MAX_HOURS_PER_DAY,
+  FULL_DAY_HOURS,
   RESOURCE_ENGAGEMENTS,
   type AppData,
   type Client,
@@ -166,19 +166,6 @@ function parseColorCell(raw: string): { value: string | null; error: string | nu
   return { value: normalized, error: null }
 }
 
-function parseHoursCell(raw: string): { value: number; error: string | null } {
-  const trimmed = raw.trim()
-  if (trimmed.length === 0) return { value: 8, error: null }
-  const parsed = Number(trimmed)
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > MAX_HOURS_PER_DAY) {
-    return {
-      value: 8,
-      error: `Column "working_hours_per_day" must be a number greater than 0 and at most ${MAX_HOURS_PER_DAY}.`,
-    }
-  }
-  return { value: parsed, error: null }
-}
-
 function parseChoiceCell<T extends string>(
   raw: string,
   options: { column: string; choices: readonly T[]; fallback: T }
@@ -281,9 +268,6 @@ function planPeopleRows(options: {
     )
     if (engagementResult.error) errors.push(engagementResult.error)
 
-    const hoursResult = parseHoursCell(readCell(row.cells, columns.working_hours_per_day))
-    if (hoursResult.error) errors.push(hoursResult.error)
-
     const rawWorkingDays = readCell(row.cells, columns.working_days)
     let workingDays: Weekday[] = [...companyWorkingDays]
     if (rawWorkingDays.trim().length > 0) {
@@ -353,7 +337,7 @@ function planPeopleRows(options: {
       disciplineId: discipline?.id ?? null,
       employmentType: employmentResult.value,
       engagement: engagementResult.value,
-      workingHoursPerDay: hoursResult.value,
+      workingHoursPerDay: FULL_DAY_HOURS,
       workingDays,
       halfDays: [],
       color,

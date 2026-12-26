@@ -116,10 +116,9 @@ describe('mapCsvHeaders', () => {
       columns: {
         name: 0,
         job_title: 1,
-        working_hours_per_day: 2,
         colour: 3,
       },
-      ignoredHeaders: ['Internal Notes'],
+      ignoredHeaders: ['Hours', 'Internal Notes'],
     })
   })
 
@@ -132,7 +131,7 @@ describe('mapCsvHeaders', () => {
       kind: 'error',
       code: 'duplicateColumn',
     })
-    const semicolon = mapCsvHeaders('people', ['name;job_title;working_hours_per_day'])
+    const semicolon = mapCsvHeaders('people', ['name;job_title;working_days'])
     expect(semicolon).toMatchObject({ kind: 'error', code: 'missingColumns' })
     if (semicolon.kind === 'error') {
       expect(semicolon.message).toContain('semicolons (;)')

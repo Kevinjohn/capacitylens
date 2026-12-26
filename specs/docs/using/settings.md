@@ -174,8 +174,8 @@ files first, then sends the CSV for a stateless server-side dry-run preview befo
 written:
 
 - **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
-  `working_hours_per_day`, `working_days`, `discipline` and `colour` (common header aliases such as
-  `Full Name`, `Role`, `Hours`, `Team` and `Color` are recognised, and extra columns are ignored).
+  `working_days`, `discipline` and `colour` (common header aliases such as `Full Name`, `Role`,
+  `Team` and `Color` are recognised, and extra columns are ignored).
 - **Clients** accepts `name` (required) and optional `colour`.
 - **Projects** accepts `name` and `client` (both required, matching an active client or `Internal`)
   plus optional `colour`.

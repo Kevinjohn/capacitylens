@@ -69,12 +69,6 @@ function columnGuideRows(entity: CsvImportEntity): ColumnGuideRow[] {
           aliases: null,
         },
         {
-          column: 'working_hours_per_day',
-          required: false,
-          format: m.data_csv_guide_people_hours_format(),
-          aliases: m.data_csv_guide_people_hours_aliases(),
-        },
-        {
           column: 'working_days',
           required: false,
           format: m.data_csv_guide_people_days_format(),

@@ -239,7 +239,8 @@ describe('CSV import flow', () => {
 
     fireEvent.click(screen.getByTestId('import-csv'))
     expect(screen.getByTestId('csv-format-guide-body')).toBeInTheDocument()
-    expect(screen.getByText('working_hours_per_day')).toBeInTheDocument()
+    expect(screen.getByText('working_days')).toBeInTheDocument()
+    expect(screen.queryByText('working_hours_per_day')).not.toBeInTheDocument()
     expect(screen.getByTestId('csv-entity-hint')).toHaveTextContent('new discipline names')
 
     fireEvent.click(screen.getByRole('radio', { name: 'Projects' }))

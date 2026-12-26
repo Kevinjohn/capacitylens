@@ -48,7 +48,6 @@ export type CsvPeopleColumn =
   | 'job_title'
   | 'employment_type'
   | 'engagement'
-  | 'working_hours_per_day'
   | 'working_days'
   | 'discipline'
   | 'colour'
@@ -96,10 +95,6 @@ const PEOPLE_ALIASES: Readonly<Record<string, CsvPeopleColumn>> = {
   contract: 'employment_type',
   contract_type: 'employment_type',
   engagement: 'engagement',
-  working_hours_per_day: 'working_hours_per_day',
-  hours_per_day: 'working_hours_per_day',
-  daily_hours: 'working_hours_per_day',
-  hours: 'working_hours_per_day',
   working_days: 'working_days',
   work_days: 'working_days',
   days: 'working_days',
@@ -494,9 +489,9 @@ export function buildCsvTemplate(entity: CsvImportEntity): CsvTemplate {
       return {
         filename: 'capacitylens-people-template.csv',
         content: [
-          'name,job_title,employment_type,working_hours_per_day,working_days,discipline,colour',
-          'Clark Kent,Senior Designer,permanent,8,Mon;Tue;Wed;Thu;Fri,Design,#2d75da',
-          'Diana Prince,Lead Developer,freelancer,7.5,Mon;Tue;Wed;Thu,Development,#3ace6b',
+          'name,job_title,employment_type,working_days,discipline,colour',
+          'Clark Kent,Senior Designer,permanent,Mon;Tue;Wed;Thu;Fri,Design,#2d75da',
+          'Diana Prince,Lead Developer,freelancer,Mon;Tue;Wed;Thu,Development,#3ace6b',
           '',
         ].join('\n'),
       }

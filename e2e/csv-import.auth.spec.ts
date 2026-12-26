@@ -65,9 +65,9 @@ test('previews and imports people, clients and projects from CSV while blocking 
     mimeType: 'text/csv',
     buffer: Buffer.from(
       [
-        'name,job_title,employment_type,working_hours_per_day,working_days,discipline,colour',
-        'Diana Prince,Lead Designer,permanent,8,Mon;Tue;Wed;Thu;Fri,Design,#2d75da',
-        'Barry Allen,Frontend Developer,freelancer,7.5,Mon;Tue;Wed;Thu,Engineering,#3ace6b',
+        'name,job_title,employment_type,working_days,discipline,colour',
+        'Diana Prince,Lead Designer,permanent,Mon;Tue;Wed;Thu;Fri,Design,#2d75da',
+        'Barry Allen,Frontend Developer,freelancer,Mon;Tue;Wed;Thu,Engineering,#3ace6b',
       ].join('\n')
     ),
   })

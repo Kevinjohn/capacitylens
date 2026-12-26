@@ -927,8 +927,6 @@
   "data_csv_guide_people_employment_format": "permanent, freelancer or contractor (default: permanent).",
   "data_csv_guide_people_employment_aliases": "Employment, Contract, Contract Type",
   "data_csv_guide_people_engagement_format": "studio or supplementary (default: studio).",
-  "data_csv_guide_people_hours_format": "Number up to 24 (default: 8).",
-  "data_csv_guide_people_hours_aliases": "Hours, Hours Per Day, Daily Hours",
   "data_csv_guide_people_days_format": "List weekdays such as Mon;Tue;Wed;Thu;Fri or 1;2;3;4;5 — not a number of days per week (default: company working days).",
   "data_csv_guide_people_days_aliases": "Work Days, Days",
   "data_csv_guide_people_discipline_format": "Discipline name (created automatically if it does not exist yet).",

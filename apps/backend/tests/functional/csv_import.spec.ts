@@ -54,7 +54,7 @@ test.group('csv import', (group) => {
     assert.equal(previewData.entity, 'people')
     assert.equal(previewData.totalRows, 3)
     assert.deepEqual(previewData.counts, { create: 2, skip: 1, error: 0, disciplines: 2 })
-    assert.deepEqual(previewData.ignoredHeaders, ['Extra Column'])
+    assert.deepEqual(previewData.ignoredHeaders, ['Hours', 'Extra Column'])
     assert.equal(previewData.rows[2].outcome, 'skip')
     assert.include(previewData.rows[2].reason, 'Duplicate name')
 
@@ -82,7 +82,8 @@ test.group('csv import', (group) => {
     const diana = state.resources.find((row) => row.name === 'Diana Prince')
     assert.exists(diana)
     assert.equal(diana?.employmentType, 'freelancer')
-    assert.equal(diana?.workingHoursPerDay, 7.5)
+    // The Hours column is ignored: every person has a standard full day.
+    assert.equal(diana?.workingHoursPerDay, 8)
     assert.deepEqual(diana?.workingDays, [1, 2, 3, 4])
 
     // Re-importing the exact same CSV skips every row without bumping the revision.
@@ -195,11 +196,11 @@ test.group('csv import', (group) => {
   }) => {
     const user = await setupCompany('owner')
     const csv = [
-      'name,job_title,working_hours_per_day,colour',
-      'Valid Person,Designer,8,#2d75da',
-      '=SUM(A1:A2),Formula Attack,8,#2d75da',
-      'Bad Hours,Engineer,0,#2d75da',
-      'Bad Colour,Engineer,8,#123456',
+      'name,job_title,working_days,colour',
+      'Valid Person,Designer,Mon;Tue,#2d75da',
+      '=SUM(A1:A2),Formula Attack,Mon;Tue,#2d75da',
+      'Bad Days,Engineer,5,#2d75da',
+      'Bad Colour,Engineer,Mon;Tue,#123456',
     ].join('\n')
 
     const preview = await signedInAs(
@@ -212,7 +213,7 @@ test.group('csv import', (group) => {
     const data = preview.body().data
     assert.deepEqual(data.counts, { create: 1, skip: 0, error: 3, disciplines: 0 })
     assert.include(data.rows[1].reason, 'spreadsheet formula')
-    assert.include(data.rows[2].reason, 'working_hours_per_day')
+    assert.include(data.rows[2].reason, 'working_days')
     assert.include(data.rows[3].reason, 'preset hex colour')
 
     const apply = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
