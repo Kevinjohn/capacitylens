@@ -186,7 +186,8 @@ columns than the header, or if there are no rows below the header. List `working
 client's code name.
 
 Names of people, clients, projects and disciplines need at least two letters or numbers, as they do
-in the forms.
+in the forms. If two active clients or two disciplines share the name in a row, rename one of them
+first: CapacityLens does not guess which one you mean.
 
 Existing records are skipped rather than overwritten. Rows with spreadsheet formula prefixes
 (`=`, `+`, `-` and `@`) or invalid fields are sorted to the top of the preview (with an **Errors

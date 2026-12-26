@@ -12,6 +12,7 @@ import { firstError } from '#tests/helpers/http_errors'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { readState } from '#tests/helpers/state_fixture'
 import Client from '#models/client'
+import Discipline from '#models/discipline'
 import type User from '#models/user'
 
 const companyId = 'a-csv-studio'
@@ -412,5 +413,78 @@ test.group('csv import', (group) => {
 
     const projects = await previewCsv(client, user, 'projects', 'name,client\nQ,Internal')
     assert.equal(projects.rows[0].reason, 'Column "name" needs at least 2 letters or numbers.')
+  })
+
+  test('refuses rows naming a client or discipline that several records share', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('editor')
+    const timestamps = { createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+    const baseClient = {
+      companyId,
+      color: '#2d75da',
+      isPrivate: null,
+      codeName: null,
+      builtin: null,
+      archivedAt: null,
+      ...timestamps,
+    }
+    await Client.createMany([
+      { ...baseClient, id: 'public-owl', name: 'Owl' },
+      {
+        ...baseClient,
+        id: 'private-owl',
+        name: 'Secret Wayne Labs',
+        isPrivate: true,
+        codeName: 'Owl',
+      },
+      // An archived namesake does not make the active client ambiguous.
+      { ...baseClient, id: 'old-planet', name: 'Daily Planet', archivedAt: timestamps.createdAt },
+      { ...baseClient, id: 'planet', name: 'Daily Planet' },
+    ])
+    await Discipline.createMany(
+      ['Design', 'design', 'Strategy'].map((name, sortOrder) => ({
+        id: `discipline-${sortOrder}`,
+        companyId,
+        name,
+        color: '#2d75da',
+        sortOrder,
+        ...timestamps,
+      }))
+    )
+
+    const projectsCsv = 'name,client\nPortal,Owl\nFront Page,Daily Planet'
+    const projects = await previewCsv(client, user, 'projects', projectsCsv)
+    assert.deepEqual(projects.rows, [
+      {
+        rowNumber: 2,
+        label: 'Portal',
+        outcome: 'error',
+        reason:
+          'More than one active client is called "Owl". Rename one before importing projects.',
+      },
+      { rowNumber: 3, label: 'Front Page (Daily Planet)', outcome: 'create', reason: null },
+    ])
+    assert.notInclude(JSON.stringify(projects), 'Secret Wayne Labs')
+
+    // The Owner sees the private client's real name, so only one client is called Owl.
+    await db
+      .from('memberships')
+      .where({ user_id: user.id, scope_id: companyId })
+      .update({ role: 'owner' })
+    const ownerProjects = await previewCsv(client, user, 'projects', projectsCsv)
+    assert.equal(ownerProjects.counts.create, 2)
+
+    const people = await previewCsv(
+      client,
+      user,
+      'people',
+      'name,discipline\nClark Kent,Design\nDiana Prince,Strategy\nBarry Allen,'
+    )
+    assert.deepEqual(
+      people.rows.map((row: { reason: string | null }) => row.reason),
+      ['More than one discipline is called "Design". Rename one before importing.', null, null]
+    )
   })
 })

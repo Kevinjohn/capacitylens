@@ -209,11 +209,8 @@ function planPeopleRows(options: {
       .map((resource) => normalizeUserText((resource.name ?? '').normalize('NFC')).toLowerCase())
   )
   const seenNames = new Set<string>()
-  const disciplinesByKey = new Map<string, Discipline>(
-    state.disciplines.map((discipline) => [
-      normalizeUserText(discipline.name.normalize('NFC')).toLowerCase(),
-      discipline,
-    ])
+  const disciplinesByKey = Map.groupBy(state.disciplines, (discipline) =>
+    normalizeUserText(discipline.name.normalize('NFC')).toLowerCase()
   )
   let nextSortOrder = state.disciplines.reduce(
     (highest, discipline) => Math.max(highest, discipline.sortOrder),
@@ -296,6 +293,13 @@ function planPeopleRows(options: {
       requireNameCharacters: true,
     })
     if (disciplineResult.error) errors.push(disciplineResult.error)
+    const disciplineKey = (disciplineResult.value ?? '').toLowerCase()
+    const matchedDisciplines = disciplinesByKey.get(disciplineKey) ?? []
+    if (matchedDisciplines.length > 1) {
+      errors.push(
+        `More than one discipline is called "${disciplineResult.value}". Rename one before importing.`
+      )
+    }
 
     const colorResult = parseColorCell(readCell(row.cells, columns.colour))
     if (colorResult.error) errors.push(colorResult.error)
@@ -310,25 +314,21 @@ function planPeopleRows(options: {
       continue
     }
 
-    let discipline: Discipline | undefined
-    if (disciplineResult.value) {
-      const key = disciplineResult.value.toLowerCase()
-      discipline = disciplinesByKey.get(key)
-      if (!discipline) {
-        nextSortOrder += 1
-        discipline = {
-          ...NULLABLE_FIELDS.disciplines,
-          id: createId(),
-          companyId,
-          name: disciplineResult.value,
-          color: resolveDefaultCsvColor(state.disciplines.length + disciplines.length),
-          sortOrder: nextSortOrder,
-          createdAt: now,
-          updatedAt: now,
-        }
-        disciplinesByKey.set(key, discipline)
-        disciplines.push(discipline)
+    let discipline = matchedDisciplines.at(0)
+    if (disciplineResult.value && !discipline) {
+      nextSortOrder += 1
+      discipline = {
+        ...NULLABLE_FIELDS.disciplines,
+        id: createId(),
+        companyId,
+        name: disciplineResult.value,
+        color: resolveDefaultCsvColor(state.disciplines.length + disciplines.length),
+        sortOrder: nextSortOrder,
+        createdAt: now,
+        updatedAt: now,
       }
+      disciplinesByKey.set(disciplineKey, [discipline])
+      disciplines.push(discipline)
     }
 
     const color =
@@ -470,14 +470,9 @@ function planProjectRows(options: {
 }): { previewRows: CsvPreviewRow[]; projects: Project[] } {
   const { rows, columns, state, companyId, role, now } = options
   // Match the names this role sees, so private real names stay hidden.
-  const clientsByName = new Map<string, Client>()
-  for (const client of state.clients) {
-    const key = buildNameKey(resolveVisibleName(client, role))
-    const existing = clientsByName.get(key)
-    if (!existing || (existing.archivedAt !== null && client.archivedAt === null)) {
-      clientsByName.set(key, client)
-    }
-  }
+  const clientsByName = Map.groupBy(state.clients, (client) =>
+    buildNameKey(resolveVisibleName(client, role))
+  )
   const existingProjects = new Set(
     state.projects.map(
       (project) => `${project.clientId}\0${buildNameKey(resolveVisibleName(project, role))}`
@@ -507,12 +502,16 @@ function planProjectRows(options: {
     if (colorResult.error) errors.push(colorResult.error)
 
     const label = nameResult.value ?? (readCell(row.cells, columns.name).trim() || '(blank name)')
-    const matchedClient = clientResult.value
-      ? clientsByName.get(buildNameKey(clientResult.value))
-      : undefined
+    const namedClients = clientsByName.get(buildNameKey(clientResult.value ?? '')) ?? []
+    const activeClients = namedClients.filter((client) => client.archivedAt === null)
+    const matchedClient = activeClients.at(0) ?? namedClients.at(0)
 
     if (clientResult.value && !matchedClient) {
       errors.push(`Client "${clientResult.value}" was not found. Add or import clients first.`)
+    } else if (activeClients.length > 1) {
+      errors.push(
+        `More than one active client is called "${clientResult.value}". Rename one before importing projects.`
+      )
     } else if (matchedClient && matchedClient.archivedAt !== null) {
       errors.push(
         `Client "${clientResult.value}" is archived. Restore it before importing projects.`

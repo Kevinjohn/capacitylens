@@ -17,13 +17,16 @@ dry-run preview so I can move off a spreadsheet without re-entering every record
 - Choosing a `.csv` file runs a stateless server-side dry-run preview (bounded to 512 KiB, 500 data
   rows and 32 columns, with no multipart file staging) that lists every row as **Add**, **Skip**
   (already present or duplicated in the file) or **Error** (formula prefix, unsupported character,
-  a name with fewer than 2 letters or digits, invalid colour/working days, or unknown/archived
-  client).
+  a name with fewer than 2 letters or digits, invalid colour/working days, unknown/archived
+  client, or a client or discipline name that several records share).
 - While any row has an error, committing is disabled in the UI and refused by the server so partial
   corrupt data is never written.
 - Clients and projects match by the name the importer sees: Owners match private real names, and
   everyone else matches private code names, so a CSV preview cannot reveal a private real name.
   Projects can name the built-in **Internal** client.
+- When more than one active client has the name a project row gives, or more than one discipline has
+  the name a person row gives, that row is an error asking the importer to rename one first. An
+  archived client with the same name does not count when an active one matches.
 - A file is refused when a row has more columns than the header, even if the extra ones are empty,
   because an unquoted comma may have shifted its values. A file with a header row but no data rows
   is refused too. Blank rows are ignored.
