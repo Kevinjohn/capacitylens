@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { useStore } from '@/store/useStore'
 import { hasExternalResourcesEnabled, hasPlaceholdersEnabled } from '@/store/selectors'
 import { useActiveScopedData } from '@/store/useScopedData'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { Command, CommandInput, CommandList, CommandGroup, CommandItem } from './ui/command'
 import { cn } from '@/lib/cn'
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
@@ -40,22 +40,10 @@ function usePaletteItems(query: string, onClose: () => void) {
     hasExternalResourcesEnabled(state.data, state.activeCompanyId)
   )
   const routes = useVisibleRoutes()
-  return useMemo(
-    () =>
-      buildPaletteItems({
-        query,
-        data,
-        routes,
-        placeholdersEnabled,
-        externalEnabled,
-        navigate,
-        goToToday,
-        goToDate,
-        jumpToResource,
-        setFilters,
-        onClose,
-      }),
-    [
+  const activeLocale = useLocale()
+  return useMemo(() => {
+    void activeLocale
+    return buildPaletteItems({
       query,
       data,
       routes,
@@ -67,8 +55,21 @@ function usePaletteItems(query: string, onClose: () => void) {
       jumpToResource,
       setFilters,
       onClose,
-    ]
-  )
+    })
+  }, [
+    activeLocale,
+    query,
+    data,
+    routes,
+    placeholdersEnabled,
+    externalEnabled,
+    navigate,
+    goToToday,
+    goToDate,
+    jumpToResource,
+    setFilters,
+    onClose,
+  ])
 }
 
 function PaletteResults({

@@ -3,7 +3,7 @@ import { useStore } from '@/store/useStore'
 import { hasDisciplinesEnabled } from '@/store/selectors'
 import { useActiveScopedData, useScopedData } from '@/store/useScopedData'
 import { useFieldError } from '@/hooks/useFieldError'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import {
   FormButtons,
   FormDialog,
@@ -225,17 +225,17 @@ export function ResourceForm({
     hasDisciplinesEnabled(state.data, state.activeCompanyId)
   )
   const currentProjectId = resource?.projectId
-  const projectOptions = useMemo(
-    () =>
-      buildProjectOptions({
-        projects: data.projects,
-        clients: data.clients,
-        rawProjects: raw.projects,
-        rawClients: raw.clients,
-        currentProjectId,
-      }),
-    [data.projects, data.clients, raw.projects, raw.clients, currentProjectId]
-  )
+  const activeLocale = useLocale()
+  const projectOptions = useMemo(() => {
+    void activeLocale
+    return buildProjectOptions({
+      projects: data.projects,
+      clients: data.clients,
+      rawProjects: raw.projects,
+      rawClients: raw.clients,
+      currentProjectId,
+    })
+  }, [activeLocale, data.projects, data.clients, raw.projects, raw.clients, currentProjectId])
   const draft = buildResourceSubmitDraft(form)
   const resources = useStore((state) => state.data.resources)
   const today = useStore((state) => state.planning.today)

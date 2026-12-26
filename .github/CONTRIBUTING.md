@@ -47,10 +47,12 @@ cd ../..
 ```
 
 The example file leaves `APP_KEY` empty; do not commit your `.env` file.
-Initialise the local SQLite database and run its migrations before starting the full-stack
-development servers:
+Build the two packages the backend imports, then initialise the local SQLite database and run its
+migrations before starting the full-stack development servers:
 
 ```bash
+pnpm --filter @capacitylens/i18n build
+pnpm --filter @capacitylens/shared build
 mkdir -p apps/backend/tmp
 pnpm --dir apps/backend exec node ace.js app:upgrade
 pnpm run dev

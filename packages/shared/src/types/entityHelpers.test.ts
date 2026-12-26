@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_LANGUAGE,
+  SUPPORTED_LANGUAGES,
   hasHourlyLoad,
   clampHoursPerDay,
   buildExternalCapacityDefaults,
   isCapacityTracked,
   isScopedEntityKey,
+  isSupportedLanguage,
   buildPlaceholderCapacityDefaults,
 } from './entities.js'
 
@@ -20,6 +23,11 @@ describe('entity helpers through the public facade', () => {
     expect(isScopedEntityKey('closures')).toBe(true)
     expect(isScopedEntityKey('companies')).toBe(false)
     expect(isScopedEntityKey('unknown')).toBe(false)
+    expect(DEFAULT_LANGUAGE).toBe('en')
+    expect(SUPPORTED_LANGUAGES).toContain(DEFAULT_LANGUAGE)
+    expect(isSupportedLanguage('en')).toBe(true)
+    expect(isSupportedLanguage('xx-unsupported')).toBe(false)
+    expect(isSupportedLanguage(null)).toBe(false)
   })
 
   it.each([Number.NaN, Infinity, -Infinity])(

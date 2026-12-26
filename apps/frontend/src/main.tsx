@@ -12,11 +12,13 @@ import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { useStore } from './store/useStore'
 import { PlanningRefreshLifecycle } from './store/planningRefresh'
 import { APP_NAME } from '@capacitylens/shared/brand'
+import { initializeLocaleFromDocument } from './i18n'
 import { applyThemeToDom, watchSystemTheme } from './lib/theme'
 
 const rootEl = document.getElementById('root')
 if (!rootEl) throw new Error(`${APP_NAME} mount node #root not found in index.html`)
 
+initializeLocaleFromDocument()
 applyThemeToDom(useStore.getState().theme)
 const detachTheme = watchSystemTheme(() => useStore.getState().theme)
 

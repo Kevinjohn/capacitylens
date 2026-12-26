@@ -5,6 +5,7 @@ import CompanySetupUnavailableException from '#exceptions/company_setup_unavaila
 import { createFirstCompanyValidator } from '#validators/first_company_setup'
 import { FirstCompanySetupService } from '#services/first_company_setup_service'
 import { InitialCompanyDefaultsService } from '#services/initial_company_defaults_service'
+import capacitylens from '#config/capacitylens'
 
 /**
  * Establishes company access only for the sole confirmed, admitted user on an empty
@@ -36,9 +37,10 @@ export default class FirstCompanySetupController {
         name: input.name,
         ownerId: actor.userId,
         actorId: actor.userId,
-        // Name-only callers keep the browser's defaults.
+        // Name-only callers keep the installation defaults.
         weekStartsOn: input.weekStartsOn ?? 1,
         timezone: input.timeZone ?? 'Etc/GMT',
+        language: input.language ?? capacitylens.defaultLanguage,
       })
     })
     if (!result) throw new CompanySetupUnavailableException()

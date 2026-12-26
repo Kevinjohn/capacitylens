@@ -5,7 +5,7 @@ import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
 import { m } from '@/i18n'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
-import type { ScopedEntityKey } from '@capacitylens/shared/types/entities'
+import type { ScopedEntityKey, SupportedLanguage } from '@capacitylens/shared/types/entities'
 
 /** What the server reports about a transfer document it would import into one company. */
 export type ImportPreviewSummary = Route.Response<'api.import_previews.store'>['data']
@@ -115,6 +115,14 @@ export const companyDataRequests = {
       { params: { companyId, id: resourceId } },
       API_BULK_TIMEOUT_MS
     )
+  },
+
+  /** Sends the password-confirmed company language update. */
+  updateCompanyLanguage(companyId: string, language: SupportedLanguage, confirmationId: string) {
+    return requestApi('api.company_language.update', {
+      params: { companyId },
+      body: { language, confirmationId },
+    })
   },
 
   /** Adds the small example company to an empty company. Not idempotent: a second call is refused. */

@@ -8,6 +8,8 @@
 # Build output (produced by the Dockerfile build stage)
 **/dist
 **/*.tsbuildinfo
+packages/i18n/project.inlang/cache/
+packages/i18n/project.inlang/.lix/
 
 # Version control / CI
 .git

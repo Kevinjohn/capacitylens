@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { resolvePasswordLengthMessage } from '@/lib/validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -31,9 +31,11 @@ function VerifyEmailView({ token }: { token: string | undefined }) {
   const passwordId = useId()
   const errorId = useId()
 
+  const activeLocale = useLocale()
   useEffect(() => {
+    void activeLocale
     document.title = `${m.verify_title()} · ${APP_NAME}`
-  }, [])
+  }, [activeLocale])
 
   const [inspection, setInspection] = useState(0)
   useEffect(() => {

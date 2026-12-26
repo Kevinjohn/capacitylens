@@ -5,7 +5,7 @@ import { useActiveScopedData, useScopedData } from '@/store/useScopedData'
 import { useEditSubmit } from '@/hooks/useEditSubmit'
 import { useFieldError } from '@/hooks/useFieldError'
 import { parseName } from '@/lib/validation'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import {
   FormButtons,
   FormDialog,
@@ -114,17 +114,17 @@ function useProjectOptions(activity?: Activity) {
   const { projects, clients } = useActiveScopedData()
   const raw = useScopedData()
   const currentProjectId = activity?.projectId
-  return useMemo(
-    () =>
-      buildProjectOptions({
-        projects,
-        clients,
-        rawProjects: raw.projects,
-        rawClients: raw.clients,
-        currentProjectId,
-      }),
-    [projects, clients, raw.projects, raw.clients, currentProjectId]
-  )
+  const activeLocale = useLocale()
+  return useMemo(() => {
+    void activeLocale
+    return buildProjectOptions({
+      projects,
+      clients,
+      rawProjects: raw.projects,
+      rawClients: raw.clients,
+      currentProjectId,
+    })
+  }, [activeLocale, projects, clients, raw.projects, raw.clients, currentProjectId])
 }
 
 /** Creates or edits an activity and closes after save or cancel. Only project activities carry project and phase attribution. */

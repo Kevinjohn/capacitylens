@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n'
 import type { AuthUser } from './authContext'
 
 /**
@@ -26,6 +27,8 @@ export type AuthStatusResult =
       companySetupRequired?: boolean
       accessGate?: AccessGate
       admission?: AdmissionSummary
+      /** The installation's starting UI language from the server environment. */
+      defaultLanguage?: Locale
     }
   | {
       kind: 'signIn'
@@ -33,6 +36,8 @@ export type AuthStatusResult =
       needsSetup: boolean
       /** The server offers open sign-up: it is enabled and can complete (mail and a company). */
       allowOpenSignUp: boolean
+      /** The installation's starting UI language from the server environment. */
+      defaultLanguage: Locale
       /** True when the 401 body itself was untrustworthy (non-JSON or an HTML proxy page). The sign-in
        * wall then shows a non-terminal "configuration couldn't be loaded" notice above the password
        * form. */

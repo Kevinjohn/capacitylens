@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { matchPath } from 'react-router'
 import { APP_NAME } from '@capacitylens/shared/brand'
 import { isMasqueradeReloading } from '@/auth/masqueradeModelInstance'
-import { syncLocaleFromCompany } from '@/i18n'
+import { syncLocaleFromCompany, useLocale } from '@/i18n'
 import { APP_ROUTES } from '@/lib/navLinks'
 import { useStore } from '@/store/useStore'
 import type { StoreState } from '@/store/types'
@@ -20,9 +20,11 @@ export function useCompanyLocale(
   const activeLanguagePending = activeCompanyId !== null && hydratedActiveCompany === undefined
 
   useEffect(() => {
-    if (activeLanguagePending) return
+    // Only claim locale ownership while a company is actually active; otherwise AuthProvider's
+    // installation default owns pre-company and signed-out surfaces.
+    if (activeCompanyId === null || activeLanguagePending) return
     syncLocaleFromCompany(activeLanguage ?? undefined)
-  }, [activeLanguage, activeLanguagePending])
+  }, [activeCompanyId, activeLanguage, activeLanguagePending])
 
   return { activeLanguage, activeLanguagePending }
 }
@@ -36,11 +38,13 @@ interface DocumentTitleInput {
 /** Names the document after the current section. */
 export function useDocumentTitle(input: DocumentTitleInput) {
   const { activeLanguage, activeLanguagePending, pathname } = input
+  const activeLocale = useLocale()
   useEffect(() => {
+    void activeLocale
     // Titles name every route, visible or not: a guarded route redirects on its own.
     const match = APP_ROUTES.find(({ to }) => matchPath({ path: to, end: true }, pathname) !== null)
     document.title = match ? `${match.label()} · ${APP_NAME}` : APP_NAME
-  }, [pathname, activeLanguage, activeLanguagePending])
+  }, [pathname, activeLanguage, activeLanguagePending, activeLocale])
 }
 
 /** Warns before unload while a form is dirty or a planning write is pending. */

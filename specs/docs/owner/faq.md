@@ -45,9 +45,11 @@ them to accept.
 
 ## Can I change the week start, time zone or language?
 
-Week start and time zone have no ordinary edit controls after setup. A
-[full company import](/using/settings#beta-import-contract) replaces them with the values in the file.
-English is the only language.
+The Owner can change the company's **Language** in **Settings → Data and support → Company
+details** after confirming their password (English (`en`) is the only shipped language today). Week
+start and time zone are chosen during company setup and have no ordinary edit controls afterwards; a
+[full company import](/using/settings#beta-import-contract) replaces them with the values in the
+file.
 
 ## Why can't I find Delete company?
 
@@ -57,8 +59,8 @@ installation and its data, ask the installer.
 
 ## Why am I asked to confirm my sign-in?
 
-Transferring ownership, importing and whole-company anonymisation need proof of your identity for
-each action.
+Transferring ownership, importing, changing the company language and whole-company anonymisation
+need proof of your identity for each action.
 
 ## What does it cost?
 

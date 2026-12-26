@@ -16,7 +16,7 @@ import { TimeOffForm } from './TimeOffForm'
 import { buildTimeOffGroups } from './timeOffView'
 import type { TimeOffGroup } from './timeOffView'
 import type { TimeOff } from '@capacitylens/shared/types/entities'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { useMemo } from 'react'
 import { Calendar } from 'lucide-react'
 import { CompanyClosureSection } from './CompanyClosureSection'
@@ -160,16 +160,16 @@ export function TimeOffList() {
 
   const today = useCompanyToday()
   const currentWeekStart = startOfWeekISO(today, calendarWeekStartsOn)
-  const groups = useMemo(
-    () =>
-      buildTimeOffGroups({
-        timeOff: data.timeOff,
-        resources,
-        weekStart: currentWeekStart,
-        placeholdersEnabled,
-      }),
-    [currentWeekStart, data.timeOff, placeholdersEnabled, resources]
-  )
+  const activeLocale = useLocale()
+  const groups = useMemo(() => {
+    void activeLocale
+    return buildTimeOffGroups({
+      timeOff: data.timeOff,
+      resources,
+      weekStart: currentWeekStart,
+      placeholdersEnabled,
+    })
+  }, [activeLocale, currentWeekStart, data.timeOff, placeholdersEnabled, resources])
 
   return (
     <ListPage title={m.list_time_off_title()}>

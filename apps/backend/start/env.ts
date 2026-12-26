@@ -2,6 +2,12 @@ import { randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 import { Env } from '@adonisjs/core/env'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
+import {
+  DEFAULT_LANGUAGE,
+  SUPPORTED_LANGUAGES,
+  isSupportedLanguage,
+  type SupportedLanguage,
+} from '@capacitylens/shared/types/entities'
 import proxyAddr from 'proxy-addr'
 import { isWarmupMode } from '#start/warmup_mode'
 const optional = Env.schema.string.optional()
@@ -77,6 +83,18 @@ type ProxyTrustValidator = (
   key: string,
   value?: string
 ) => 'off' | 'loopback' | 'private' | string[]
+type DefaultLanguageValidator = (key: string, value?: string) => SupportedLanguage
+
+/**
+ * The installation's starting UI language. Unset or empty defaults to `DEFAULT_LANGUAGE` rather
+ * than undefined, because `env.get` would fall back to the raw text for undefined. Any other value
+ * outside `SUPPORTED_LANGUAGES` stops the server at start-up.
+ */
+const parseDefaultLanguage: DefaultLanguageValidator = (key, value) => {
+  if (value === undefined || value === '') return DEFAULT_LANGUAGE
+  if (isSupportedLanguage(value)) return value
+  throw new Error(`${key} must be one of: ${SUPPORTED_LANGUAGES.join(', ')}`)
+}
 
 /**
  * True keeps loopback-only trust, `private` also trusts private-network peers, and a
@@ -130,6 +148,7 @@ type CapacityLensEnvironmentSchema = {
   APP_KEY: SecretValidator
   APP_URL: StringValidator
   CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: OptionalSecretValidator
+  CAPACITYLENS_DEFAULT_LANGUAGE: DefaultLanguageValidator
   CAPACITYLENS_LOG: typeof parseOptionalBinaryFlag
   CAPACITYLENS_MAIL_PASSWORD: OptionalSecretValidator
   CAPACITYLENS_TRUST_PROXY_HEADERS: ProxyTrustValidator
@@ -167,6 +186,7 @@ export const envSchema: CapacityLensEnvironmentSchema = {
   CAPACITYLENS_CORS_ORIGIN: optional,
   CAPACITYLENS_CREATE_ADMIN_ADMIN: optionalBoolean,
   CAPACITYLENS_DB: optional,
+  CAPACITYLENS_DEFAULT_LANGUAGE: parseDefaultLanguage,
   // Set by scripts/dev/dev-fullstack.mjs to its port lane's Vite origins; ignored outside development.
   CAPACITYLENS_DEV_WEB_ORIGINS: optional,
   // Set by scripts/e2e_server.mjs so the server's today matches the browser tests' frozen date.

@@ -3,7 +3,9 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { buildInternalClient } from '@capacitylens/shared/data/internalClient'
 import { buildDefaultCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
+import type { SupportedLanguage } from '@capacitylens/shared/types/entities'
 import { NULLABLE_FIELDS } from '@capacitylens/shared/types/nullableFields'
+import capacitylens from '#config/capacitylens'
 import Client from '#models/client'
 import Company from '#models/company'
 import { rowAttributes } from '#services/models/row_attributes'
@@ -27,6 +29,7 @@ export class InitialCompanyDefaultsService {
       actorId: string | null
       weekStartsOn?: 0 | 1
       timezone?: string
+      language?: SupportedLanguage
       now?: string
     }
   ) {
@@ -43,6 +46,7 @@ export class InitialCompanyDefaultsService {
         weekStartsOn: input.weekStartsOn ?? 1,
         timezone: input.timezone ?? 'Etc/GMT',
         workingDays: buildDefaultCompanyWorkingDays(input.weekStartsOn),
+        language: input.language ?? capacitylens.defaultLanguage,
         disciplinesEnabled: false,
         placeholdersEnabled: false,
         externalEnabled: false,

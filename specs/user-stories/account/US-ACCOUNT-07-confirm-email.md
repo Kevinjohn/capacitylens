@@ -6,7 +6,7 @@ As a signed-in person with an unconfirmed address, I want to confirm my email so
 **Access:** Signed-in person can request a link at the email-confirmation gate. The inspection and completion API is public with the bearer. The browser link is available while signed out, through the email-confirmation gate and when the app router is open. Another limited gate or first-company setup takes precedence.
 **Entry:** Confirm your email address → Email me a confirmation link; emailed link, including the one sent by [open sign-up](US-ACCOUNT-10-open-sign-up.md)
 **Documentation:** [Sign-in and access](../../docs/sign-in/index.md)
-**Source:** [AccessScreens.tsx](../../../apps/frontend/src/auth/AccessScreens.tsx); [VerifyEmail.tsx](../../../apps/frontend/src/auth/VerifyEmail.tsx); [en.json](../../../apps/frontend/messages/en.json)
+**Source:** [AccessScreens.tsx](../../../apps/frontend/src/auth/AccessScreens.tsx); [VerifyEmail.tsx](../../../apps/frontend/src/auth/VerifyEmail.tsx); [en.json](../../../packages/i18n/messages/en.json)
 
 ## Acceptance criteria
 

@@ -20,7 +20,12 @@ const password = 'krypton-password-2026'
 
 const contracts: Record<string, BodyContract> = {
   'api.first_company_setup.store': {
-    body: () => ({ name: 'Wayne Enterprises', weekStartsOn: 1, timeZone: 'Etc/GMT' }),
+    body: () => ({
+      name: 'Wayne Enterprises',
+      weekStartsOn: 1,
+      timeZone: 'Etc/GMT',
+      language: 'en',
+    }),
     scalar: { weekStartsOn: '1' },
   },
   'api.import_previews.store': {
@@ -35,6 +40,10 @@ const contracts: Record<string, BodyContract> = {
   'api.company_anonymisations.store': {
     params: (companyId) => ({ companyId }),
     body: () => ({ confirmationId: 'x' }),
+  },
+  'api.company_language.update': {
+    params: (companyId) => ({ companyId }),
+    body: () => ({ language: 'en', confirmationId: 'x' }),
   },
   'api.resource_anonymisations.store': {
     params: (companyId) => ({ companyId, id: 'r1' }),

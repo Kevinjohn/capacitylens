@@ -2,7 +2,7 @@ import { isPlaceholderResource } from '@capacitylens/shared/types/entities'
 import type { ID } from '@capacitylens/shared/types/entities'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { formatWeekColumnRange } from '@/lib/dateDisplay'
 import { resolveResourceDisplayName } from '@/lib/metadata'
 import { useDateStyle } from '@/store/useDateStyle'
@@ -250,11 +250,12 @@ export function CapacityTable({
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set())
   const periods = model.periods
   const dateStyle = useDateStyle()
+  const activeLocale = useLocale()
   // Memoise the labels so they are not rebuilt on every render.
-  const rangeLabels = useMemo(
-    () => periods.map((period) => formatWeekColumnRange(period.start, period.end, dateStyle)),
-    [periods, dateStyle]
-  )
+  const rangeLabels = useMemo(() => {
+    void activeLocale
+    return periods.map((period) => formatWeekColumnRange(period.start, period.end, dateStyle))
+  }, [periods, dateStyle, activeLocale])
   const totals = useMemo(
     () => (showTotals ? buildPeriodTotals(model.groups, periods.length) : undefined),
     [showTotals, model.groups, periods.length]
