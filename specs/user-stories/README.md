@@ -17,7 +17,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 <!-- generated:story-tables by `pnpm run docs:stories`; do not edit -->
 
-221 stories across 19 areas.
+222 stories across 19 areas.
 
 ## Accessibility
 
@@ -107,6 +107,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-DAT-09](data/US-DAT-09-demo-capture.md)             | Prepare a populated demo for list captures         | Demo    |
 | [US-DAT-10](data/US-DAT-10-demo-capacity.md)            | Find room for an extra day of work in the demo     | Demo    |
 | [US-DAT-11](data/US-DAT-11-sync-planning.md)            | See teammates’ planning changes                    | Current |
+| [US-DAT-12](data/US-DAT-12-import-csv.md)               | Import people, clients and projects from CSV       | Current |
 
 ## Disciplines
 

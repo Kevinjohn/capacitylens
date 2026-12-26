@@ -1,6 +1,6 @@
 ---
 title: Owner responsibilities
-description: The decisions only the Owner can make — ownership transfer, changing company language, importing data and anonymising every person — and how to make each one.
+description: The decisions only the Owner can make — ownership transfer, changing company language, replacing the schedule and anonymising every person — and how to make each one.
 prev: false
 next: false
 ---
@@ -34,8 +34,9 @@ no second email, and a failed email does not undo the transfer.
 
 ## Replace the schedule with an import
 
-Import replaces the active company's planning records and supported settings; it does not add to them. Check the
-destination and file before you confirm.
+**Import JSON** replaces the active company's planning records and supported settings; it does
+not add to them. To add people, clients or projects instead, use **Import CSV**, which Editors and
+Admins can use too. Check the destination and file before you confirm.
 In a signed-in installation, confirm the exact file and destination with your password. The
 confirmation cannot be reused for a different import.
 [Import and export](/using/settings#import-and-export) has the steps.

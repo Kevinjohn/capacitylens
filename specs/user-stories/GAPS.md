@@ -78,11 +78,6 @@ of every implementation guarantee.
   dismissal can remount [the guidance](../../apps/frontend/src/components/AppShell.tsx#L189) and focus
   its [heading](../../apps/frontend/src/components/ProductOrientation.tsx#L17). See
   [Understand the product at entry](navigation/US-NAV-12-product-orientation.md).
-- **Import help understates what is replaced.** The
-  [in-app text](../../packages/i18n/messages/en.json#L163) says the import keeps setup settings.
-  The [import transaction](../../apps/backend/app/services/company_import_service.ts#L242) replaces
-  the supported settings, including company name, week start and time zone. It keeps the
-  destination company ID, sign-ins and memberships. See [Import JSON](data/US-DAT-02-import-json.md).
 - **Clearing an allocation Note keeps the previous value.** The
   [form submit](../../apps/frontend/src/components/scheduler/allocationSubmit.ts#L96) omits an empty
   Note and the [update builder](../../apps/frontend/src/data/planning/planningIntents.ts#L104)

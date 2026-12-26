@@ -122,8 +122,10 @@ These apply across stories without repeating a technical checklist in every form
   failure. [Decision gaps](GAPS.md#differences-requiring-reconciliation) records the current
   refusal and recovery limitations. Planning data stays in memory and the browser never
   automatically replays a write.
-- Import accepts only this product's own full export, with preview and action-specific password
-  confirmation. Identity and membership data are outside scheduling exports.
+- Full replacement import accepts only this product's own full export, with preview and
+  action-specific password confirmation. Identity and membership data are outside scheduling
+  exports. Additive CSV import adds people, clients and projects after a server-side dry-run
+  preview without replacing existing records.
 - Deleting a discipline detaches its people. Deleting a phase detaches its activities. Neither
   operation puts the deleted item into the archive or creates a schedule history entry.
 

@@ -38,6 +38,11 @@
       "types": "./src/data/companyExport.ts",
       "default": "./dist/data/companyExport.js"
     },
+    "./data/csvImport": {
+      "development": "./src/data/csvImport.ts",
+      "types": "./src/data/csvImport.ts",
+      "default": "./dist/data/csvImport.js"
+    },
     "./domain/access": {
       "development": "./src/domain/access.ts",
       "types": "./src/domain/access.ts",

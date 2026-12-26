@@ -9,7 +9,9 @@ import {
   hasDisallowedChars,
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
+  MIN_NAME_CHARACTERS,
   normalizeUserText,
+  countNameCharacters,
   countUnicodeCharacters,
   parseUserName,
 } from '@capacitylens/shared/lib/strings'
@@ -18,13 +20,6 @@ import { m } from '@/i18n'
 // Share validation copy and resolve it during the call so every form follows the current locale.
 
 type Fail = (field: string, message: string) => void
-
-/** Fewest letters or digits a name may have; spaces, punctuation and symbols do not count. */
-export const MIN_NAME_CHARACTERS = 2
-
-function countNameCharacters(value: string): number {
-  return value.match(/[\p{L}\p{N}]/gu)?.length ?? 0
-}
 
 interface TextOptions {
   /** Field key for fail()/aria wiring. Default 'name'. */
