@@ -199,7 +199,8 @@ export class AdmissionDecisionService {
   /**
    * Filters a page of admission items to those visible in `allowedCompanyIds`: unassigned open
    * sign-ups and subjects who hold a membership in at least one allowed company. Subjects who
-   * belong exclusively to other companies are excluded.
+   * belong exclusively to other companies are excluded, and a subject who also belongs to another
+   * company is listed without invitation details, which may be that company's.
    */
   async #filterItemsForCompanies(
     items: AdmissionPage['items'],
@@ -218,13 +219,13 @@ export class AdmissionDecisionService {
       scopes.add(String(row.scope_id))
       scopesByUser.set(uid, scopes)
     }
-    return items.filter((item) => {
-      const scopes = scopesByUser.get(String(item.userId))
-      if (!scopes || scopes.size === 0) return true
-      for (const scopeId of scopes) {
-        if (allowedCompanyIds.has(scopeId)) return true
+    return items.flatMap((item) => {
+      const scopes = [...(scopesByUser.get(String(item.userId)) ?? [])]
+      if (scopes.every((scopeId) => allowedCompanyIds.has(scopeId))) return [item]
+      if (scopes.some((scopeId) => allowedCompanyIds.has(scopeId))) {
+        return [{ ...item, invitation: null }]
       }
-      return false
+      return []
     })
   }
 
@@ -267,29 +268,41 @@ export class AdmissionDecisionService {
     }
 
     const search = input.search?.toLowerCase()
-    const readPage = (cursor: string | undefined) =>
-      admission.list({
+    const readPage = async (cursor: string | undefined, limit = ADMISSION_PAGE_SIZE) => {
+      const page = await admission.list({
         status,
         cursor,
-        limit: ADMISSION_PAGE_SIZE,
+        limit,
         ...this.#liveCredential(actorId, current),
       })
+      if (allowedCompanyIds === null) return page
+      return { ...page, items: await this.#filterItemsForCompanies(page.items, allowedCompanyIds) }
+    }
+    const hasVisibleItemAfter = async (cursor: string) => {
+      let next: string | null = cursor
+      while (next) {
+        const page: AdmissionPage = await readPage(next)
+        if (page.items.length > 0) return true
+        next = page.nextCursor
+      }
+      return false
+    }
     const items: AdmissionPage['items'] = []
     let cursor = input.cursor
     try {
       if (!search && allowedCompanyIds === null) return await readPage(cursor)
       do {
-        const page = await readPage(cursor)
-        const scoped =
-          allowedCompanyIds === null
-            ? page.items
-            : await this.#filterItemsForCompanies(page.items, allowedCompanyIds)
+        // The cursor marks the end of the package page, so rows cut from it would never be listed.
+        // A list asks only for the rows it has room for; a search keeps every match it reads.
+        const page = await readPage(cursor, search ? undefined : ADMISSION_PAGE_SIZE - items.length)
         const matched = search
-          ? scoped.filter((item) => item.email.toLowerCase().includes(search))
-          : scoped
+          ? page.items.filter((item) => item.email.toLowerCase().includes(search))
+          : page.items
         items.push(...matched)
         cursor = page.nextCursor ?? undefined
       } while (cursor && items.length < ADMISSION_PAGE_SIZE)
+      // Only other companies' people may remain, and Next must not open an empty page.
+      if (!search && cursor && !(await hasVisibleItemAfter(cursor))) cursor = undefined
     } catch (error) {
       throw asProductRefusal(error)
     }

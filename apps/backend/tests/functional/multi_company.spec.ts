@@ -4,7 +4,10 @@ import { randomUUID } from 'node:crypto'
 import { mock } from 'node:test'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
+import { withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
+import { sqlTimestamp } from '@kevinjohn/adonisjs-account-kit/transaction'
 import env from '#start/env'
 import User from '#models/user'
 import { MembershipFactory } from '#database/factories/membership_factory'
@@ -656,5 +659,183 @@ test.group('multi-company creation and isolation', (group) => {
       warn.mock.calls.map((call) => (call.arguments[0] as { code?: string }).code),
       ['ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN']
     )
+  })
+
+  test('a company-scoped request list pages by 25 and never offers a page of other companies people', async ({
+    client,
+    assert,
+  }) => {
+    await resetState(false)
+    await clearIdentities()
+    const ownerAId = await createIdentity('alice@alpha.example')
+    const ownerBId = await createIdentity('bob@beta.example')
+    const companyA = await createFixtureCompanyForOwner(ownerAId, 'Alpha Studio')
+    const companyB = await createFixtureCompanyForOwner(ownerBId, 'Beta Agency')
+    const ownerA = await User.findOrFail(ownerAId)
+    // Oldest first: 24 visible, one in the other company, 26 visible, then only the other company's.
+    const queue = [
+      ...Array.from({ length: 24 }, () => 'open' as const),
+      'foreign' as const,
+      ...Array.from({ length: 26 }, () => 'open' as const),
+      ...Array.from({ length: 26 }, () => 'foreign' as const),
+    ]
+    const requestedAt = sqlTimestamp(db.connection(), DateTime.utc())
+    const visible: string[] = []
+    for (const [index, kind] of queue.entries()) {
+      const email = `${kind}-${index}@example.com`
+      const userId = await createIdentity(email, { admitted: false })
+      await db.table('account_admissions').insert({
+        user_id: userId,
+        requested_at: requestedAt,
+        created_at: requestedAt,
+        updated_at: requestedAt,
+      })
+      if (kind === 'open') visible.push(email)
+      else await MembershipFactory.merge({ scopeId: companyB, userId, role: 'viewer' }).create()
+    }
+
+    const pages: string[][] = []
+    let cursor: string | null = null
+    do {
+      const listed = await signedInAs(
+        client
+          .visit('api.admission_requests.index')
+          .qs({ companyId: companyA, status: 'pending', ...(cursor ? { cursor } : {}) }),
+        ownerA
+      ).send()
+      listed.assertStatus(200)
+      pages.push(listed.body().data.map((item: { email: string }) => item.email))
+      cursor = (listed.body().metadata as { nextCursor: string | null }).nextCursor
+    } while (cursor)
+
+    assert.deepEqual(
+      pages.map((page) => page.length),
+      [25, 25]
+    )
+    assert.deepEqual(pages.flat(), visible)
+  }).timeout(60_000)
+
+  test('a request list hides invitation details of people who also belong to another company', async ({
+    client,
+    assert,
+  }) => {
+    await resetState(false)
+    await clearIdentities()
+    const ownerAId = await createIdentity('alice@alpha.example')
+    const ownerBId = await createIdentity('bob@beta.example')
+    const companyA = await createFixtureCompanyForOwner(ownerAId, 'Alpha Studio')
+    const companyB = await createFixtureCompanyForOwner(ownerBId, 'Beta Agency')
+    for (const [email, companies] of [
+      ['alpha-only@example.com', [companyA]],
+      ['both@example.com', [companyA, companyB]],
+    ] as const) {
+      const userId = await createIdentity(email)
+      const invitation = { id: 1, email, role: 'admin', inviterId: null, scope: null }
+      await db.transaction((trx) =>
+        withInvitationEvidence()({ id: userId } as never, invitation as never, trx)
+      )
+      for (const scopeId of companies)
+        await MembershipFactory.merge({ scopeId, userId, role: 'viewer' }).create()
+    }
+
+    const listed = await signedInAs(
+      client.visit('api.admission_requests.index').qs({ companyId: companyA, status: 'approved' }),
+      await User.findOrFail(ownerAId)
+    ).send()
+
+    listed.assertStatus(200)
+    const invitedRoles = Object.fromEntries(
+      listed.body().data.map((item) => [item.email, item.invitation?.role ?? null])
+    )
+    assert.equal(invitedRoles['alpha-only@example.com'], 'admin')
+    assert.isNull(invitedRoles['both@example.com'])
+  })
+
+  test('an open sign-up is one request shared by every company, and approval joins only the approving one', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    await resetState(false)
+    await clearIdentities()
+    const ownerAId = await createIdentity('alice@alpha.example')
+    const ownerBId = await createIdentity('bob@beta.example')
+    const companyA = await createFixtureCompanyForOwner(ownerAId, 'Alpha Studio')
+    const companyB = await createFixtureCompanyForOwner(ownerBId, 'Beta Agency')
+    const managers = [
+      { owner: await User.findOrFail(ownerAId), companyId: companyA },
+      { owner: await User.findOrFail(ownerBId), companyId: companyB },
+    ] as const
+    const [alpha, beta] = managers
+    const personId = await createIdentity('open@example.com', { admitted: false })
+    const person = await User.findOrFail(personId)
+    const requested = await signedInAs(client.visit('api.admission_requests.store'), person).send()
+    requested.assertStatus(200)
+    const listedIn = async (status: 'pending' | 'rejected') => {
+      const companies: string[] = []
+      for (const { owner, companyId } of managers) {
+        const listed = await signedInAs(
+          client.visit('api.admission_requests.index').qs({ companyId, status }),
+          owner
+        ).send()
+        listed.assertStatus(200)
+        if (listed.body().data.length > 0) companies.push(companyId)
+      }
+      return companies
+    }
+    const decide = (
+      { owner, companyId }: (typeof managers)[number],
+      decision: 'approve' | 'reject'
+    ) =>
+      signedInAs(client.visit('api.admission_decisions.store', { userId: personId }), owner)
+        .json({ decision, companyId })
+        .send()
+
+    assert.deepEqual(await listedIn('pending'), [companyA, companyB])
+    const declined = await decide(beta, 'reject')
+    declined.assertStatus(200)
+    assert.deepEqual(await listedIn('pending'), [])
+    assert.deepEqual(await listedIn('rejected'), [companyA, companyB])
+    const approved = await decide(alpha, 'approve')
+    approved.assertStatus(200)
+    assert.deepEqual(await listedIn('rejected'), [])
+    await dbAssert.assertHas('memberships', { user_id: personId, scope_id: companyA })
+    await dbAssert.assertMissing('memberships', { user_id: personId, scope_id: companyB })
+  })
+
+  test('an operator approval leaves a person unable to join or be approved in several companies', async ({
+    client,
+    assert,
+  }) => {
+    await resetState(false)
+    await clearIdentities()
+    const ownerId = await createIdentity('alice@alpha.example')
+    const companyId = await createFixtureCompanyForOwner(ownerId, 'Alpha Studio')
+    await createFixtureCompanyForOwner(ownerId, 'Beta Agency')
+    const owner = await User.findOrFail(ownerId)
+    const personId = await createIdentity('open@example.com', { admitted: false })
+    await admission.operator.approve({ email: 'open@example.com' })
+
+    const joined = await signedInAs(
+      client.visit('api.memberships.store'),
+      await User.findOrFail(personId)
+    ).send()
+    joined.assertStatus(409)
+    assert.equal(firstError(joined).code, 'E_MULTIPLE_COMPANIES')
+    for (const status of ['pending', 'rejected', 'revoked'] as const) {
+      const listed = await signedInAs(
+        client.visit('api.admission_requests.index').qs({ companyId, status }),
+        owner
+      ).send()
+      assert.deepEqual(listed.body().data, [])
+    }
+    const approved = await signedInAs(
+      client.visit('api.admission_decisions.store', { userId: personId }),
+      owner
+    )
+      .json({ decision: 'approve', companyId })
+      .send()
+    approved.assertStatus(409)
+    assert.equal(firstError(approved).code, 'E_ADMISSION_INVALID_TRANSITION')
   })
 })
