@@ -63,8 +63,9 @@ export class AdmissionDecisionService {
    * Applies an Owner or Admin admission decision, approve or decline, to a person asking to join.
    * When a company is named, the caller must manage invitations there and the subject cannot
    * belong exclusively to other companies. An approval also grants the company membership, after
-   * the decision has committed; if that grant fails the approval still stands and the person's
-   * next session read grants it (`AdmissionMembershipService.grantMembershipMissedOnApproval`).
+   * the decision has committed; if that grant fails the approval still stands and, while the
+   * installation has one company, the person's next session read grants it
+   * (`AdmissionMembershipService.grantMembershipMissedOnApproval`).
    */
   async decide(input: {
     actorId: string | number
@@ -169,7 +170,7 @@ export class AdmissionDecisionService {
         )
       )
     } catch (error) {
-      // The approval has committed; the person's next session read retries the grant.
+      // The approval has committed; with one company the person's next session read retries the grant.
       logger.warn(
         { code: 'ADMISSION_MEMBERSHIP_GRANT_FAILED', err: error },
         'Membership grant after approval failed'

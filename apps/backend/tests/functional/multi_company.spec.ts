@@ -1,7 +1,10 @@
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
+import { mock } from 'node:test'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import env from '#start/env'
 import User from '#models/user'
 import { MembershipFactory } from '#database/factories/membership_factory'
@@ -610,5 +613,40 @@ test.group('multi-company creation and isolation', (group) => {
       role: 'viewer',
     })
     await dbAssert.assertMissing('memberships', { user_id: openUserId, scope_id: companyB })
+  })
+
+  test('a missed approval grant never joins another company the approver manages', async ({
+    client,
+    assert,
+    cleanup,
+    db: dbAssert,
+  }) => {
+    await resetState(false)
+    await clearIdentities()
+    const approverId = await createIdentity('alice@alpha.example')
+    const otherOwnerId = await createIdentity('bob@beta.example')
+    const companyA = await createFixtureCompanyForOwner(approverId, 'Alpha Studio')
+    const companyB = await createFixtureCompanyForOwner(otherOwnerId, 'Beta Agency')
+    const personId = await createIdentity('open@example.com', { admitted: false })
+    // The approval as `decide` commits it, before any membership grant.
+    await admission.approve({ actorId: approverId, userId: personId, credential: 'trusted' })
+    // The approver then loses Alpha Studio and manages only Beta Agency.
+    await db.from('memberships').where({ scope_id: companyA, user_id: approverId }).delete()
+    await MembershipFactory.merge({ scopeId: companyB, userId: approverId, role: 'admin' }).create()
+    const warn = mock.method(logger, 'warn')
+    cleanup(() => warn.mock.restore())
+
+    const session = await signedInAs(
+      client.visit('api.session.show'),
+      await User.findOrFail(personId)
+    ).send()
+
+    session.assertStatus(200)
+    assert.isTrue(session.body().data.membershipRequired)
+    await dbAssert.assertMissing('memberships', { user_id: personId })
+    assert.deepEqual(
+      warn.mock.calls.map((call) => (call.arguments[0] as { code?: string }).code),
+      ['ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN']
+    )
   })
 })
