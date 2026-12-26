@@ -124,6 +124,8 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
     .locator('xpath=ancestor::*[@data-slot="settings-row"]')
   await expect(companyDetails.getByRole('textbox', { name: 'Company name' })).toHaveCount(0)
   await expect(companyDetails.getByRole('cell', { name: 'Viewer Studio ' + STAMP })).toBeVisible()
+  await expect(companyDetails.getByRole('combobox', { name: 'Language' })).toHaveCount(0)
+  await expect(companyDetails.getByRole('cell', { name: 'English' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Account', exact: true }).click()
   const currentAccess = page.getByTestId('current-access')
@@ -192,6 +194,11 @@ test('a viewer sees no edit affordances; an editor does; a direct viewer write i
   await expect(page.getByTestId('getting-started')).toBeVisible()
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('tab', { name: 'Data and support', exact: true }).click()
+  const editorCompanyDetails = page
+    .getByRole('heading', { name: 'Company details', exact: true })
+    .locator('xpath=ancestor::*[@data-slot="settings-row"]')
+  await expect(editorCompanyDetails.getByRole('combobox', { name: 'Language' })).toHaveCount(0)
+  await expect(editorCompanyDetails.getByRole('cell', { name: 'English' })).toBeVisible()
   const editorCompanyName = page.getByRole('textbox', { name: 'Company name' })
   await expect(editorCompanyName).toBeEnabled()
   await editorCompanyName.fill(`Viewer Studio ${STAMP} Editors`)

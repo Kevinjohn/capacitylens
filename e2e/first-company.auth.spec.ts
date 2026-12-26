@@ -7,6 +7,7 @@ import { createServer } from 'node:net'
 import { once } from 'node:events'
 import { fileURLToPath } from 'node:url'
 import { masqueradeTokenHeaders } from './authTestKit'
+import { selectShadOption } from './browserTestKit'
 
 // This journey needs an empty native installation, independently of the shared role fixtures.
 test('operator setup creates the first Owner, one company and its default client', async ({
@@ -118,8 +119,11 @@ test('operator setup creates the first Owner, one company and its default client
     await expect(page.getByRole('alert')).toBeVisible()
     await expect(companyName).toHaveValue('𐐀'.repeat(101))
     await companyName.fill('Wayne Enterprises')
-    await page.getByLabel('Week starts on').selectOption('0')
-    await page.getByLabel('Time zone', { exact: true }).selectOption('America/New_York')
+    await selectShadOption(page.getByRole('combobox', { name: 'Week starts on' }), '0')
+    await selectShadOption(
+      page.getByRole('combobox', { name: 'Time zone', exact: true }),
+      'America/New_York'
+    )
     await page.setViewportSize({ width: 1440, height: 1000 })
     await page.screenshot({
       path:

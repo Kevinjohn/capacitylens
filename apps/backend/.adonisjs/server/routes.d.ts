@@ -13,8 +13,11 @@ export type ScannedRoutes = {
     'api.first_company_setup.store': { paramsTuple?: []; params?: {} }
     'api.companies.index': { paramsTuple?: []; params?: {} }
     'api.companies.store': { paramsTuple?: []; params?: {} }
+    'api.company_language.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.import_previews.store': { paramsTuple?: []; params?: {} }
     'api.imports.store': { paramsTuple?: []; params?: {} }
+    'api.csv_import_previews.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.csv_imports.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.company_export.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.company_anonymisations.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.resource_anonymisations.store': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'id': ParamValue} }
@@ -111,6 +114,8 @@ export type ScannedRoutes = {
     'api.companies.store': { paramsTuple?: []; params?: {} }
     'api.import_previews.store': { paramsTuple?: []; params?: {} }
     'api.imports.store': { paramsTuple?: []; params?: {} }
+    'api.csv_import_previews.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.csv_imports.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.company_anonymisations.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.resource_anonymisations.store': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'id': ParamValue} }
     'api.example_data.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
@@ -132,6 +137,7 @@ export type ScannedRoutes = {
     'api.ownership_transfers.store': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
   }
   PUT: {
+    'api.company_language.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.getting_started.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.product_orientation.update': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.password_resets.update': { paramsTuple?: []; params?: {} }

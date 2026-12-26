@@ -37,6 +37,11 @@ export class SettingsIntentService {
     { changes, accessGrant, expectedUpdatedAt }: PlanningIntentOptions
   ): Promise<PlanningIntentOutcome> {
     const fields: Record<string, unknown> = intent.changes
+    if (Object.hasOwn(fields, 'language')) {
+      throw new PlanningAuthorizationException(
+        'Changing company language requires an Owner with password confirmation.'
+      )
+    }
     if (Object.hasOwn(fields, 'capacityOverviewAccess') && !isOwnerOrAdmin(accessGrant.role)) {
       throw new PlanningAuthorizationException('This setting requires an Owner or Admin.')
     }

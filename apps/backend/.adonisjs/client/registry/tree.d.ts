@@ -26,11 +26,20 @@ export interface ApiDefinition {
       index: typeof routes['api.companies.index']
       store: typeof routes['api.companies.store']
     }
+    companyLanguage: {
+      update: typeof routes['api.company_language.update']
+    }
     importPreviews: {
       store: typeof routes['api.import_previews.store']
     }
     imports: {
       store: typeof routes['api.imports.store']
+    }
+    csvImportPreviews: {
+      store: typeof routes['api.csv_import_previews.store']
+    }
+    csvImports: {
+      store: typeof routes['api.csv_imports.store']
     }
     companyExport: {
       show: typeof routes['api.company_export.show']

@@ -11,6 +11,7 @@ import { InitialCompanyDefaultsService } from '#services/initial_company_default
 import { InstallationCompanyService } from '#services/installation_company_service'
 import CompanySummaryTransformer from '#transformers/company_summary_transformer'
 import { createFirstCompanyValidator } from '#validators/first_company_setup'
+import capacitylens from '#config/capacitylens'
 
 /** Lists the companies this user may enter and creates additional companies for existing Owners. */
 @inject()
@@ -65,6 +66,7 @@ export default class CompaniesController {
         actorId: actor.userId,
         weekStartsOn: input.weekStartsOn ?? 1,
         timezone: input.timeZone ?? 'Etc/GMT',
+        language: input.language ?? capacitylens.defaultLanguage,
       })
       return {
         id: created.companyId,

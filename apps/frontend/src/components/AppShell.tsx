@@ -9,7 +9,7 @@ import { PermissionProvider } from '@/auth/PermissionProvider'
 import { RotateHint } from './RotateHint'
 import { ContentLoadingState } from './common/LoadingState'
 import { Alert, AlertDescription } from './ui/alert'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { ACCOUNT_LINK } from '@/lib/navLinks'
 import { AppEntryGate } from './AppEntryGate'
 import { useAppShellViewModel } from './useAppShellViewModel'
@@ -179,6 +179,7 @@ function GatedMain({
 
 /** Coordinates application routes, navigation, company notices, and global dialogs. */
 export function AppShell() {
+  useLocale()
   const { paletteOpen, closePalette } = useAppShellViewModel()
   const hydrated = useStore((state) => state.hydrated)
   const masquerade = useStore((state) => state.masquerade)

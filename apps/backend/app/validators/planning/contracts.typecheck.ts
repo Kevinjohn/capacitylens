@@ -4,6 +4,7 @@ import type {
   Allocation,
   Company,
   Resource,
+  SupportedLanguage,
   TimeOff,
 } from '@capacitylens/shared/types/entities'
 import type { WritableField } from '@capacitylens/shared/types/entityFields'
@@ -18,6 +19,7 @@ import type {
 import type { closureChanges } from '#validators/planning/closure'
 import type { resourceChanges } from '#validators/planning/resource'
 import type { settingsChanges } from '#validators/planning/settings'
+import type { updateCompanyLanguageValidator } from '#validators/company_language'
 import type { timeOffChanges } from '#validators/planning/time_off'
 
 // Compile-time checks that each planning update schema accepts exactly the writable fields of its
@@ -42,7 +44,7 @@ export type PlanningChangeContracts = [
   Assert<
     Equal<keyof ObjectChanges<typeof resourceChanges>, Exclude<WritableField<'resources'>, 'kind'>>
   >,
-  // `language` is frozen at company creation.
+  // `language` changes only through the password-confirmed Owner endpoint.
   Assert<
     Equal<
       keyof ObjectChanges<typeof settingsChanges>,
@@ -81,4 +83,5 @@ export type PlanningChangeContracts = [
       NonNullable<Company['dateStyle']>
     >
   >,
+  Assert<Equal<Infer<typeof updateCompanyLanguageValidator.schema>['language'], SupportedLanguage>>,
 ]

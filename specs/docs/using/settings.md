@@ -160,8 +160,42 @@ alongside your own work.
 
 ### Import and export
 
-**Export JSON** downloads the current company's scheduling records. **Import JSON** replaces those
-records after you confirm; in signed-in server deployments, only an Owner can import.
+**Export JSON** downloads the current company's scheduling records. **Import CSV** (Editors, Admins
+and Owners) adds people, clients or projects from a UTF-8 CSV file without replacing existing data.
+**Import JSON** replaces those records and the company settings after you confirm; in
+signed-in server deployments, only an Owner can import JSON.
+
+#### Additive CSV import
+
+Select **Import CSV** to choose **People**, **Clients** or **Projects**, review the inline
+**Columns & format guide**, download a starter CSV template and upload a comma-separated UTF-8
+`.csv` file (up to 512 KiB and 500 data rows). The browser checks for Excel workbooks or non-UTF-8
+files first, then sends the CSV for a stateless server-side dry-run preview before anything is
+written:
+
+- **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
+  `working_days`, `discipline` and `colour` (common header aliases such as `Full Name`, `Role`,
+  `Team` and `Color` are recognised, and extra columns are ignored).
+- **Clients** accepts `name` (required) and optional `colour`.
+- **Projects** accepts `name` and `client` (both required, matching an active client or `Internal`)
+  plus optional `colour`.
+
+Put double quotes around any value that contains a comma. A file is refused if any row has more
+columns than the header, or if there are no rows below the header. List `working_days` as days
+(`Mon;Tue;Wed` or `1;2;3`), not as a number of days per week. If you are not an Owner, use a private
+client's code name.
+
+Names of people, clients, projects and disciplines need at least two letters or numbers, as they do
+in the forms. If two active clients or two disciplines share the name in a row, rename one of them
+first: CapacityLens does not guess which one you mean.
+
+Existing records are skipped rather than overwritten. Rows with spreadsheet formula prefixes
+(`=`, `+`, `-` and `@`) or invalid fields are sorted to the top of the preview (with an **Errors
+only** filter) and committing is blocked until all row errors are fixed. Imports apply atomically
+against the previewed company revision; if the company changes before you confirm, preview the file
+again.
+
+#### Full JSON import
 
 The file must be a full `capacitylens-beta` version `2` export. It includes the company and its
 planning records, with their IDs and supported settings. It excludes members, sign-in details and
@@ -178,9 +212,9 @@ If Settings closes before you can reload, the page reloads automatically.
 
 ### Beta import contract
 
-Import replaces the selected company's scheduling records and supported settings atomically. It
-keeps scheduling IDs in the file and existing member-to-person links, which means every linked person
-must still be present. Another company's data stays in place. An import cannot be undone. Export
+**Import JSON** replaces the selected company's scheduling records and supported settings
+atomically. It keeps scheduling IDs in the file and existing member-to-person links, which means
+every linked person must still be present. Another company's data stays in place. An import cannot be undone. Export
 before replacing data if you may need the current version. The disposable demo uses the same server validation and password proof; restarting its command restores the demo data.
 
 A full beta export also restores into a fresh installation. Create its Owner and company first,
@@ -205,10 +239,11 @@ The disposable demo requires the same password confirmation. Restarting its comm
 
 ### Company details
 
-Editors and higher can rename the company here; Viewers see its name read-only. Week start sets
-where each week begins. Time zone decides which date counts as "today". You choose both at setup
-and view them here. A [full company import](#beta-import-contract) replaces both settings with the
-values in the file.
+Editors and higher can rename the company here; Viewers see the name read-only. The Owner can
+change the company's **Language** here after confirming their password; other roles see it
+read-only. Week start sets where each week begins. Time zone decides which date counts as "today".
+You choose both at setup and view them here. A [full company import](#beta-import-contract)
+replaces them with the values in the file.
 
 Owners and Admins can copy build details and a support report from
 [Diagnostics](/admin/diagnostics).

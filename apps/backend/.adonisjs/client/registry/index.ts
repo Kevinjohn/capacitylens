@@ -62,6 +62,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"]],
     types: placeholder as Registry['api.companies.store']['types'],
   },
+  'api.company_language.update': {
+    methods: ["PUT"],
+    pattern: '/api/v1/companies/:companyId/language',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"language"]],
+    types: placeholder as Registry['api.company_language.update']['types'],
+  },
   'api.import_previews.store': {
     methods: ["POST"],
     pattern: '/api/v1/import/preview',
@@ -73,6 +79,18 @@ const routes = {
     pattern: '/api/v1/import',
     tokens: [[0,"api"],[0,"v1"],[0,"import"]],
     types: placeholder as Registry['api.imports.store']['types'],
+  },
+  'api.csv_import_previews.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/companies/:companyId/csv-imports/preview',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"csv-imports"],[0,"preview"]],
+    types: placeholder as Registry['api.csv_import_previews.store']['types'],
+  },
+  'api.csv_imports.store': {
+    methods: ["POST"],
+    pattern: '/api/v1/companies/:companyId/csv-imports',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"csv-imports"]],
+    types: placeholder as Registry['api.csv_imports.store']['types'],
   },
   'api.company_export.show': {
     methods: ["GET","HEAD"],

@@ -29,6 +29,7 @@ test.group('company initialize command', () => {
       assert.equal(company.week_starts_on, '1')
       assert.equal(company.working_days, '[1,2,3,4,5]')
       assert.equal(company.timezone, 'Etc/GMT')
+      assert.equal(company.language, 'en')
       assert.equal(inspect.prepare('SELECT builtin FROM clients').get()!.builtin, 1)
       assert.deepInclude(inspect.prepare('SELECT * FROM memberships').get()!, {
         user_id: 'bruce',
@@ -258,6 +259,7 @@ test.group('company initialize command', () => {
               'ownership:transfer',
               'company:import',
               'company:anonymise',
+              'company:language',
             ],
             canSeePrivateNames: true,
             canSeeTimeOffNote: true,

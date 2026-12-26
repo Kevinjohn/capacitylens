@@ -1,5 +1,5 @@
 import { useFormLifetimeClose } from '@/hooks/useFormLifetimeClose'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { parseDate } from '@capacitylens/shared/lib/dateMath'
 import { hasHourlyLoad } from '@capacitylens/shared/types/entities'
@@ -274,17 +274,24 @@ function useFieldOptions(
   const lockedProjectId =
     selectedResource?.kind === 'placeholder' ? (selectedResource.projectId ?? undefined) : undefined
   const activityScope = buildActivityScope(projectSelection)
-  const baseActivityOptions = useMemo(
-    () =>
-      buildActivityOptions({
-        activities: data.activities,
-        phases: data.phases,
-        projects: data.projects,
-        kind: activityScope.kind,
-        projectId: activityScope.projectId,
-      }),
-    [activityScope.kind, activityScope.projectId, data.activities, data.phases, data.projects]
-  )
+  const activeLocale = useLocale()
+  const baseActivityOptions = useMemo(() => {
+    void activeLocale
+    return buildActivityOptions({
+      activities: data.activities,
+      phases: data.phases,
+      projects: data.projects,
+      kind: activityScope.kind,
+      projectId: activityScope.projectId,
+    })
+  }, [
+    activityScope.kind,
+    activityScope.projectId,
+    data.activities,
+    data.phases,
+    data.projects,
+    activeLocale,
+  ])
   const activityOptions = useMemo(
     () => addInlineOption(baseActivityOptions, inlineActivityOption, projectSelection),
     [baseActivityOptions, inlineActivityOption, projectSelection]

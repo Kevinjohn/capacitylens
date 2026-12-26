@@ -54,8 +54,9 @@ one screen so you can see who has room and move work before it becomes a problem
 
 - **Not a task tracker or billing tool.** No tickets, deadlines, budgets, timesheets or hour-level
   scheduling. If you need Jira, use Jira — this is the view you check _before_ you open Jira.
-- **Not a spreadsheet importer.** You enter people, clients and projects in the app; JSON import
-  moves data between CapacityLens installations.
+- **Not a SaaS migration suite.** You can import people, clients and projects from CSV files with
+  downloadable templates and a dry-run preview; full JSON import moves complete schedules between
+  CapacityLens installations.
 
 ## When to choose CapacityLens — and when not to
 

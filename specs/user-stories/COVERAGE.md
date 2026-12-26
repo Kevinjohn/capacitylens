@@ -105,6 +105,7 @@ inventory, not an assertion that every runtime, security or error-path test has 
 | [US-DAT-09](data/US-DAT-09-demo-capture.md)             | Prepare a populated demo for list captures         | Person running a local checkout with the documented Node and pnpm prerequisites. The launcher prints the demo Owner sign-in.   | Demo    | Existing  |
 | [US-DAT-10](data/US-DAT-10-demo-capacity.md)            | Find room for an extra day of work in the demo     | Signed in as the disposable demo Owner with the seeded schedule and measured capacity.                                         | Demo    | Existing  |
 | [US-DAT-11](data/US-DAT-11-sync-planning.md)            | See teammates’ planning changes                    | Signed-in company member with planning read access. Live events require an EventSource-capable browser outside View as member. | Current | New       |
+| [US-DAT-12](data/US-DAT-12-import-csv.md)               | Import people, clients and projects from CSV       | Editor, Admin, Owner (`planning:write`)                                                                                        | Current | Existing  |
 
 ## Disciplines
 

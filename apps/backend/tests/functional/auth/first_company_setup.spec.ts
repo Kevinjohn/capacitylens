@@ -56,7 +56,7 @@ test.group('authenticated first company setup', (group) => {
 
   async function setUp(client: ApiClient, cookie: string, name = 'Wayne Enterprises') {
     return withSessionCookie(client.visit('api.first_company_setup.store'), cookie)
-      .json({ name, weekStartsOn: 1, timeZone: 'Etc/GMT' })
+      .json({ name, weekStartsOn: 1, timeZone: 'Etc/GMT', language: 'en' })
       .send()
   }
 
@@ -90,7 +90,11 @@ test.group('authenticated first company setup', (group) => {
     const setup = await setUp(client, cookie, '  Wayne   Enterprises ')
     setup.assertStatus(201)
     const companyId = setup.body().data.companyId
-    await dbAssert.assertHas('companies', { id: companyId, name: 'Wayne Enterprises' })
+    await dbAssert.assertHas('companies', {
+      id: companyId,
+      name: 'Wayne Enterprises',
+      language: 'en',
+    })
     await dbAssert.assertCount('memberships', 1)
     await dbAssert.assertHas('memberships', {
       scope_id: companyId,
@@ -165,6 +169,7 @@ test.group('authenticated first company setup', (group) => {
       await dbAssert.assertHas('companies', {
         week_starts_on: choice.weekStart,
         timezone: choice.timezone,
+        language: 'en',
       })
       for (const table of companyTables) await dbAssert.assertCount(table, 1)
     })
@@ -185,6 +190,10 @@ test.group('authenticated first company setup', (group) => {
       [{ weekStartsOn: 1, timeZone: null }, 422],
       [{ weekStartsOn: 1, timeZone: '' }, 422],
       [{ weekStartsOn: '1', timeZone: 'Etc/GMT' }, 422],
+      [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: 'xx-unsupported' }, 422],
+      [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: null }, 422],
+      [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: '' }, 422],
+      [{ weekStartsOn: 1, timeZone: 'Etc/GMT', language: 123 }, 422],
     ] as const) {
       const refused = await signedInAs(client.visit('api.first_company_setup.store'), user)
         // Deliberately outside the generated body type, to reach the server's refusal.
@@ -194,10 +203,19 @@ test.group('authenticated first company setup', (group) => {
       for (const table of companyTables) await dbAssert.assertCount(table, 0)
     }
     const response = await signedInAs(client.visit('api.first_company_setup.store'), user)
-      .json({ name: 'Wayne Enterprises', weekStartsOn: 0, timeZone: 'America/New_York' })
+      .json({
+        name: 'Wayne Enterprises',
+        weekStartsOn: 0,
+        timeZone: 'America/New_York',
+        language: 'en',
+      })
       .send()
     response.assertStatus(201)
-    await dbAssert.assertHas('companies', { week_starts_on: '0', timezone: 'America/New_York' })
+    await dbAssert.assertHas('companies', {
+      week_starts_on: '0',
+      timezone: 'America/New_York',
+      language: 'en',
+    })
   })
 
   test('ordinary sign-up cannot take the first identity, before or racing the bootstrap', async ({

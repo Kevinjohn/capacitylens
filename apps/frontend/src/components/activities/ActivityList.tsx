@@ -10,7 +10,7 @@ import type { ClientPagedList } from '@/components/common/useClientPagedList'
 import { LIST_PAGE_SIZE } from '@/components/common/listPaginationModel'
 import { ActivityForm } from './ActivityForm'
 import type { Activity, ActivityKind } from '@capacitylens/shared/types/entities'
-import { m } from '@/i18n'
+import { m, useLocale } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useRevealSavedSection } from '@/components/common/useRevealSavedSection'
@@ -304,17 +304,17 @@ export function ActivityList({ selectedActivityId }: { selectedActivityId?: stri
     selectedRowRef.current?.focus()
   }, [selectedActivityId, activities])
 
-  const activityList = useMemo(
-    () =>
-      buildActivityListModel({
-        activities,
-        projects,
-        clients,
-        unavailableClient: m.list_activities_unavailable_client(),
-        unavailableProject: m.list_activities_unavailable_project(),
-      }),
-    [activities, clients, projects]
-  )
+  const activeLocale = useLocale()
+  const activityList = useMemo(() => {
+    void activeLocale
+    return buildActivityListModel({
+      activities,
+      projects,
+      clients,
+      unavailableClient: m.list_activities_unavailable_client(),
+      unavailableProject: m.list_activities_unavailable_project(),
+    })
+  }, [activities, activeLocale, clients, projects])
 
   const renderRows: RenderRows = (rows, testid) => (
     <ActivityRows

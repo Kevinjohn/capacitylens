@@ -39,26 +39,24 @@ export function resolveScheduledHoursForWeekday(
   return isHalfDay(resource, weekday) ? HALF_DAY_HOURS : FULL_DAY_HOURS
 }
 
+/** Whether the date falls before a person's first available day or after their last. Both days are
+ * inclusive, a missing one leaves that side open, and other resource kinds are never bounded. */
+function isOutsideAvailability(resource: Resource, date: ISODate): boolean {
+  if (resource.kind !== 'person') return false
+  const { firstAvailableDate, lastAvailableDate } = resource
+  return (
+    (!!firstAvailableDate && date < firstAvailableDate) ||
+    (!!lastAvailableDate && date > lastAvailableDate)
+  )
+}
+
 /** Fixed capacity before time off: 8h full day, 4h half day, or 0 when not working. */
 export function resolveScheduledHoursOnDay(
   resource: Resource,
   date: ISODate,
   effectiveWeek: EffectiveWorkingWeek
 ): number {
-  if (
-    resource.kind === 'person' &&
-    resource.firstAvailableDate &&
-    date < resource.firstAvailableDate
-  ) {
-    return 0
-  }
-  if (
-    resource.kind === 'person' &&
-    resource.lastAvailableDate &&
-    date > resource.lastAvailableDate
-  ) {
-    return 0
-  }
+  if (isOutsideAvailability(resource, date)) return 0
   return resolveScheduledHoursForWeekday(resource, getWeekday(date), effectiveWeek)
 }
 
@@ -118,20 +116,7 @@ export function resolveAvailableHoursForWeekday({
   weekday,
   effectiveWeek,
 }: ResolveAvailableHoursForWeekdayInput): number {
-  if (
-    resource.kind === 'person' &&
-    resource.firstAvailableDate &&
-    date < resource.firstAvailableDate
-  ) {
-    return 0
-  }
-  if (
-    resource.kind === 'person' &&
-    resource.lastAvailableDate &&
-    date > resource.lastAvailableDate
-  ) {
-    return 0
-  }
+  if (isOutsideAvailability(resource, date)) return 0
   if (!hasEffectiveWeekDay(effectiveWeek, weekday)) return 0
   if (isUnavailable({ resource, date, timeOff, closures })) {
     return 0

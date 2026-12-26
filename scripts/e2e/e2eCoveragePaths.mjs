@@ -54,7 +54,6 @@ export function isIncludedFrontendSource(filePath) {
   if (!normalized.startsWith(FRONTEND_SOURCE_PREFIX)) return false
   if (normalized.includes('/node_modules/')) return false
   if (EXCLUDED_FRONTEND_EXACT.has(normalized)) return false
-  if (normalized.startsWith('apps/frontend/src/paraglide/')) return false
   if (normalized.startsWith('apps/frontend/src/test/')) return false
   if (/\.test\.(?:ts|tsx)$/.test(normalized)) return false
   if (normalized.endsWith('.typecheck.ts')) return false

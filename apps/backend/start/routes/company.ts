@@ -15,6 +15,16 @@ router
         router.post('/companies', [controllers.Companies, 'store'])
       })
       .use(middleware.auth({ guards: ['web_effective'], access: 'admitted' }))
+
+    router
+      .group(() => {
+        router.put('/language', [controllers.CompanyLanguage, 'update'])
+      })
+      .prefix('/companies/:companyId')
+      .use([
+        middleware.auth({ guards: ['web_effective'], access: 'admitted' }),
+        middleware.companyScope(),
+      ])
   })
   .prefix(apiPrefix)
   .as('api')

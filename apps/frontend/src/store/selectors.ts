@@ -1,8 +1,13 @@
 import { addDaysISO } from '@capacitylens/shared/lib/dateMath'
 import { normalizeCompanyWorkingDays } from '@capacitylens/shared/lib/workingWeek'
 import { isCapacityTracked, isExternalResource } from '@capacitylens/shared/types/entities'
-import { DATE_STYLES, DEFAULT_DATE_STYLE } from '@capacitylens/shared/types/entities'
-import type { DateStyle } from '@capacitylens/shared/types/entities'
+import {
+  DATE_STYLES,
+  DEFAULT_DATE_STYLE,
+  DEFAULT_LANGUAGE,
+  isSupportedLanguage,
+} from '@capacitylens/shared/types/entities'
+import type { DateStyle, SupportedLanguage } from '@capacitylens/shared/types/entities'
 import type {
   Company,
   AppData,
@@ -88,6 +93,12 @@ export const resolveCapacityOverviewAccess = createCompanyFieldSelector(
 /** Reads the active company time zone, defaulting to DEFAULT_CALENDAR_TIME_ZONE when unavailable. */
 export const resolveTimeZone = createCompanyFieldSelector('timezone', DEFAULT_CALENDAR_TIME_ZONE)
 
+/** Reads the active company UI language, falling back to DEFAULT_LANGUAGE for null or unrecognised values. */
+export function resolveLanguage(data: AppData, activeCompanyId: ID | null): SupportedLanguage {
+  const stored = data.companies.find((company) => company.id === activeCompanyId)?.language
+  return isSupportedLanguage(stored) ? stored : DEFAULT_LANGUAGE
+}
+
 /** Resolve the week start day for the active company. */
 export const resolveWeekStart = createCompanyFieldSelector('weekStartsOn', DEFAULT_WEEK_STARTS_ON)
 
@@ -103,15 +114,6 @@ export const listCompanyWorkingDays = (data: AppData, activeCompanyId: ID | null
 // Pure derived-state helpers. Components call these inside useMemo (keyed on the
 // relevant slice) so Zustand selectors never return fresh objects directly,
 // avoiding the useSyncExternalStore re-render trap.
-
-// These helpers search only the supplied company-scoped data and can miss stale IDs. Callers must
-// narrow the result before dereferencing it.
-/** Find an activity by its stable ID. */
-export const getActivityById = (data: AppData, id: ID) =>
-  data.activities.find((activity) => activity.id === id)
-/** Find a resource by its stable ID. */
-export const getResourceById = (data: AppData, id: ID) =>
-  data.resources.find((resource) => resource.id === id)
 
 /** A discipline row and the resources displayed within its scheduler group. */
 export interface DisciplineGroup {
