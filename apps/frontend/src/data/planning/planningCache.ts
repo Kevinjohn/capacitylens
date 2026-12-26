@@ -1,5 +1,6 @@
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import type { AppData } from '@capacitylens/shared/types/entities'
+import { isCompanyEmptyOfUserContent } from '@capacitylens/shared/data/internalClient'
 import { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
 import { resolveCalendarToday } from '@capacitylens/shared/lib/calendarToday'
 import type { PlanningIntent, PlanningMutationSuccess } from '@/api/planningContracts'
@@ -46,12 +47,6 @@ const initialMetadata = (context: PlanningSessionScope | null = null): PlanningC
   exampleDataAvailable: null,
   phase: context ? { kind: 'loading', lastWrite: null } : { kind: 'idle' },
 })
-
-const hasUserContent = (data: AppData): boolean =>
-  data.resources.length > 0 ||
-  data.clients.some((client) => client.builtin !== true) ||
-  data.projects.length > 0 ||
-  data.allocations.length > 0
 
 /** Creates the single non-persisted Zustand value used by the planning cache. */
 export function createPlanningCacheState(data: AppData = createEmptyAppData()): PlanningCacheState {
@@ -103,7 +98,7 @@ function applyReceiptToState(
             },
           }
         : {}),
-      ...(state.planning.exampleDataAvailable === true && hasUserContent(nextData)
+      ...(state.planning.exampleDataAvailable === true && !isCompanyEmptyOfUserContent(nextData)
         ? { exampleDataAvailable: false }
         : {}),
     },

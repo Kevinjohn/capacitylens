@@ -1,5 +1,5 @@
 import { NULLABLE_FIELDS } from '../types/nullableFields.js'
-import type { Client, ID, ISOTimestamp } from '../types/entities.js'
+import type { AppData, Client, ID, ISOTimestamp } from '../types/entities.js'
 
 // Each company has one persisted Internal client, identified by `builtin` rather than by id.
 // Ordinary writes cannot modify or duplicate it. The portable import requires exactly one
@@ -55,4 +55,20 @@ export function getInternalClient(clients: Client[], companyId: ID): Client | un
 /** True when this client is the protected built-in (cannot be renamed or deleted). */
 export function isBuiltinClient(client: Pick<Client, 'builtin'>): boolean {
   return client.builtin === true
+}
+
+/**
+ * Whether these rows hold no user-created content, so example data may be offered. The built-in
+ * Internal client alone leaves a company empty. Callers choose the rows: only the server sees
+ * archived ones, so its answer decides and an empty browser view never grants the offer.
+ */
+export function isCompanyEmptyOfUserContent(
+  data: Pick<AppData, 'resources' | 'clients' | 'projects' | 'allocations'>
+): boolean {
+  return (
+    data.resources.length === 0 &&
+    data.clients.every(isBuiltinClient) &&
+    data.projects.length === 0 &&
+    data.allocations.length === 0
+  )
 }

@@ -3,19 +3,7 @@ import type { Infer } from '@vinejs/vine/types'
 import type { ArchiveImpact } from '@capacitylens/shared/domain/lifecycle'
 import type { CapacityAdvisory } from '@capacitylens/shared/lib/capacity'
 import type { RepeatingAllocationAdvisory } from '#services/planning/repeat_advisory'
-import type {
-  Activity,
-  Allocation,
-  AppDataKey,
-  Client,
-  Closure,
-  Company,
-  Discipline,
-  Phase,
-  Project,
-  Resource,
-  TimeOff,
-} from '@capacitylens/shared/types/entities'
+import type { AppData, AppDataKey } from '@capacitylens/shared/types/entities'
 import type { planningMutationValidator } from '#validators/planning'
 
 // Planning wire contracts: inferred input types, receipts, refusal codes and the failure body.
@@ -31,21 +19,9 @@ type SuppliedRepeat = Extract<
 export type PlanningIntent =
   Exclude<SuppliedIntent, SuppliedRepeat> | (SuppliedRepeat & { occurrenceIds?: string[] })
 
-type PlanningRowByEntity = {
-  companies: Company
-  disciplines: Discipline
-  resources: Resource
-  clients: Client
-  projects: Project
-  phases: Phase
-  activities: Activity
-  allocations: Allocation
-  timeOff: TimeOff
-  closures: Closure
-}
-
+/** A row paired with the collection it belongs to, one member per collection. */
 export type ProjectedPlanningRow = {
-  [Entity in AppDataKey]: { entity: Entity; row: PlanningRowByEntity[Entity] }
+  [Entity in AppDataKey]: { entity: Entity; row: AppData[Entity][number] }
 }[AppDataKey]
 
 export interface PlanningMutationSuccess {
