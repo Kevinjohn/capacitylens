@@ -20,7 +20,9 @@ test.group('owner reset command', () => {
       assert.notInclude(discovered.output, 'account-kit:reset-link')
       assert.include(discovered.output, 'admission:approve')
       // The product's own command, which refuses members (#2744), not Account Admission's.
-      assert.include(discovered.output, 'Withdraw the approval of a person who has not joined')
+      const withdrawal = f.command(['admission:revoke', '--help'])
+      assert.equal(withdrawal.status, 0, withdrawal.output)
+      assert.include(withdrawal.output, 'Withdraw the approval')
 
       const attempted = f.command(['account-kit:reset-link', '--help'])
       assert.notEqual(attempted.status, 0, attempted.output)
