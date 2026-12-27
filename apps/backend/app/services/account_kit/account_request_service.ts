@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import {
+  E_ACCOUNT_KIT_EMAIL_ALREADY_REGISTERED,
   E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED,
   E_ACCOUNT_KIT_INVALID_SESSION,
   E_ACCOUNT_KIT_INVALID_TOKEN,
@@ -105,7 +106,7 @@ export class AccountRequestService {
   acceptInvitation(input: Parameters<Kit['invitations']['accept']>[0]) {
     return this.#answerRefusals(accountKit.invitations.accept(input), (error) => {
       if (error instanceof E_ACCOUNT_KIT_INVALID_TOKEN) return new InvalidLinkException()
-      if (error instanceof E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED) {
+      if (error instanceof E_ACCOUNT_KIT_EMAIL_ALREADY_REGISTERED) {
         return new EmailInUseException()
       }
     })
