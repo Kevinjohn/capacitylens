@@ -89,8 +89,8 @@ of every implementation guarantee.
   checked context to the package stop call. Decide if the product needs a separate audit reason.
 - **Planning deletion retention.** [The current writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L125)
   deletes bookings, time off, company closures, phases and disciplines in the transaction.
-  [#2928](https://github.com/Kevinjohn/capacitylens/issues/2928) proposes retaining those rows
-  with Lucid Soft Delete. Retention and cleanup remain open. No new recovery action is available.
+  Retaining those rows with Lucid Soft Delete was proposed in
+  [#2928](https://github.com/Kevinjohn/capacitylens/issues/2928) and closed as not planned.
   [Example-data eligibility](../../packages/shared/src/data/internalClient.ts#L65) counts all
   bookings still present, together with archived resources, clients and projects. The built-in
   Internal client is exempt.
@@ -180,6 +180,11 @@ The matrix keeps every historical story discoverable by status.
   not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action. The operator's
   [`admission:revoke`](installation/US-INS-09-approve-admission.md) withdraws an approval only from someone who has not joined a company. [Cancelling a waiting setup approval](installation/US-INS-24-recover-bootstrap.md)
   cannot withdraw an existing account decision.
+- **Another company:** an Owner creates one with `POST /api/v1/companies`; no screen offers it
+  ([#2981](https://github.com/Kevinjohn/capacitylens/issues/2981)). Nobody can add an existing
+  account to another company from the app
+  ([#2980](https://github.com/Kevinjohn/capacitylens/issues/2980)). People who already belong to
+  several [switch between them](navigation/US-NAV-24-switch-company.md).
 
 ## Coverage omissions addressed
 

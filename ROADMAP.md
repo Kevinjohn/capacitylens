@@ -7,28 +7,37 @@ deliberate boundaries and standing product choices, see [specs/decisions.md](spe
 Currently at **`0.104.1-beta`** on AdonisJS 7, React, and SQLite, shipping single-image Docker
 releases and pre-built Linux `x64`/`arm64` release tarballs.
 
+## Merged ahead of plan
+
+On `main` since `0.104.1-beta` and due in the next release:
+
+- **CSV import** for people, clients and projects, with a dry-run preview
+  ([#2809](https://github.com/Kevinjohn/capacitylens/issues/2809)).
+- **Several companies on one installation**, with a sidebar switcher
+  ([#2635](https://github.com/Kevinjohn/capacitylens/issues/2635)).
+- **Language chosen at company setup**, with an installation default from the environment
+  ([#2003](https://github.com/Kevinjohn/capacitylens/issues/2003)).
+- **Documentation site on Astro Starlight**
+  ([#2924](https://github.com/Kevinjohn/capacitylens/issues/2924)).
+
 ## 2027-01-04 – 2027-01-17 · Feedback integration
 
 - Review remaining `pnpm` overrides and pinned dependency ranges
   ([#2686](https://github.com/Kevinjohn/capacitylens/issues/2686)).
 - Fold in early beta feedback, publish third-party directory listings
-  ([#2043](https://github.com/Kevinjohn/capacitylens/issues/2043)), and finish Docker smoke port
-  diagnostics ([#2944](https://github.com/Kevinjohn/capacitylens/pull/2944)).
+  ([#2043](https://github.com/Kevinjohn/capacitylens/issues/2043)).
 
-## 2027-01-18 – 2027-01-31 · CSV / spreadsheet importer
+## 2027-01-18 – 2027-01-31 · Open
 
-- Decide on relaxing the JSON-only import rule in `specs/decisions.md`, then ship CSV import for
-  people, clients, and projects with dry-run validation and updated guides
-  ([#2809](https://github.com/Kevinjohn/capacitylens/issues/2809)).
+- Nothing is assigned. The CSV importer planned here is already merged.
 
-## 2027-02-01 – 2027-02-14 · Multi-company and multi-lingual support
+## 2027-02-01 – 2027-02-14 · Multi-company follow-ups and a second language
 
-- Lift the single-company gate, add a sidebar company switcher, and re-verify masquerade,
-  export/import, diagnostics, and admission isolation across multiple companies
-  ([#2635](https://github.com/Kevinjohn/capacitylens/issues/2635)).
-- Ship multi-lingual support with a second language, an installation-default language setting from
-  the environment, and language selection on company setup
-  ([#2003](https://github.com/Kevinjohn/capacitylens/issues/2003)).
+- Let an Owner create another company from the app
+  ([#2981](https://github.com/Kevinjohn/capacitylens/issues/2981)).
+- Let Owners and Admins add an existing account to another company
+  ([#2980](https://github.com/Kevinjohn/capacitylens/issues/2980)).
+- Ship a second language. English is the only one today.
 
 ## 2027-02-15 – 2027-02-28 · Optional PostgreSQL 16 support
 

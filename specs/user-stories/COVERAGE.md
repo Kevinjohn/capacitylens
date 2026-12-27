@@ -187,6 +187,7 @@ inventory, not an assertion that every runtime, security or error-path test has 
 | [US-NAV-20](navigation/US-NAV-20-company-load-recovery.md)    | Recover when the active company fails to load | Historical journey for company members.                                                                             | Removed | Existing  |
 | [US-NAV-22](navigation/US-NAV-22-desktop-sidebar-toggle.md)   | Collapse or expand desktop navigation         | Owner, Admin, Editor, Viewer.                                                                                       | Current | Existing  |
 | [US-NAV-23](navigation/US-NAV-23-respect-reduced-motion.md)   | Respect reduced-motion preference             | All users; follows the operating system's `prefers-reduced-motion: reduce` setting.                                 | Current | Existing  |
+| [US-NAV-24](navigation/US-NAV-24-switch-company.md)           | Switch company                                | Owner, Admin, Editor, Viewer, with an active membership in more than one company.                                   | Current | Existing  |
 
 ## Privacy
 
