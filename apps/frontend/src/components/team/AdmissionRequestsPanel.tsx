@@ -80,7 +80,9 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   // Rows from the previous page or search say nothing yet about this one.
   const settled = lists.every((list) => !list.showingPreviousPage)
   const rowCount = lists.reduce((count, list) => count + list.requests.length, 0)
-  const noMatches = listing === 'ready' && settled && search !== '' && rowCount === 0
+  // The server stops a long search part way, so an empty page with a next one is not the end.
+  const nothingListed = rowCount === 0 && lists.every((list) => !list.hasNext)
+  const noMatches = listing === 'ready' && settled && search !== '' && nothingListed
   const showSearch = rowCount > 0 || search !== '' || searchField.input !== '' || !settled
   const clearSearch = () => {
     searchField.clear()
@@ -155,7 +157,7 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
           </Button>
         </div>
       )}
-      {listing === 'ready' && settled && search === '' && rowCount === 0 && (
+      {listing === 'ready' && settled && search === '' && nothingListed && (
         <p className="text-sm text-muted-foreground">{m.settings_admission_empty()}</p>
       )}
       {noMatches && (
@@ -186,7 +188,7 @@ function AdmissionList({
   busy: boolean
   decide(request: AdmissionRequest, decision: 'approve' | 'reject'): Promise<void>
 }) {
-  if (list.requests.length === 0 && !list.hasPrevious) return null
+  if (list.requests.length === 0 && !list.hasPrevious && !list.hasNext) return null
   const copy = ADMISSION_LIST_COPY[list.status]
   return (
     <section data-testid={`admission-list-${list.status}`} className="flex flex-col gap-2">

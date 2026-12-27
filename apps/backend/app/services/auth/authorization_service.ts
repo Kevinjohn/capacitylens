@@ -70,19 +70,14 @@ export class AuthorizationService {
 
   /** Lists the user's active company ids in ascending order, reading through the caller's transaction. */
   async listActiveCompanyIds(userId: string, trx: Reader): Promise<string[]> {
-    const memberships = await access.memberships.listForUser(userId, trx)
-    return memberships
-      .filter((membership) => membership.status === 'active')
-      .map((membership) => String(membership.scopeId))
-      .sort()
+    const scopeIds = await access.memberships.listScopesForUser({ userId, trx })
+    return scopeIds.map(String)
   }
 
   /** Whether the user holds an active Owner membership in at least one company. */
   async isOwnerOfAnyCompany(userId: string, trx: Reader): Promise<boolean> {
-    const memberships = await access.memberships.listForUser(userId, trx)
-    return memberships.some(
-      (membership) => membership.status === 'active' && membership.role === 'owner'
-    )
+    const ownedIds = await access.memberships.listScopesForUser({ userId, role: 'owner', trx })
+    return ownedIds.length > 0
   }
 
   /** Active company ids where the user holds the given permission, in ascending order. */
@@ -91,15 +86,7 @@ export class AuthorizationService {
     permission: PermissionKey,
     trx: Reader
   ): Promise<string[]> {
-    const memberships = await access.memberships.listForUser(userId, trx)
-    return memberships
-      .filter(
-        (membership) =>
-          membership.status === 'active' &&
-          isRole(membership.role) &&
-          access.can(membership.role, permission)
-      )
-      .map((membership) => String(membership.scopeId))
-      .sort()
+    const scopeIds = await access.memberships.listScopesForUser({ userId, permission, trx })
+    return scopeIds.map(String)
   }
 }

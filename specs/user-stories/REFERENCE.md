@@ -201,10 +201,11 @@ first company assigns Owner after the admission and installation checks.
   prompts a fresh session check.
 - The [manager list and decisions](../../apps/backend/start/routes/admission.ts#L49) use the
   effective guard with admitted access, so both require the confirmed address and admission the Team
-  read requires. The sensitive list reads 25 unfiltered requests per status.
-  `AdmissionDecisionService.listRequests` filters complete package pages by email for search, which
-  can return more than 25 matches at once. The package callback checks live invitation authority
-  and admission on each page. A decision uses the validated target and decision, with the package's
+  read requires. The sensitive list answers at most 25 requests per status.
+  `AdmissionDecisionService.listRequests` reads up to ten package pages per request, asking only for
+  the rows it has room for, and filters them by email for search. A page can be short or empty while
+  a cursor follows. The package callbacks check live invitation authority in the named company, and
+  leave out people who belong only to other companies, inside each page's transaction. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
   [`AdmissionDecisionService.decide`](../../apps/backend/app/services/admission/admission_decision_service.ts#L70)
   checks decision authority before looking up the target. Without authority, real and unknown

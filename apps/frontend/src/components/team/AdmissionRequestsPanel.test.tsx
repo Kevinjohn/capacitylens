@@ -11,7 +11,7 @@ const request = (
   approval: AdmissionQueueStatus = 'pending'
 ): AdmissionRequest => ({ userId, email, requestedAt: null, invitedRole: 'viewer', approval })
 
-const pageResponse = (requests: AdmissionRequest[]) =>
+const pageResponse = (requests: AdmissionRequest[], nextCursor: string | null = null) =>
   Response.json({
     data: requests.map((row) => ({
       userId: row.userId,
@@ -19,7 +19,7 @@ const pageResponse = (requests: AdmissionRequest[]) =>
       requestedAt: row.requestedAt,
       invitation: row.invitedRole ? { role: row.invitedRole } : null,
     })),
-    metadata: { nextCursor: null },
+    metadata: { nextCursor },
   })
 
 function requestTarget(input: RequestInfo | URL, init?: RequestInit) {
@@ -103,5 +103,27 @@ describe('AdmissionRequestsPanel', () => {
         },
       ])
     )
+  })
+
+  it('continues a search that stopped before its first match', async () => {
+    const match = request('u1', 'diana.prince@example.com')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { url, status } = requestTarget(input, init)
+        if (status !== 'pending') return pageResponse([])
+        if (!url.searchParams.get('search')) return pageResponse([request('u2', 'x@example.com')])
+        return url.searchParams.get('cursor') === 'later'
+          ? pageResponse([match])
+          : pageResponse([], 'later')
+      })
+    )
+
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findByTestId('admission-request')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'diana' } })
+
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }))
+    expect(await screen.findByText(match.email)).toBeInTheDocument()
   })
 })

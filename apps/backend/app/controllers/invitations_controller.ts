@@ -74,8 +74,13 @@ export default class InvitationsController {
   async destroy({ signIn, request, response }: HttpContext) {
     const { params } = await request.validateUsing(revokeInvitationValidator)
     const { id } = params
-    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId, id)
-    await accountKit.invitations.revoke({ actorId, invitationId: id })
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
+    // Another company's invitation is refused exactly as a missing one is.
+    await accountKit.invitations.revoke({
+      actorId,
+      invitationId: id,
+      scope: params.companyId,
+    })
     return response.noContent()
   }
 }
