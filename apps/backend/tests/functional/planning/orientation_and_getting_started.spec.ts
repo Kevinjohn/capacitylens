@@ -1,5 +1,9 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
+import { errors, forScopeQuery } from '@kevinjohn/adonisjs-lucid-scoped-models'
+import { GettingStartedService } from '#services/getting_started_service'
+import { StateRepositoryService } from '#services/state_repository_service'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { clearIdentities, createUser } from '#tests/helpers/identities'
 import { createFixtureCompanyForOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
@@ -33,10 +37,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     assert.isObject(body.gettingStarted.steps)
 
     const dismissed = await signedInAs(
-      client
-        .visit('api.getting_started.update', { companyId })
-        .header('sec-fetch-site', 'same-origin')
-        .json({ dismissed: true }),
+      client.visit('api.getting_started.update', { companyId }).json({ dismissed: true }),
       owner
     ).send()
     dismissed.assertStatus(200)
@@ -50,7 +51,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     assert.equal(afterBody.gettingStarted.dismissed, true)
   })
 
-  test('persists product orientation dismissal per user including viewers', async ({
+  test('persists product orientation dismissal per user and company including viewers', async ({
     client,
     assert,
   }) => {
@@ -65,6 +66,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
       name: 'Barry Allen',
     })
     const companyId = await createFixtureCompanyForOwner(owner.id, 'Justice League')
+    const otherCompanyId = await createFixtureCompanyForOwner(viewer.id, 'The Flash')
     await db.transaction(async (trx) => {
       await MembershipFactory.client(trx)
         .merge({ userId: viewer.id, scopeId: companyId, role: 'viewer' })
@@ -72,10 +74,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     })
 
     const dismiss = await signedInAs(
-      client
-        .visit('api.product_orientation.update', { companyId })
-        .header('sec-fetch-site', 'same-origin')
-        .json({ dismissed: true }),
+      client.visit('api.product_orientation.update', { companyId }).json({ dismissed: true }),
       viewer
     ).send()
     dismiss.assertStatus(200)
@@ -88,6 +87,74 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     const ownerRead = await client.visit('api.planning.show', { companyId }).loginAs(owner)
     ownerRead.assertStatus(200)
     assert.equal(ownerRead.body().data.orientationDismissed, false)
+
+    const otherRead = await client
+      .visit('api.planning.show', { companyId: otherCompanyId })
+      .loginAs(viewer)
+    otherRead.assertStatus(200)
+    assert.equal(otherRead.body().data.orientationDismissed, false)
+  })
+
+  test('dismissal reads and inserts refuse invalid company keys', async ({ assert }) => {
+    const service = new GettingStartedService(new StateRepositoryService())
+    const now = new Date().toISOString()
+    await db.transaction(async (trx) => {
+      for (const id of ['', ' ', 'x'.repeat(256)]) {
+        await assert.rejects(
+          () => service.isGettingStartedDismissed(trx, id),
+          errors.E_SCOPED_MODEL_INVALID_SCOPE
+        )
+        await assert.rejects(
+          () => service.isOrientationDismissed(trx, id, 'viewer'),
+          errors.E_SCOPED_MODEL_INVALID_SCOPE
+        )
+        await assert.rejects(
+          () => service.dismissGettingStarted(trx, id, now),
+          InvariantViolationException
+        )
+        await assert.rejects(
+          () => service.dismissOrientation(trx, id, 'viewer', now),
+          InvariantViolationException
+        )
+      }
+    })
+  })
+
+  test('raw dismissal reads keep OR conditions inside the company and use the caller transaction', async ({
+    assert,
+  }) => {
+    const owner = await createUser({
+      email: 'diana@themyscira.example',
+      password: 'Amazon-Pass-2026!',
+      name: 'Diana Prince',
+    })
+    // Company scope keys can be longer than the 128-character planning entity limit.
+    const first = await createFixtureCompanyForOwner(owner.id, 'Justice League', 'a'.repeat(254))
+    const other = await createFixtureCompanyForOwner(owner.id, 'Themyscira')
+    const service = new GettingStartedService(new StateRepositoryService())
+    const trx = await db.transaction()
+    try {
+      for (const companyId of [first, other]) {
+        await service.dismissGettingStarted(trx, companyId, new Date().toISOString())
+        assert.isTrue(await service.isGettingStartedDismissed(trx, companyId))
+        await service.dismissOrientation(trx, companyId, owner.id, new Date().toISOString())
+        assert.isTrue(await service.isOrientationDismissed(trx, companyId, owner.id))
+      }
+      const rows = await forScopeQuery(trx, {
+        table: 'company_getting_started_dismissals',
+        column: 'company_id',
+        scopeId: first,
+      })
+        .select('company_id')
+        .where('id', 'no-such-dismissal')
+        .orWhere('company_id', other)
+      assert.deepEqual(rows, [])
+    } finally {
+      await trx.rollback()
+    }
+    assert.isFalse(
+      await db.transaction((client) => service.isGettingStartedDismissed(client, first))
+    )
   })
 
   test('reports gettingStartedDismissed on unchanged planning reads and null under view-as', async ({
@@ -127,10 +194,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     assert.equal(beforeDismiss.body().data.gettingStartedDismissed, false)
 
     const dismissed = await signedInAs(
-      client
-        .visit('api.getting_started.update', { companyId })
-        .header('sec-fetch-site', 'same-origin')
-        .json({ dismissed: true }),
+      client.visit('api.getting_started.update', { companyId }).json({ dismissed: true }),
       owner
     ).send()
     dismissed.assertStatus(200)
@@ -145,10 +209,7 @@ test.group('planning getting-started summary and per-user orientation dismissal'
     assert.equal(afterDismiss.body().data.gettingStartedDismissed, true)
 
     const startViewAs = await signedInAs(
-      client
-        .visit('api.masquerade.store', { companyId })
-        .header('sec-fetch-site', 'same-origin')
-        .json({ targetUserId: editor.id }),
+      client.visit('api.masquerade.store', { companyId }).json({ targetUserId: editor.id }),
       owner
     ).send()
     startViewAs.assertStatus(200)

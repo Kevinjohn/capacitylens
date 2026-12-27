@@ -132,6 +132,7 @@ test.group('state rows read without models', (group) => {
       )
       for (const Model of Object.values(productModels) as LucidModel[]) {
         assert.equal(Model.$computedDefinitions.size, 0, Model.name)
+        assert.isFalse(Model.$hooks.has('before:fetch'), Model.name)
         assert.isFalse(Model.$hooks.has('after:fetch'), Model.name)
         for (const [name, column] of Model.$columnsDefinitions) {
           assert.isFalse(column.hasGetter || column.hasSetter, `${Model.name}.${name}`)
@@ -160,6 +161,51 @@ test.group('state rows read without models', (group) => {
           key
         )
       }
+    })
+  })
+
+  test('a mutation expands only locally selected allocation resources and series', async ({
+    assert,
+  }) => {
+    await withStoredFixture(async (trx) => {
+      const local = await stateRepository.readStateWithClient(trx, 'a-studio', true)
+      const foreign = await stateRepository.readStateWithClient(trx, 'a-loft', true)
+      const allocation = local.allocations[0]!
+      const foreignAllocation = foreign.allocations[0]!
+      const resource = local.resources.find((row) => row.id === allocation.resourceId)!
+      const resources = ['selected', 'series', 'unrelated'].map((name) => ({
+        ...resource,
+        id: `test-resource-${name}`,
+      }))
+      await insertProductRows('resources', resources, trx)
+      const allocations = [
+        {
+          ...allocation,
+          id: 'test-selected',
+          resourceId: resources[0]!.id,
+          seriesId: 'test-series',
+        },
+        { ...allocation, id: 'test-resource', resourceId: resources[0]!.id, seriesId: null },
+        { ...allocation, id: 'test-series', resourceId: resources[1]!.id, seriesId: 'test-series' },
+        { ...allocation, id: 'test-unrelated', resourceId: resources[2]!.id, seriesId: null },
+        { ...foreignAllocation, id: 'test-foreign', seriesId: 'test-series' },
+      ]
+      await insertProductRows('allocations', allocations, trx)
+
+      const readIds = async (allocationIds: string[], resourceIds: string[] = []) => {
+        const read = await stateRepository.readMutationStateWithClient(trx, 'a-studio', {
+          allocationIds,
+          resourceIds,
+          timeOffIds: [],
+        })
+        return read.allocations.map((row) => row.id).sort()
+      }
+      // The shared series ID must never let a foreign allocation select local rows.
+      assert.deepEqual(await readIds(['test-foreign']), [])
+      const selected = ['test-resource', 'test-selected', 'test-series']
+      assert.deepEqual(await readIds(['test-selected']), selected)
+      assert.deepEqual(await readIds(['test-selected', 'test-foreign']), selected)
+      assert.deepEqual(await readIds([], [resources[2]!.id]), ['test-unrelated'])
     })
   })
 

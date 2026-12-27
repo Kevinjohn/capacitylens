@@ -7,7 +7,7 @@ export class MutationLedgerService {
   /** Whether this company already committed a mutation with this identity. */
   async isMutationCommitted(trx: TransactionClientContract, companyId: string, mutationId: string) {
     const marker = await PlanningMutation.forScope(companyId, { client: trx })
-      .where('mutation_id', mutationId)
+      .where('mutationId', mutationId)
       .first()
     return Boolean(marker)
   }

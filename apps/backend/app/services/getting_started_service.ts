@@ -5,6 +5,16 @@ import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
 import { buildGettingStartedSteps } from '@capacitylens/shared/domain/gettingStarted'
 import { StateRepositoryService } from '#services/state_repository_service'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
+
+/** Dismissal inserts use the database client directly, without a model's write hooks. */
+function buildDismissal(companyId: string, now: string) {
+  // Company keys follow Access Control's 254-character limit and must be nonblank for scoped reads.
+  if (typeof companyId !== 'string' || companyId.trim() === '' || companyId.length > 254) {
+    throw new InvariantViolationException('A dismissal requires a valid company ID.')
+  }
+  return { id: crypto.randomUUID(), company_id: companyId, created_at: now, updated_at: now }
+}
 
 /** The company's getting-started milestones and per-user orientation dismissals. */
 @inject()
@@ -41,12 +51,7 @@ export class GettingStartedService {
   async dismissGettingStarted(trx: TransactionClientContract, companyId: string, now: string) {
     await trx
       .table('company_getting_started_dismissals')
-      .insert({
-        id: crypto.randomUUID(),
-        company_id: companyId,
-        created_at: now,
-        updated_at: now,
-      })
+      .insert(buildDismissal(companyId, now))
       .onConflict('company_id')
       .ignore()
   }
@@ -72,13 +77,7 @@ export class GettingStartedService {
   ) {
     await trx
       .table('product_orientation_dismissals')
-      .insert({
-        id: crypto.randomUUID(),
-        company_id: companyId,
-        user_id: userId,
-        created_at: now,
-        updated_at: now,
-      })
+      .insert({ ...buildDismissal(companyId, now), user_id: userId })
       .onConflict(['company_id', 'user_id'])
       .ignore()
   }

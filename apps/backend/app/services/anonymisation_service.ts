@@ -66,7 +66,7 @@ export class AnonymisationService {
     for (const Model of [Allocation, TimeOff]) {
       for (let start = 0; start < ids.length; start += 500) {
         const noted = await Model.forScope(companyId, { client: trx })
-          .whereIn('resource_id', ids.slice(start, start + 500))
+          .whereIn('resourceId', ids.slice(start, start + 500))
           .whereNotNull('note')
         for (const dependent of noted) {
           const updatedAt = createServerRevision(dependent.updatedAt, Date.now())

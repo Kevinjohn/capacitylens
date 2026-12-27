@@ -21,8 +21,8 @@ export class MemberResourceDirectoryService {
   async readCandidates(trx: TransactionClientContract, companyId: string) {
     const rows = await Resource.forScope(companyId, { client: trx })
       .where('kind', 'person')
-      .whereNull('archived_at')
-      .select('id', 'name', 'job_title')
+      .whereNull('archivedAt')
+      .select('id', 'name', 'jobTitle')
     return rows.map((row) => ({
       resourceId: String(row.id),
       label: String(row.name ?? row.jobTitle),
@@ -32,8 +32,8 @@ export class MemberResourceDirectoryService {
   /** Lists the resources linked to a member of the company, in id order. */
   async listLinkedResourceIds(trx: TransactionClientContract, companyId: string) {
     const links = await AccountMemberResource.forScope(companyId, { client: trx })
-      .select('resource_id')
-      .orderBy('resource_id', 'asc')
+      .select('resourceId')
+      .orderBy('resourceId', 'asc')
     return links.map((link) => link.resourceId)
   }
 
@@ -41,7 +41,7 @@ export class MemberResourceDirectoryService {
   async readMemberFields(trx: TransactionClientContract, companyId: string, userIds: string[]) {
     if (userIds.length === 0) return new Map<string, MemberResourceFields>()
     const links = await AccountMemberResource.forScope(companyId, { client: trx })
-      .from('account_member_resources as link')
+      .from(`${AccountMemberResource.table} as link`)
       .leftJoin('resources as resource', function () {
         this.on('resource.id', '=', 'link.resource_id').andOn(
           'resource.company_id',

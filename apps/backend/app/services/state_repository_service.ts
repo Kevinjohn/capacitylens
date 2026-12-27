@@ -75,16 +75,16 @@ export class StateRepositoryService {
     const allocationIds = [...(scope?.allocationIds ?? [])]
     const resourceIds = [...(scope?.resourceIds ?? [])]
     // The resources the named allocations book, and their repeat series, from the stored rows.
-    const booked = (column: 'resource_id' | 'series_id') =>
+    const booked = (column: 'resourceId' | 'seriesId') =>
       Allocation.forScope(companyId, { client }).select(column).whereIn('id', allocationIds)
     const allocationRows = this.#readSerialized(() =>
       Allocation.forScope(companyId, { client }).if(scope, (query) =>
         query.where((rows) =>
           rows
             .whereIn('id', allocationIds)
-            .orWhereIn('resource_id', resourceIds)
-            .orWhereIn('resource_id', booked('resource_id'))
-            .orWhereIn('series_id', booked('series_id').whereNotNull('series_id'))
+            .orWhereIn('resourceId', resourceIds)
+            .orWhereIn('resourceId', booked('resourceId'))
+            .orWhereIn('seriesId', booked('seriesId').whereNotNull('seriesId'))
         )
       )
     )
@@ -100,7 +100,7 @@ export class StateRepositoryService {
             TimeOff.forScope(companyId, { client }).where((query) =>
               query
                 .whereIn('id', [...scope.timeOffIds])
-                .orWhereIn('resource_id', [...new Set([...resourceIds, ...booking])])
+                .orWhereIn('resourceId', [...new Set([...resourceIds, ...booking])])
             )
           )
         })

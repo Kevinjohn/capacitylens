@@ -84,6 +84,7 @@ export class CompanyImportService {
    */
   async #insertPreparedRows(
     trx: TransactionClientContract,
+    companyId: string,
     model: LucidModel,
     rows: readonly object[]
   ) {
@@ -98,6 +99,12 @@ export class CompanyImportService {
           stored[column.columnName] = column.prepare
             ? column.prepare(value, property, blank)
             : value
+        }
+        // Multi-insert skips instance hooks. Check the actual value after column preparation.
+        if (stored.company_id !== companyId) {
+          throw new InvariantViolationException(
+            'An import row must belong to the destination company.'
+          )
         }
         return stored
       })
@@ -264,7 +271,7 @@ export class CompanyImportService {
     const stored = await Company.findOrFail(companyId, { client: trx })
     await stored.merge(rowAttributes(Company, company)).save()
     for (const key of SCOPED_WRITE_ORDER) {
-      await this.#insertPreparedRows(trx, productModels[key], prepared.data[key])
+      await this.#insertPreparedRows(trx, companyId, productModels[key], prepared.data[key])
     }
     await this.#audit.writeAudit(trx, {
       companyId,

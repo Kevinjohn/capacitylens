@@ -4,6 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import { replaceWithSeed } from '#tests/helpers/state_fixture'
 import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 const planningRevisions = new PlanningRevisionService(new PlanningEventsService())
 
@@ -36,7 +37,29 @@ test.group('company planning revision storage', (group) => {
       2
     )
     assert.equal(
+      await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, 'a-studio')),
+      2
+    )
+    assert.equal(
       await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, 'a-loft')),
+      1
+    )
+  })
+
+  test('a skipped increment cannot return a new revision', async ({ assert }) => {
+    await db.transaction((trx) => planningRevisions.advancePlanningRevision(trx, 'a-studio'))
+    await db.rawQuery(`CREATE TRIGGER skip_revision BEFORE UPDATE ON company_planning_revisions
+      BEGIN SELECT RAISE(IGNORE); END`)
+    try {
+      await assert.rejects(
+        () => db.transaction((trx) => planningRevisions.advancePlanningRevision(trx, 'a-studio')),
+        InvariantViolationException
+      )
+    } finally {
+      await db.rawQuery('DROP TRIGGER skip_revision')
+    }
+    assert.equal(
+      await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, 'a-studio')),
       1
     )
   })

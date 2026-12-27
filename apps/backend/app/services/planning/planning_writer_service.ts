@@ -137,7 +137,7 @@ export class PlanningWriterService {
     if (hasMovedOn) throw new RecordChangedException()
     if (table === 'phases' || table === 'disciplines') {
       const childEntity = table === 'phases' ? 'activities' : 'resources'
-      const column = table === 'phases' ? 'phase_id' : 'discipline_id'
+      const property = table === 'phases' ? 'phaseId' : 'disciplineId'
       for (const row of rows) {
         const children =
           table === 'phases'
@@ -147,9 +147,9 @@ export class PlanningWriterService {
           const currentChild = requireExistingRow(data, childEntity, child.id)
           const updatedAt = createServerRevision(currentChild.updatedAt, Date.now())
           const detached = await companyRows(childEntity, companyId, trx)
-            .where(column, row.id)
+            .where(property, row.id)
             .where('id', currentChild.id)
-            .update({ [column]: null, updated_at: updatedAt })
+            .update({ [property]: null, updatedAt })
           if (parseAffectedRows(detached) !== 1) {
             throw new PlanningConflictException('The related records changed before deletion.')
           }

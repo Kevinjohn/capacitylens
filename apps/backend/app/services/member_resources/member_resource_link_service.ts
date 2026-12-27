@@ -62,11 +62,9 @@ export class MemberResourceLinkService {
       resourceId: string
       expectedRevision: string | null
       actorId: string
-      now?: string
     }
   ): Promise<{ resourceId: string; revision: string; changed: boolean }> {
     const { companyId, userId, resourceId, expectedRevision, actorId } = input
-    const now = input.now ?? new Date().toISOString()
     await this.#assertEligibleMember(trx, companyId, userId)
     await this.#assertAvailablePerson(trx, companyId, resourceId)
     const current = await this.#getCurrentLink(trx, companyId, userId)
@@ -91,10 +89,15 @@ export class MemberResourceLinkService {
       return { resourceId, revision: current.revision, changed: false }
     }
     const revision = crypto.randomUUID()
+    // Bulk updates skip column preparation, so generate the stored UTC timestamp here.
+    const now = new Date().toISOString()
     if (current) {
-      await AccountMemberResource.forScope(companyId, { client: trx })
+      const changed = await AccountMemberResource.forScope(companyId, { client: trx })
         .where({ userId, revision: expectedRevision })
         .update({ resourceId, revision, updatedAt: now })
+      if (parseAffectedRows(changed) !== 1) {
+        throw new ConflictException('The member resource link changed. Refresh and retry.')
+      }
     } else {
       await AccountMemberResource.create(
         rowAttributes(AccountMemberResource, {

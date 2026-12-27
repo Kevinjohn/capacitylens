@@ -4,6 +4,8 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import CompanyPlanningRevision from '#models/company_planning_revision'
 import { inject } from '@adonisjs/core'
 import { PlanningEventsService } from '#services/planning/planning_events_service'
+import { parseAffectedRows } from '#services/models/affected_rows'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 const revisionsByTransaction = new WeakMap<
   TransactionClientContract,
@@ -65,7 +67,14 @@ export class PlanningRevisionService {
         ) {
           throw new Error(`Invalid planning revision for company ${companyId}.`)
         }
-        await CompanyPlanningRevision.forScope(companyId, { client: trx }).increment('revision', 1)
+        const changed = await CompanyPlanningRevision.forScope(companyId, {
+          client: trx,
+        }).increment('revision', 1)
+        if (parseAffectedRows(changed) !== 1) {
+          throw new InvariantViolationException(
+            'A planning revision increment must update one company.'
+          )
+        }
         const nextRevision = revision + 1
         trx.once('commit', () => this.#planningEvents.publish(companyId, nextRevision))
         return nextRevision
