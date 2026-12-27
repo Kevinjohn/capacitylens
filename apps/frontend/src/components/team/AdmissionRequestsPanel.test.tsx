@@ -126,4 +126,30 @@ describe('AdmissionRequestsPanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: /next/i }))
     expect(await screen.findByText(match.email)).toBeInTheDocument()
   })
+
+  it.each([
+    { found: 'no match', first: [], message: true },
+    { found: 'an earlier match', first: [request('u1', 'diana@example.com')], message: false },
+  ])('ends a continued search on its last page after $found', async ({ first, message }) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const { url, status } = requestTarget(input, init)
+        if (status !== 'pending') return pageResponse([])
+        if (!url.searchParams.get('search')) return pageResponse([request('u2', 'x@example.com')])
+        return url.searchParams.get('cursor') ? pageResponse([]) : pageResponse(first, 'later')
+      })
+    )
+
+    render(<AdmissionRequestsPanel companyId="acme" />)
+    await screen.findByTestId('admission-request')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'diana' } })
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /next/i })).toHaveAttribute('aria-disabled', 'true')
+      expect(screen.queryByTestId('admission-request')).not.toBeInTheDocument()
+      expect(screen.queryAllByText(/matches “diana”/).length > 0).toBe(message)
+    })
+  })
 })

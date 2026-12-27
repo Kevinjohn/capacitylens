@@ -82,7 +82,12 @@ export function AdmissionRequestsPanel({ companyId }: { companyId: string | null
   const rowCount = lists.reduce((count, list) => count + list.requests.length, 0)
   // The server stops a long search part way, so an empty page with a next one is not the end.
   const nothingListed = rowCount === 0 && lists.every((list) => !list.hasNext)
-  const noMatches = listing === 'ready' && settled && search !== '' && nothingListed
+  const noMatches =
+    listing === 'ready' &&
+    settled &&
+    search !== '' &&
+    nothingListed &&
+    !lists.some((list) => list.matched)
   const showSearch = rowCount > 0 || search !== '' || searchField.input !== '' || !settled
   const clearSearch = () => {
     searchField.clear()

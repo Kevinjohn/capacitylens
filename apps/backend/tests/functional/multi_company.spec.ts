@@ -2,11 +2,13 @@ import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { mock } from 'node:test'
+import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
+import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import { sqlTimestamp } from '@kevinjohn/adonisjs-account-kit/transaction'
 import env from '#start/env'
 import User from '#models/user'
@@ -583,6 +585,17 @@ test.group('multi-company creation and isolation', (group) => {
       .send()
     bobDecideUnscoped.assertStatus(403)
 
+    // An unknown company is refused the same way, for a real and an unknown account alike.
+    for (const userId of [carol.id, 'nobody']) {
+      const unknownCompany = await signedInAs(
+        client.visit('api.admission_decisions.store', { userId }),
+        ownerB
+      )
+        .json({ decision: 'approve', companyId: 'no-such-company' })
+        .send()
+      unknownCompany.assertStatus(403)
+    }
+
     // Company A's Owner sees Carol and approves her cleanly without granting Company B access.
     const aliceQueue = await signedInAs(
       client.visit('api.admission_requests.index').qs({ companyId: companyA, status: 'pending' }),
@@ -633,10 +646,11 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: openUserId, scope_id: companyB })
   })
 
-  test('a grant that failed after approval is made later for the company the approver chose', async ({
+  test('a grant missed on approval is made later for the company the approver chose', async ({
     client,
     assert,
     swap,
+    cleanup,
     db: dbAssert,
   }) => {
     await resetState(false)
@@ -646,7 +660,19 @@ test.group('multi-company creation and isolation', (group) => {
     const chosen = await createFixtureCompanyForOwner(ownerId, 'Alpha Studio')
     await MembershipFactory.merge({ scopeId: chosen, userId: approverId, role: 'admin' }).create()
     const other = await createFixtureCompanyForOwner(approverId, 'Beta Agency')
-    const personId = await createIdentity('open@example.com', { admitted: false })
+    const failedId = await createIdentity('failed@example.com', { admitted: false })
+    const refusedId = await createIdentity('refused@example.com', { admitted: false })
+    const approver = await User.findOrFail(approverId)
+    const approve = async (userId: string) => {
+      const approved = await signedInAs(
+        client.visit('api.admission_decisions.store', { userId }),
+        approver
+      )
+        .json({ decision: 'approve', companyId: chosen })
+        .send()
+      approved.assertStatus(200)
+      await dbAssert.assertMissing('memberships', { user_id: userId })
+    }
     let failures = 1
     class FailingAudit extends AuditService {
       async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
@@ -657,26 +683,25 @@ test.group('multi-company creation and isolation', (group) => {
       }
     }
     swap(AuditService, new FailingAudit())
-    const approved = await signedInAs(
-      client.visit('api.admission_decisions.store', { userId: personId }),
-      await User.findOrFail(approverId)
-    )
-      .json({ decision: 'approve', companyId: chosen })
-      .send()
-    approved.assertStatus(200)
-    await dbAssert.assertMissing('memberships', { user_id: personId })
+    await approve(failedId)
+    // The other person is not admitted at approval, as when their domain is not allowed yet.
+    const fake = await fakeAdmission(app, { isAdmitted: async () => false })
+    cleanup(() => fake.restore())
+    await approve(refusedId)
+    fake.restore()
     // The approver then manages only the other company.
     await db.from('memberships').where({ scope_id: chosen, user_id: approverId }).delete()
 
-    const session = await signedInAs(
-      client.visit('api.session.show'),
-      await User.findOrFail(personId)
-    ).send()
-
-    session.assertStatus(200)
-    assert.isFalse(session.body().data.membershipRequired)
-    await dbAssert.assertHas('memberships', { user_id: personId, scope_id: chosen })
-    await dbAssert.assertMissing('memberships', { user_id: personId, scope_id: other })
+    for (const userId of [failedId, refusedId]) {
+      const session = await signedInAs(
+        client.visit('api.session.show'),
+        await User.findOrFail(userId)
+      ).send()
+      session.assertStatus(200)
+      assert.isFalse(session.body().data.membershipRequired)
+      await dbAssert.assertHas('memberships', { user_id: userId, scope_id: chosen })
+      await dbAssert.assertMissing('memberships', { user_id: userId, scope_id: other })
+    }
   })
 
   test('a missed approval grant never joins another company the approver manages', async ({

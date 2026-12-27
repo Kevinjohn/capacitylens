@@ -95,10 +95,14 @@ export class AdmissionDecisionService {
         ...this.#liveCredential(input.actorId, input.current, async (trx) => {
           if (input.decision !== 'approve') return
           // Commits with the approval, so a grant that fails below is retried for this company.
+          // An unknown company is left for the authorization check that follows to refuse.
+          const company = companyId
+            ? await trx.from('companies').where('id', companyId).select('id').first()
+            : null
           await trx
             .from('users')
             .where('id', input.userId)
-            .update({ approved_company_id: companyId ?? null })
+            .update({ approved_company_id: company?.id ?? null })
         }),
         userId: input.userId,
         scope: companyId,
