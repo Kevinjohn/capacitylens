@@ -207,16 +207,15 @@ first company assigns Owner after the admission and installation checks.
   a cursor follows. The package callbacks check live invitation authority in the named company, and
   leave out people who belong only to other companies, inside each page's transaction. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
-  [`AdmissionDecisionService.decide`](../../apps/backend/app/services/admission/admission_decision_service.ts#L70)
+  [`AdmissionDecisionService.decide`](../../apps/backend/app/services/admission/admission_decision_service.ts#L76)
   checks decision authority before looking up the target. Without authority, real and unknown
   account IDs both receive 403; an authorised manager still receives 404 for a missing account.
 - An Owner or Admin's approval
   [grants the membership](../../apps/backend/app/services/membership/admission_membership_service.ts#L64)
   after the decision commits, unless no company exists, admission still refuses the person or any
-  membership row exists. If that grant fails the approval stands. While the installation has one
-  company, the person's next session read
-  [retries it](../../apps/backend/app/services/membership/admission_membership_service.ts#L88) with
-  the approver from the admission record. An operator approval or a deleted approver does not
+  membership row exists. If that grant fails the approval stands, and the person's next session
+  read [retries it](../../apps/backend/app/services/membership/admission_membership_service.ts#L88) with
+  the approver from the admission record and the company recorded with the approval. An operator approval or a deleted approver does not
   trigger this automatic grant; the admitted identity completes the explicit join step.
 - An admitted identity without a membership in the existing company can
   [join explicitly](../../apps/backend/app/services/membership/admission_membership_service.ts#L39).

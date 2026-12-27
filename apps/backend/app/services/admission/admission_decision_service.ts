@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_UNVERIFIED_EMAIL } from '@kevinjohn/adonisjs-account-kit/errors'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
-import type { CurrentAccountInput } from '@kevinjohn/adonisjs-account-kit/types'
+import type { CurrentAccountInput, Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import {
   errors as admissionErrors,
   type AdmissionActorInput,
@@ -68,8 +68,9 @@ export class AdmissionDecisionService {
    * Applies an Owner or Admin admission decision, approve or decline, to a person asking to join.
    * When a company is named, Account Admission checks inside the decision that the caller manages
    * invitations there and the subject does not belong only to other companies. An approval also
-   * grants the company membership, after the decision has committed; if that grant fails the approval still stands and, while the
-   * installation has one company, the person's next session read grants it
+   * grants the company membership, after the decision has committed; if that grant fails the
+   * approval still stands and the person's next session read grants it for the company recorded
+   * with the approval
    * (`AdmissionMembershipService.grantMembershipMissedOnApproval`).
    */
   async decide(input: {
@@ -91,7 +92,14 @@ export class AdmissionDecisionService {
         : undefined)
     try {
       const record = await admission[input.decision]({
-        ...this.#liveCredential(input.actorId, input.current),
+        ...this.#liveCredential(input.actorId, input.current, async (trx) => {
+          if (input.decision !== 'approve') return
+          // Commits with the approval, so a grant that fails below is retried for this company.
+          await trx
+            .from('users')
+            .where('id', input.userId)
+            .update({ approved_company_id: companyId ?? null })
+        }),
         userId: input.userId,
         scope: companyId,
       })
@@ -142,7 +150,7 @@ export class AdmissionDecisionService {
         )
       )
     } catch (error) {
-      // The approval has committed; with one company the person's next session read retries the grant.
+      // The approval has committed; the person's next session read retries the grant.
       logger.warn(
         { code: 'ADMISSION_MEMBERSHIP_GRANT_FAILED', err: error },
         'Membership grant after approval failed'
@@ -154,15 +162,20 @@ export class AdmissionDecisionService {
    * The live credential Account Admission rechecks inside its own transaction, under the account
    * lock. It writes only through that transaction, so a retried transaction repeats it safely; an
    * expired or revoked sign-in throws `E_ACCOUNT_KIT_INVALID_SESSION`, which reaches the caller's
-   * sign-in recovery.
+   * sign-in recovery. `alongside` writes in that same transaction and rolls back with a refusal.
    */
-  #liveCredential(actorId: string | number, current: CurrentAccountInput): AdmissionActorInput {
+  #liveCredential(
+    actorId: string | number,
+    current: CurrentAccountInput,
+    alongside?: (trx: Trx) => Promise<void>
+  ): AdmissionActorInput {
     return {
       actorId,
       credential: 'live',
       current: async ({ trx }) => {
         const account = await accountKit.authentication.currentInTransaction(current, trx)
         if (!account.active) throw new E_ACCOUNT_KIT_UNVERIFIED_EMAIL()
+        await alongside?.(trx)
         return account.id
       },
     }

@@ -28,6 +28,7 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
 import { buildCompanyExport } from '#services/export/company_export'
+import { AuditService } from '#services/audit_service'
 import { StateRepositoryService } from '#services/state_repository_service'
 
 const stateRepository = new StateRepositoryService()
@@ -632,6 +633,52 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: openUserId, scope_id: companyB })
   })
 
+  test('a grant that failed after approval is made later for the company the approver chose', async ({
+    client,
+    assert,
+    swap,
+    db: dbAssert,
+  }) => {
+    await resetState(false)
+    await clearIdentities()
+    const approverId = await createIdentity('alice@alpha.example')
+    const ownerId = await createIdentity('bob@beta.example')
+    const chosen = await createFixtureCompanyForOwner(ownerId, 'Alpha Studio')
+    await MembershipFactory.merge({ scopeId: chosen, userId: approverId, role: 'admin' }).create()
+    const other = await createFixtureCompanyForOwner(approverId, 'Beta Agency')
+    const personId = await createIdentity('open@example.com', { admitted: false })
+    let failures = 1
+    class FailingAudit extends AuditService {
+      async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
+        if (args[1].action === 'admission.completed' && failures-- > 0) {
+          throw new Error('audit unavailable')
+        }
+        return super.writeAudit(...args)
+      }
+    }
+    swap(AuditService, new FailingAudit())
+    const approved = await signedInAs(
+      client.visit('api.admission_decisions.store', { userId: personId }),
+      await User.findOrFail(approverId)
+    )
+      .json({ decision: 'approve', companyId: chosen })
+      .send()
+    approved.assertStatus(200)
+    await dbAssert.assertMissing('memberships', { user_id: personId })
+    // The approver then manages only the other company.
+    await db.from('memberships').where({ scope_id: chosen, user_id: approverId }).delete()
+
+    const session = await signedInAs(
+      client.visit('api.session.show'),
+      await User.findOrFail(personId)
+    ).send()
+
+    session.assertStatus(200)
+    assert.isFalse(session.body().data.membershipRequired)
+    await dbAssert.assertHas('memberships', { user_id: personId, scope_id: chosen })
+    await dbAssert.assertMissing('memberships', { user_id: personId, scope_id: other })
+  })
+
   test('a missed approval grant never joins another company the approver manages', async ({
     client,
     assert,
@@ -645,7 +692,7 @@ test.group('multi-company creation and isolation', (group) => {
     const companyA = await createFixtureCompanyForOwner(approverId, 'Alpha Studio')
     const companyB = await createFixtureCompanyForOwner(otherOwnerId, 'Beta Agency')
     const personId = await createIdentity('open@example.com', { admitted: false })
-    // The approval as `decide` commits it, before any membership grant.
+    // An approval that recorded no company.
     await admission.approve({ actorId: approverId, userId: personId, credential: 'trusted' })
     // The approver then loses Alpha Studio and manages only Beta Agency.
     await db.from('memberships').where({ scope_id: companyA, user_id: approverId }).delete()

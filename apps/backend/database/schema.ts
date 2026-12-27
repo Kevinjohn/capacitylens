@@ -811,8 +811,10 @@ export class TimeOffSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'credentialsChangedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'password', 'unverifiedEmail', 'updatedAt'] as const
+  static $columns = ['approvedCompanyId', 'createdAt', 'credentialsChangedAt', 'displayName', 'email', 'emailVerifiedAt', 'id', 'password', 'unverifiedEmail', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare approvedCompanyId: string | null
   @column()
   declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
   @column.dateTime()

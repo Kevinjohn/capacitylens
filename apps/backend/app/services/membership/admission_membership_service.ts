@@ -82,14 +82,16 @@ export class AdmissionMembershipService {
    * the approval is the grant's actor again, and every rule of `grantMembershipOnApproval` applies.
    * An operator approval records no approver and never granted, so it is left to the membership
    * step, as is an approval whose approver has since been deleted, which is logged because a grant
-   * was missed. The approval does not record its company, so with several companies nothing is
-   * granted and that is logged too.
+   * was missed. The grant is for the company recorded with the approval. An approval that recorded
+   * none is granted only while one company exists; with several, that is logged too.
    */
   async grantMembershipMissedOnApproval(userId: string, trx: TransactionClientContract) {
     const record = await admission.record(userId, trx)
     const approval = record?.approval
     if (approval?.status !== 'approved' || approval.actorKind === 'operator') return null
-    if (await this.#installationCompany.hasMultipleCompanies(trx)) {
+    const user = await trx.from('users').where('id', userId).select('approved_company_id').first()
+    const companyId: string | undefined = user?.approved_company_id ?? undefined
+    if (!companyId && (await this.#installationCompany.hasMultipleCompanies(trx))) {
       logger.warn(
         { code: 'ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN', userId },
         'Membership grant retry cannot tell which company approved the person; nothing is granted'
@@ -103,7 +105,7 @@ export class AdmissionMembershipService {
       )
       return null
     }
-    return this.grantMembershipOnApproval(userId, String(approval.actorId), trx)
+    return this.grantMembershipOnApproval(userId, String(approval.actorId), trx, companyId)
   }
 
   /** Grants the evidence role, or Viewer, and records who completed the admission. */
