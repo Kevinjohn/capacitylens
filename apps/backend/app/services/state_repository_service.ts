@@ -75,8 +75,8 @@ export class StateRepositoryService {
     const allocationIds = [...(scope?.allocationIds ?? [])]
     const resourceIds = [...(scope?.resourceIds ?? [])]
     // The resources the named allocations book, and their repeat series, from the stored rows.
-    const booked = (column: 'resourceId' | 'seriesId') =>
-      Allocation.forScope(companyId, { client }).select(column).whereIn('id', allocationIds)
+    const booked = (property: 'resourceId' | 'seriesId') =>
+      Allocation.forScope(companyId, { client }).select(property).whereIn('id', allocationIds)
     const allocationRows = this.#readSerialized(() =>
       Allocation.forScope(companyId, { client }).if(scope, (query) =>
         query.where((rows) =>

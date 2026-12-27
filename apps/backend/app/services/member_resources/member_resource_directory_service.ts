@@ -42,7 +42,7 @@ export class MemberResourceDirectoryService {
     if (userIds.length === 0) return new Map<string, MemberResourceFields>()
     const links = await AccountMemberResource.forScope(companyId, { client: trx })
       .from(`${AccountMemberResource.table} as link`)
-      .leftJoin('resources as resource', function () {
+      .leftJoin(`${Resource.table} as resource`, function () {
         this.on('resource.id', '=', 'link.resource_id').andOn(
           'resource.company_id',
           '=',
