@@ -136,6 +136,35 @@ test.group('model round trip', (group) => {
     })
   })
 
+  test('client updates and deletes bind the original company exactly once', async ({ assert }) => {
+    const { data } = buildFixture()
+    await storeWith(async (trx) => {
+      await Company.create(rowAttributes(Company, data.companies[0]!), { client: trx })
+      const client = await Client.create(rowAttributes(Client, data.clients[0]!), { client: trx })
+      const statements: { sql: string; bindings: unknown[] }[] = []
+      const capture = (query: { sql: string; bindings: unknown[] }) => {
+        if (/^(update|delete)\b/i.test(query.sql)) statements.push(query)
+      }
+      const knex = trx.getWriteClient()
+      knex.on('query', capture)
+      try {
+        await client.merge({ name: 'Updated client' }).save()
+        await client.delete()
+      } finally {
+        knex.off('query', capture)
+      }
+      assert.lengthOf(statements, 2)
+      for (const { sql, bindings } of statements) {
+        assert.lengthOf(sql.match(/\bcompany_id\b/g) ?? [], 1, sql)
+        assert.deepEqual(
+          bindings.filter((value) => value === client.companyId),
+          [client.companyId]
+        )
+      }
+      assert.isNull(await trx.from('clients').where('id', client.id).first())
+    })
+  })
+
   test('a scoped model refuses creation without a valid company', async ({ assert }) => {
     const { data } = buildFixture()
     await storeWith(async (trx) => {
