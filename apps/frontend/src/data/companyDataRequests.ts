@@ -3,8 +3,11 @@ import { isCsvImportEntity } from '@capacitylens/shared/data/csvImport'
 import type { CsvImportEntity } from '@capacitylens/shared/data/csvImport'
 import { requestApi } from '@/api/queryClient'
 import type { ApiResult } from '@/api/queryClient'
-import { API_BULK_TIMEOUT_MS } from '@/api/fetchApi'
+import { API_BULK_TIMEOUT_MS, fetchApi } from '@/api/fetchApi'
+import { unreadableFailure, UnreadableResponseError } from '@/api/productHttpError'
 import { m } from '@/i18n'
+import { extractApiErrorMessage } from '@/lib/readApiError'
+import { readHttpError } from '@capacitylens/shared/api/httpErrors'
 import { isRecord } from '@capacitylens/shared/lib/isRecord'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import type { ScopedEntityKey, SupportedLanguage } from '@capacitylens/shared/types/entities'
@@ -35,6 +38,60 @@ export interface ImportSummary {
 
 const parseCount = (value: unknown): number | null =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+
+async function postMultipartApi<Data>(
+  url: string,
+  body: FormData,
+  timeoutMs: number
+): Promise<ApiResult<Data>> {
+  const response = await fetchApi(
+    url,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      body,
+    },
+    timeoutMs
+  )
+  let rawText: string
+  try {
+    rawText = await response.text()
+  } catch {
+    if (!response.ok) return { ok: false, failure: unreadableFailure(response.status) }
+    throw new UnreadableResponseError(response.status)
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(rawText) as unknown
+  } catch {
+    if (!response.ok) return { ok: false, failure: unreadableFailure(response.status) }
+    throw new UnreadableResponseError(response.status)
+  }
+  if (!response.ok) {
+    const entry = readHttpError(parsed, '')
+    return {
+      ok: false,
+      failure: {
+        ...entry,
+        status: response.status,
+        code: entry.code,
+        message: extractApiErrorMessage(parsed),
+        body: parsed,
+      },
+    }
+  }
+  return { ok: true, status: response.status, data: parsed as Data, headers: response.headers }
+}
+
+/** Input for previewing an additive CSV (JSON) or Excel `.xlsx` (multipart) import. */
+export type CsvImportPreviewRequestInput =
+  { entity: CsvImportEntity; csv: string } | { entity: CsvImportEntity; file: File }
+
+/** Input for applying an additive CSV (JSON) or Excel `.xlsx` (multipart) import. */
+export type CsvImportApplyRequestInput =
+  | { entity: CsvImportEntity; csv: string; baseRevision: number }
+  | { entity: CsvImportEntity; file: File; baseRevision: number }
 
 /** The body of a committed import. */
 export type ImportReply = Route.Response<'api.imports.store'>
@@ -139,20 +196,32 @@ export const companyDataRequests = {
   },
 
   /**
-   * Asks the server to validate a UTF-8 CSV payload without changing company data and return
-   * row-by-row create, skip and error outcomes.
+   * Asks the server to validate a UTF-8 CSV payload or Excel `.xlsx` upload without changing
+   * company data and return row-by-row create, skip and error outcomes.
    *
-   * @throws An `Error` with a safe display message when the server refuses the CSV or answers off-spec.
+   * @throws An `Error` with a safe display message when the server refuses the file or answers off-spec.
    */
   async readCsvImportPreview(
     companyId: string,
-    input: { entity: CsvImportEntity; csv: string }
+    input: CsvImportPreviewRequestInput
   ): Promise<CsvImportPreviewSummary> {
-    const reply = await requestApi(
-      'api.csv_import_previews.store',
-      { params: { companyId }, body: input },
-      API_BULK_TIMEOUT_MS
-    )
+    let reply: ApiResult<{ data: unknown }>
+    if ('file' in input) {
+      const formData = new FormData()
+      formData.append('entity', input.entity)
+      formData.append('file', input.file, input.file.name)
+      reply = await postMultipartApi<{ data: unknown }>(
+        `/api/v1/companies/${encodeURIComponent(companyId)}/csv-imports/preview`,
+        formData,
+        API_BULK_TIMEOUT_MS
+      )
+    } else {
+      reply = await requestApi(
+        'api.csv_import_previews.store',
+        { params: { companyId }, body: input },
+        API_BULK_TIMEOUT_MS
+      )
+    }
     if (!reply.ok) {
       throw new Error(reply.failure.message ?? m.data_csv_failed({ status: reply.failure.status }))
     }
@@ -213,11 +282,22 @@ export const companyDataRequests = {
     }
   },
 
-  /** Applies a validated additive CSV import bound to the previewed planning revision. */
+  /** Applies a validated additive CSV or Excel `.xlsx` import bound to the previewed planning revision. */
   applyCsvImport(
     companyId: string,
-    body: { entity: CsvImportEntity; csv: string; baseRevision: number }
+    body: CsvImportApplyRequestInput
   ): Promise<ApiResult<CsvImportReply>> {
+    if ('file' in body) {
+      const formData = new FormData()
+      formData.append('entity', body.entity)
+      formData.append('baseRevision', String(body.baseRevision))
+      formData.append('file', body.file, body.file.name)
+      return postMultipartApi<CsvImportReply>(
+        `/api/v1/companies/${encodeURIComponent(companyId)}/csv-imports`,
+        formData,
+        API_BULK_TIMEOUT_MS
+      )
+    }
     return requestApi('api.csv_imports.store', { params: { companyId }, body }, API_BULK_TIMEOUT_MS)
   },
 }

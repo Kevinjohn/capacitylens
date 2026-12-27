@@ -96,12 +96,14 @@ the code, user stories and tests, not here.
   records. Full JSON import is Owner-only, atomic, non-undoable, rejects redacted or malformed
   exports, binds source rows to the destination company, preserves scheduling IDs and valid member
   links, and replaces supported company settings.
-- Additive CSV import adds people, clients and projects from bounded UTF-8 CSV files without
-  replacing or deleting existing records. It requires `planning:write` (Editor and up), runs a
-  stateless server-side dry-run preview before committing against the previewed company revision,
-  rejects spreadsheet formula prefixes and invalid rows atomically, skips duplicates by the name the
-  importer sees (private code names for non-Owners, never hidden real names), and never uses multipart
-  server-side file staging.
+- Additive spreadsheet import adds people, clients and projects from bounded UTF-8 CSV or Excel
+  (`.xlsx`) files without replacing or deleting existing records. It requires `planning:write`
+  (Editor and up), runs a stateless server-side dry-run preview before committing against the
+  previewed company revision, rejects spreadsheet formula prefixes and invalid rows atomically,
+  skips duplicates by the name the importer sees (private code names for non-Owners, never hidden
+  real names), uses `@kevinjohn/adonisjs-simple-spreadsheet` for CSV/`.xlsx` parsing with archive
+  and XML limits, and uses `@kevinjohn/adonisjs-upload-guard` for post-auth, post-permission
+  in-memory multipart `.xlsx` intake with global bodyparser multipart auto-processing kept disabled.
 - Resource and catalogue lifecycle uses archive/restore (Editor and up). Resource anonymisation
   (Owner/Admin) irreversibly scrubs identifying details and dependent notes while keeping links.
   There is no company deletion, soft-delete or purge action.

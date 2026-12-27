@@ -160,18 +160,18 @@ alongside your own work.
 
 ### Import and export
 
-**Export JSON** downloads the current company's scheduling records. **Import CSV** (Editors, Admins
-and Owners) adds people, clients or projects from a UTF-8 CSV file without replacing existing data.
-**Import JSON** replaces those records and the company settings after you confirm; in
-signed-in server deployments, only an Owner can import JSON.
+**Export JSON** downloads the current company's scheduling records. **Import CSV / Excel** (Editors,
+Admins and Owners) adds people, clients or projects from a UTF-8 CSV or Excel (`.xlsx`) file without
+replacing existing data. **Import JSON** replaces those records and the company settings after you
+confirm; in signed-in server deployments, only an Owner can import JSON.
 
-#### Additive CSV import
+#### Additive CSV and Excel import
 
-Select **Import CSV** to choose **People**, **Clients** or **Projects**, review the inline
-**Columns & format guide**, download a starter CSV template and upload a comma-separated UTF-8
-`.csv` file (up to 512 KiB and 500 data rows). The browser checks for Excel workbooks or non-UTF-8
-files first, then sends the CSV for a stateless server-side dry-run preview before anything is
-written:
+Select **Import CSV / Excel** to choose **People**, **Clients** or **Projects**, review the inline
+**Columns & format guide**, optionally download a starter CSV template and upload either an Excel
+workbook (`.xlsx`, first sheet) or a comma-separated UTF-8 `.csv` file (up to 512 KiB and 500 data
+rows). Legacy `.xls` files and non-UTF-8 binary files are refused before anything is written; valid
+`.csv` and `.xlsx` files run a stateless server-side dry-run preview first:
 
 - **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
   `working_days`, `discipline` and `colour` (common header aliases such as `Full Name`, `Role`,
