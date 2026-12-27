@@ -494,6 +494,90 @@ test.group('csv import', (group) => {
     )
   })
 
+  test('refuses a file when an unquoted comma pushed a row past the header', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('editor')
+    // The extra cell is empty, but the unquoted comma still shifted the discipline.
+    const csv = 'name,job_title,discipline\nAlex Smith,Director, Operations,'
+    const visit = () =>
+      signedInAs(client.visit('api.csv_import_previews.store', { companyId }), user)
+    const responses = [
+      await visit().json({ entity: 'people', csv }).send(),
+      await visit()
+        .field('entity', 'people')
+        .file('file', Buffer.from(csv), { filename: 'people.csv', contentType: 'text/csv' })
+        .send(),
+    ]
+    for (const response of responses) {
+      response.assertStatus(400)
+      assert.equal(firstError(response).code, 'E_INVALID_IMPORT')
+      assert.include(firstError(response).message, 'Row 2 has more columns than the header row')
+    }
+  })
+
+  test('ignores blank rows with quoted cells and keeps the line numbers of the rest', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('editor')
+    const csv = '"name","notes"\n"","",""\n"Kara Zor-El","two\nlines"\n"",""\n"Lois, Lane","="\n'
+    const data = await previewCsv(client, user, 'people', csv)
+    assert.deepEqual(
+      data.rows.map((row: { rowNumber: number; outcome: string }) => [row.rowNumber, row.outcome]),
+      [
+        [3, 'create'],
+        [6, 'create'],
+      ]
+    )
+  })
+
+  test('skips existing people and clients before checking their other columns', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('editor')
+    const existing = { people: 'name\nAda Lovelace', clients: 'name\nWayne Enterprises' } as const
+    for (const entity of ['people', 'clients'] as const) {
+      const { baseRevision } = await previewCsv(client, user, entity, existing[entity])
+      const applied = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+        .json({ entity, csv: existing[entity], baseRevision })
+        .send()
+      applied.assertStatus(200)
+    }
+
+    const people = await previewCsv(
+      client,
+      user,
+      'people',
+      [
+        'name,job_title,employment_type,engagement,working_days,discipline,colour',
+        'Ada Lovelace,-,-,-,-,-,-',
+        'Bob Kane,-,,,,,',
+        'Cat Grant,,,,,=1+1,',
+        'Dan Turpin,Officer,,,,,',
+      ].join('\n')
+    )
+    assert.deepEqual(
+      people.rows.map((row: { outcome: string }) => row.outcome),
+      ['skip', 'error', 'error', 'create']
+    )
+    assert.include(people.rows[1].reason, '"job_title" looks like a spreadsheet formula')
+    assert.include(people.rows[2].reason, '"discipline" looks like a spreadsheet formula')
+
+    const clients = await previewCsv(
+      client,
+      user,
+      'clients',
+      'name,colour\nWayne Enterprises,-\nDaily Planet,-'
+    )
+    assert.deepEqual(
+      clients.rows.map((row: { outcome: string }) => row.outcome),
+      ['skip', 'error']
+    )
+  })
+
   test('previews and atomically imports .xlsx workbooks via guarded multipart uploads', async ({
     client,
     assert,
