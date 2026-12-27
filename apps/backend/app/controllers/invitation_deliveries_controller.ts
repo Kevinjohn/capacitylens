@@ -20,11 +20,12 @@ export default class InvitationDeliveriesController {
   async store({ signIn, request, response, logger, serialize }: HttpContext) {
     const { params } = await request.validateUsing(resendInvitationValidator)
     const { id } = params
-    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId, id)
+    const actorId = await this.#invitations.requireInvitationManager(signIn, params.companyId)
+    // Another company's invitation is refused exactly as a missing one is.
+    const resend = () =>
+      accountKit.invitations.resend({ actorId, invitationId: id, scope: params.companyId })
     if (!this.#companyInvitations.isMailConfigured()) {
-      const view = await this.#invitations.issueWithoutMail(() =>
-        accountKit.invitations.resend({ actorId, invitationId: id })
-      )
+      const view = await this.#invitations.issueWithoutMail(resend)
       response.header('Cache-Control', 'no-store')
       response.header('Referrer-Policy', 'no-referrer')
       if (view) return serialize(view)
@@ -34,7 +35,7 @@ export default class InvitationDeliveriesController {
       )
     }
     try {
-      const invitation = await accountKit.invitations.resend({ actorId, invitationId: id })
+      const invitation = await resend()
       return serialize({ ...this.#invitations.buildInvitationView(invitation), emailed: true })
     } catch (error) {
       // A committed resend whose email failed is answered 202.

@@ -67,9 +67,9 @@ Approval does not restore a suspended membership; use **Restore membership** ins
 
 A declined person moves to **Declined**, so you can still select **Approve** if you declined by
 mistake. A person whose earlier approval was withdrawn is listed under **Needs re-approval**. Each
-list shows up to 25 people at a time before searching, with **Previous** and **Next** when there
-are more. To find someone, type part of their email address in the search field. Search results
-can occupy a longer page.
+list shows up to 25 people at a time, with **Previous** and **Next** when there are more. To find
+someone, type part of their email address in the search field. In a long list, a search can show few
+or no people on a page while **Next** is still available. Select **Next** to keep searching.
 
 When the installation has more than one company, someone who signed up without an invitation appears
 to every company. The first **Approve** or **Decline** applies to all of them. **Approve** adds the

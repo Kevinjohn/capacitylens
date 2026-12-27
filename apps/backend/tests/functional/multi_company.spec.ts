@@ -2,11 +2,13 @@ import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
 import { mock } from 'node:test'
+import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
+import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import { sqlTimestamp } from '@kevinjohn/adonisjs-account-kit/transaction'
 import env from '#start/env'
 import User from '#models/user'
@@ -28,6 +30,7 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
 import { buildCompanyExport } from '#services/export/company_export'
+import { AuditService } from '#services/audit_service'
 import { StateRepositoryService } from '#services/state_repository_service'
 
 const stateRepository = new StateRepositoryService()
@@ -513,6 +516,12 @@ test.group('multi-company creation and isolation', (group) => {
       assert.deepEqual(foreign, missing)
     }
     await db.from('memberships').where({ scope_id: companyB, user_id: ownerAId }).delete()
+    // Its own company's route does resend it.
+    const resentB = await signedInAs(
+      client.visit('api.invitation_deliveries.store', { companyId: companyB, id: inviteBId }),
+      ownerB
+    ).send()
+    resentB.assertStatus(200)
 
     // Admin A invites Carol to Company A, then Admin A is demoted before Carol accepts:
     // Carol has a Company A membership and waits for admission approval.
@@ -576,6 +585,17 @@ test.group('multi-company creation and isolation', (group) => {
       .send()
     bobDecideUnscoped.assertStatus(403)
 
+    // An unknown company is refused the same way, for a real and an unknown account alike.
+    for (const userId of [carol.id, 'nobody']) {
+      const unknownCompany = await signedInAs(
+        client.visit('api.admission_decisions.store', { userId }),
+        ownerB
+      )
+        .json({ decision: 'approve', companyId: 'no-such-company' })
+        .send()
+      unknownCompany.assertStatus(403)
+    }
+
     // Company A's Owner sees Carol and approves her cleanly without granting Company B access.
     const aliceQueue = await signedInAs(
       client.visit('api.admission_requests.index').qs({ companyId: companyA, status: 'pending' }),
@@ -626,6 +646,64 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: openUserId, scope_id: companyB })
   })
 
+  test('a grant missed on approval is made later for the company the approver chose', async ({
+    client,
+    assert,
+    swap,
+    cleanup,
+    db: dbAssert,
+  }) => {
+    await resetState(false)
+    await clearIdentities()
+    const approverId = await createIdentity('alice@alpha.example')
+    const ownerId = await createIdentity('bob@beta.example')
+    const chosen = await createFixtureCompanyForOwner(ownerId, 'Alpha Studio')
+    await MembershipFactory.merge({ scopeId: chosen, userId: approverId, role: 'admin' }).create()
+    const other = await createFixtureCompanyForOwner(approverId, 'Beta Agency')
+    const failedId = await createIdentity('failed@example.com', { admitted: false })
+    const refusedId = await createIdentity('refused@example.com', { admitted: false })
+    const approver = await User.findOrFail(approverId)
+    const approve = async (userId: string) => {
+      const approved = await signedInAs(
+        client.visit('api.admission_decisions.store', { userId }),
+        approver
+      )
+        .json({ decision: 'approve', companyId: chosen })
+        .send()
+      approved.assertStatus(200)
+      await dbAssert.assertMissing('memberships', { user_id: userId })
+    }
+    let failures = 1
+    class FailingAudit extends AuditService {
+      async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
+        if (args[1].action === 'admission.completed' && failures-- > 0) {
+          throw new Error('audit unavailable')
+        }
+        return super.writeAudit(...args)
+      }
+    }
+    swap(AuditService, new FailingAudit())
+    await approve(failedId)
+    // The other person is not admitted at approval, as when their domain is not allowed yet.
+    const fake = await fakeAdmission(app, { isAdmitted: async () => false })
+    cleanup(() => fake.restore())
+    await approve(refusedId)
+    fake.restore()
+    // The approver then manages only the other company.
+    await db.from('memberships').where({ scope_id: chosen, user_id: approverId }).delete()
+
+    for (const userId of [failedId, refusedId]) {
+      const session = await signedInAs(
+        client.visit('api.session.show'),
+        await User.findOrFail(userId)
+      ).send()
+      session.assertStatus(200)
+      assert.isFalse(session.body().data.membershipRequired)
+      await dbAssert.assertHas('memberships', { user_id: userId, scope_id: chosen })
+      await dbAssert.assertMissing('memberships', { user_id: userId, scope_id: other })
+    }
+  })
+
   test('a missed approval grant never joins another company the approver manages', async ({
     client,
     assert,
@@ -639,7 +717,7 @@ test.group('multi-company creation and isolation', (group) => {
     const companyA = await createFixtureCompanyForOwner(approverId, 'Alpha Studio')
     const companyB = await createFixtureCompanyForOwner(otherOwnerId, 'Beta Agency')
     const personId = await createIdentity('open@example.com', { admitted: false })
-    // The approval as `decide` commits it, before any membership grant.
+    // An approval that recorded no company.
     await admission.approve({ actorId: approverId, userId: personId, credential: 'trusted' })
     // The approver then loses Alpha Studio and manages only Beta Agency.
     await db.from('memberships').where({ scope_id: companyA, user_id: approverId }).delete()
@@ -661,7 +739,7 @@ test.group('multi-company creation and isolation', (group) => {
     )
   })
 
-  test('a company-scoped request list pages by 25 and never offers a page of other companies people', async ({
+  test('a company-scoped request list pages by 25 and skips other companies people', async ({
     client,
     assert,
   }) => {
@@ -708,10 +786,8 @@ test.group('multi-company creation and isolation', (group) => {
       cursor = (listed.body().metadata as { nextCursor: string | null }).nextCursor
     } while (cursor)
 
-    assert.deepEqual(
-      pages.map((page) => page.length),
-      [25, 25]
-    )
+    // The last page can be empty: only the other company's people remain after the second.
+    assert.isTrue(pages.every((page) => page.length <= 25))
     assert.deepEqual(pages.flat(), visible)
   }).timeout(60_000)
 

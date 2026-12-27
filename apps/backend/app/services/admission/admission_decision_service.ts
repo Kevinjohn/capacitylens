@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_UNVERIFIED_EMAIL } from '@kevinjohn/adonisjs-account-kit/errors'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
-import type { CurrentAccountInput } from '@kevinjohn/adonisjs-account-kit/types'
+import type { CurrentAccountInput, Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import {
   errors as admissionErrors,
   type AdmissionActorInput,
@@ -12,11 +12,10 @@ import {
 } from '@kevinjohn/adonisjs-account-admission'
 import type { AdmissionPage } from '@kevinjohn/adonisjs-account-admission/types'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
-import { isRole } from '@capacitylens/shared/account/types'
 import access from '#config/access_control'
-import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
+import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import { AdmissionMembershipService } from '#services/membership/admission_membership_service'
@@ -42,29 +41,36 @@ function asProductRefusal(error: unknown) {
 /** Rows on one page of an admission request list, as on every management list. */
 export const ADMISSION_PAGE_SIZE = 25
 
+/** Package pages one request reads before it answers with what it has and a cursor to continue. */
+export const ADMISSION_PAGE_READS = 10
+
 /** Owner and Admin admission decisions and the queue they decide, applied through Account Admission. */
 @inject()
 export class AdmissionDecisionService {
   #admissionMemberships: AdmissionMembershipService
+  #admissionRules: AdmissionRuleService
   #authorization: AuthorizationService
   #installationCompany: InstallationCompanyService
 
   constructor(
     admissionMemberships: AdmissionMembershipService,
+    admissionRules: AdmissionRuleService,
     authorization: AuthorizationService,
     installationCompany: InstallationCompanyService
   ) {
     this.#admissionMemberships = admissionMemberships
+    this.#admissionRules = admissionRules
     this.#authorization = authorization
     this.#installationCompany = installationCompany
   }
 
   /**
    * Applies an Owner or Admin admission decision, approve or decline, to a person asking to join.
-   * When a company is named, the caller must manage invitations there and the subject cannot
-   * belong exclusively to other companies. An approval also grants the company membership, after
-   * the decision has committed; if that grant fails the approval still stands and, while the
-   * installation has one company, the person's next session read grants it
+   * When a company is named, Account Admission checks inside the decision that the caller manages
+   * invitations there and the subject does not belong only to other companies. An approval also
+   * grants the company membership, after the decision has committed; if that grant fails the
+   * approval still stands and the person's next session read grants it for the company recorded
+   * with the approval
    * (`AdmissionMembershipService.grantMembershipMissedOnApproval`).
    */
   async decide(input: {
@@ -79,19 +85,30 @@ export class AdmissionDecisionService {
     logger: Logger
   }) {
     const actorId = String(input.actorId)
-    const grantCompanyId = await this.#authorizeAndResolveDecisionCompany(
-      actorId,
-      input.userId,
-      input.decision,
-      input.companyId
-    )
+    const companyId =
+      input.companyId ??
+      (input.decision === 'approve'
+        ? await this.#resolveApprovalCompany(actorId, input.userId)
+        : undefined)
     try {
       const record = await admission[input.decision]({
-        ...this.#liveCredential(input.actorId, input.current),
+        ...this.#liveCredential(input.actorId, input.current, async (trx) => {
+          if (input.decision !== 'approve') return
+          // Commits with the approval, so a grant that fails below is retried for this company.
+          // An unknown company is left for the authorization check that follows to refuse.
+          const company = companyId
+            ? await trx.from('companies').where('id', companyId).select('id').first()
+            : null
+          await trx
+            .from('users')
+            .where('id', input.userId)
+            .update({ approved_company_id: company?.id ?? null })
+        }),
         userId: input.userId,
+        scope: companyId,
       })
       if (input.decision === 'approve') {
-        await this.#grantMembership({ ...input, companyId: grantCompanyId })
+        await this.#grantMembership({ ...input, companyId })
       }
       return { userId: String(record.userId), approval: record.approval }
     } catch (error) {
@@ -99,41 +116,8 @@ export class AdmissionDecisionService {
     }
   }
 
-  async #authorizeAndResolveDecisionCompany(
-    actorId: string,
-    subjectId: string,
-    decision: 'approve' | 'reject',
-    requestedCompanyId?: string
-  ): Promise<string | undefined> {
-    if (requestedCompanyId) {
-      const actorRole = await this.#authorization.getActiveCompanyRole(
-        actorId,
-        requestedCompanyId,
-        undefined
-      )
-      if (!actorRole || !access.can(actorRole, 'invitations:manage')) {
-        throw new IdentityAuthorizationException()
-      }
-      const subjectMemberships = await access.memberships.listForUser(subjectId, undefined)
-      if (subjectMemberships.length > 0) {
-        const inCompany = subjectMemberships.find(
-          (membership) => String(membership.scopeId) === requestedCompanyId
-        )
-        if (!inCompany) throw new IdentityAuthorizationException()
-        if (
-          isRole(inCompany.role) &&
-          !access.decideManagement({
-            actorRole,
-            targetRole: inCompany.role,
-            isSelf: actorId === subjectId,
-          }).allowed
-        ) {
-          throw new IdentityAuthorizationException()
-        }
-      }
-      return requestedCompanyId
-    }
-    if (decision !== 'approve') return undefined
+  /** The company an approval that names none joins, when several exist and the actor manages one. */
+  async #resolveApprovalCompany(actorId: string, subjectId: string): Promise<string | undefined> {
     if (!(await this.#installationCompany.hasMultipleCompanies())) return undefined
     const subjectMemberships = await access.memberships.listForUser(subjectId, undefined)
     if (subjectMemberships.length > 0) return undefined
@@ -170,7 +154,7 @@ export class AdmissionDecisionService {
         )
       )
     } catch (error) {
-      // The approval has committed; with one company the person's next session read retries the grant.
+      // The approval has committed; the person's next session read retries the grant.
       logger.warn(
         { code: 'ADMISSION_MEMBERSHIP_GRANT_FAILED', err: error },
         'Membership grant after approval failed'
@@ -182,50 +166,39 @@ export class AdmissionDecisionService {
    * The live credential Account Admission rechecks inside its own transaction, under the account
    * lock. It writes only through that transaction, so a retried transaction repeats it safely; an
    * expired or revoked sign-in throws `E_ACCOUNT_KIT_INVALID_SESSION`, which reaches the caller's
-   * sign-in recovery.
+   * sign-in recovery. `alongside` writes in that same transaction and rolls back with a refusal.
    */
-  #liveCredential(actorId: string | number, current: CurrentAccountInput): AdmissionActorInput {
+  #liveCredential(
+    actorId: string | number,
+    current: CurrentAccountInput,
+    alongside?: (trx: Trx) => Promise<void>
+  ): AdmissionActorInput {
     return {
       actorId,
       credential: 'live',
       current: async ({ trx }) => {
         const account = await accountKit.authentication.currentInTransaction(current, trx)
         if (!account.active) throw new E_ACCOUNT_KIT_UNVERIFIED_EMAIL()
+        await alongside?.(trx)
         return account.id
       },
     }
   }
 
   /**
-   * Filters a page of admission items to those visible in `allowedCompanyIds`: unassigned open
-   * sign-ups and subjects who hold a membership in at least one allowed company. Subjects who
-   * belong exclusively to other companies are excluded, and a subject who also belongs to another
-   * company is listed without invitation details, which may be that company's.
+   * Hides invitation details of people who also belong to a company outside `companyIds`, because
+   * the invitation may be that company's.
    */
-  async #filterItemsForCompanies(
-    items: AdmissionPage['items'],
-    allowedCompanyIds: ReadonlySet<string>
-  ): Promise<AdmissionPage['items']> {
-    if (items.length === 0) return items
-    const userIds = items.map((item) => String(item.userId))
-    const rows = await db
-      .from(access.config.membershipsTable)
-      .whereIn('user_id', userIds)
-      .select('user_id', 'scope_id')
-    const scopesByUser = new Map<string, Set<string>>()
-    for (const row of rows) {
-      const uid = String(row.user_id)
-      const scopes = scopesByUser.get(uid) ?? new Set<string>()
-      scopes.add(String(row.scope_id))
-      scopesByUser.set(uid, scopes)
-    }
-    return items.flatMap((item) => {
-      const scopes = [...(scopesByUser.get(String(item.userId)) ?? [])]
-      if (scopes.every((scopeId) => allowedCompanyIds.has(scopeId))) return [item]
-      if (scopes.some((scopeId) => allowedCompanyIds.has(scopeId))) {
-        return [{ ...item, invitation: null }]
-      }
-      return []
+  async #hideForeignInvitations(items: AdmissionPage['items'], companyIds: string[]) {
+    const companies = await this.#admissionRules.listCompanyIdsByUser(
+      items.map((item) => String(item.userId)),
+      db
+    )
+    return items.map((item) => {
+      const joined = companies.get(String(item.userId)) ?? []
+      return joined.every(({ companyId }) => companyIds.includes(companyId))
+        ? item
+        : { ...item, invitation: null }
     })
   }
 
@@ -233,7 +206,7 @@ export class AdmissionDecisionService {
    * One page of the admission requests the actor may decide, oldest first, with the cursor for the
    * next page or null. When `companyId` is provided, requires `invitations:manage` there and hides
    * subjects belonging exclusively to other companies. A search keeps requests whose email
-   * contains it, ignoring case.
+   * contains it, ignoring case. A page can be short or empty while a cursor follows.
    */
   async listRequests(input: {
     actorId: string | number
@@ -245,67 +218,38 @@ export class AdmissionDecisionService {
     search?: string
   }): Promise<AdmissionPage> {
     const { actorId, current, companyId, status } = input
-    const actorIdString = String(actorId)
-    let allowedCompanyIds: Set<string> | null = null
-    if (companyId) {
-      const actorRole = await this.#authorization.getActiveCompanyRole(
-        actorIdString,
-        companyId,
-        undefined
-      )
-      if (!actorRole || !access.can(actorRole, 'invitations:manage')) {
-        throw new IdentityAuthorizationException()
-      }
-      allowedCompanyIds = new Set([companyId])
-    } else if (await this.#installationCompany.hasMultipleCompanies()) {
-      allowedCompanyIds = new Set(
-        await this.#authorization.listManageableCompanyIds(
-          actorIdString,
-          'invitations:manage',
-          undefined
-        )
-      )
-    }
-
     const search = input.search?.toLowerCase()
-    const readPage = async (cursor: string | undefined, limit = ADMISSION_PAGE_SIZE) => {
-      const page = await admission.list({
-        status,
-        cursor,
-        limit,
-        ...this.#liveCredential(actorId, current),
-      })
-      if (allowedCompanyIds === null) return page
-      return { ...page, items: await this.#filterItemsForCompanies(page.items, allowedCompanyIds) }
-    }
-    const hasVisibleItemAfter = async (cursor: string) => {
-      let next: string | null = cursor
-      while (next) {
-        const page: AdmissionPage = await readPage(next)
-        if (page.items.length > 0) return true
-        next = page.nextCursor
-      }
-      return false
-    }
     const items: AdmissionPage['items'] = []
     let cursor = input.cursor
     try {
-      if (!search && allowedCompanyIds === null) return await readPage(cursor)
-      do {
-        // The cursor marks the end of the package page, so rows cut from it would never be listed.
-        // A list asks only for the rows it has room for; a search keeps every match it reads.
-        const page = await readPage(cursor, search ? undefined : ADMISSION_PAGE_SIZE - items.length)
-        const matched = search
-          ? page.items.filter((item) => item.email.toLowerCase().includes(search))
-          : page.items
-        items.push(...matched)
+      for (let read = 0; read < ADMISSION_PAGE_READS; read++) {
+        // The cursor marks the end of the package page, so rows cut from it would never be listed:
+        // ask only for the rows there is room for.
+        const page = await admission.list({
+          status,
+          cursor,
+          limit: ADMISSION_PAGE_SIZE - items.length,
+          scope: companyId,
+          ...this.#liveCredential(actorId, current),
+        })
+        items.push(
+          ...page.items.filter((item) => !search || item.email.toLowerCase().includes(search))
+        )
         cursor = page.nextCursor ?? undefined
-      } while (cursor && items.length < ADMISSION_PAGE_SIZE)
-      // Only other companies' people may remain, and Next must not open an empty page.
-      if (!search && cursor && !(await hasVisibleItemAfter(cursor))) cursor = undefined
+        if (!cursor || items.length === ADMISSION_PAGE_SIZE) break
+      }
     } catch (error) {
       throw asProductRefusal(error)
     }
-    return { items, nextCursor: cursor ?? null }
+    const nextCursor = cursor ?? null
+    if (!(await this.#installationCompany.hasMultipleCompanies())) return { items, nextCursor }
+    const companyIds = companyId
+      ? [companyId]
+      : await this.#authorization.listManageableCompanyIds(
+          String(actorId),
+          'invitations:manage',
+          undefined
+        )
+    return { items: await this.#hideForeignInvitations(items, companyIds), nextCursor }
   }
 }

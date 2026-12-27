@@ -60,10 +60,9 @@ does not choose a company, so with more than one the approved person cannot join
 Admin cannot approve them afterwards and no command withdraws the approval; an Owner or Admin has to
 [invite them](/admin/invite-teammates#send-an-invitation) at a different address.
 
-The same applies when an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS`
-allows their address. With one company the person joins once the address is allowed. With more than
-one they do not, and the server logs `ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN` when they check
-their access. Allow the domain before anyone approves them.
+When an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` allows their
+address, the person joins the approving company at their next access check after the address is
+allowed.
 
 SQL audit records remain active for every installation; no setting disables them.
 
