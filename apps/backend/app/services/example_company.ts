@@ -8,7 +8,11 @@ import type {
   Weekday,
 } from '@capacitylens/shared/types/entities'
 import { createId } from '@capacitylens/shared/lib/id'
-import { addDaysISO, startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
+import { startOfWeekISO } from '@capacitylens/shared/lib/dateMath'
+import {
+  endDateForWorkingDays,
+  normalizeCompanyWorkingDays,
+} from '@capacitylens/shared/lib/workingWeek'
 
 // One small company's worth of rows a new owner can add to an empty company: just enough to see a
 // schedule working (two people, a client, a project, a few bookings) and small enough to read at a
@@ -37,14 +41,15 @@ export interface ExampleCompanyInput {
   companyId: ID
   /** Any date in the week the schedule should open on, in the company's own time zone. */
   referenceDate: ISODate
-  /** The company's first weekday; defaults to Monday. The example bookings sit inside that week. */
+  /** The company's first weekday; defaults to Monday. The example bookings start in that week. */
   weekStartsOn?: 0 | 1
+  /** The company's working days; defaults to the usual five for its first weekday. */
+  workingDays?: Weekday[] | null
   /** Timestamp for generated rows. */
   now: ISOTimestamp
 }
 
 type Stamp = { companyId: ID; createdAt: ISOTimestamp; updatedAt: ISOTimestamp }
-const WORKING_DAYS: Weekday[] = [1, 2, 3, 4, 5]
 
 /** Total number of rows in a generated set, for callers that report or assert what was added. */
 export function countExampleRows(data: ExampleCompanyData): number {
@@ -75,6 +80,7 @@ function buildDisciplines(stamp: Stamp) {
 // A person inherits their discipline colour so example data obeys the same rule as ordinary resource writes.
 function buildPerson(
   stamp: Stamp,
+  workingDays: Weekday[],
   discipline: Discipline,
   who: { name: string; jobTitle: string }
 ) {
@@ -87,7 +93,7 @@ function buildPerson(
     employmentType: 'permanent' as const,
     engagement: 'studio' as const,
     workingHoursPerDay: 8,
-    workingDays: [...WORKING_DAYS],
+    workingDays: [...workingDays],
     halfDays: [],
     color: discipline.color ?? '#2d75da',
     ...stamp,
@@ -137,7 +143,7 @@ function buildWork(stamp: Stamp) {
 interface BookingSpec {
   resourceId: ID
   activityId: ID
-  /** First and last working day of the fortnight, counting this week's Monday as 0. */
+  /** First and last company working day, counting the first one of this week as 0. */
   days: [number, number]
   hoursPerDay: number
   status: 'confirmed' | 'tentative'
@@ -196,16 +202,19 @@ export function buildExampleCompany({
   companyId,
   referenceDate,
   weekStartsOn = 1,
+  workingDays,
   now,
 }: ExampleCompanyInput): ExampleCompanyData {
   const weekStart = startOfWeekISO(referenceDate, weekStartsOn)
-  const monday = weekStartsOn === 0 ? addDaysISO(weekStart, 1) : weekStart
-  // Working day `n` of the fortnight, skipping the weekend between the two weeks.
-  const buildWorkday = (n: number): ISODate => addDaysISO(monday, n + 2 * Math.floor(n / 5))
+  const companyDays = normalizeCompanyWorkingDays(workingDays, weekStartsOn)
+  const buildWorkday = (n: number): ISODate => endDateForWorkingDays(weekStart, n + 1, companyDays)
   const stamp = { companyId, createdAt: now, updatedAt: now }
   const { design, development } = buildDisciplines(stamp)
-  const dick = buildPerson(stamp, design, { name: 'Dick Grayson', jobTitle: 'Designer' })
-  const barbara = buildPerson(stamp, development, {
+  const dick = buildPerson(stamp, companyDays, design, {
+    name: 'Dick Grayson',
+    jobTitle: 'Designer',
+  })
+  const barbara = buildPerson(stamp, companyDays, development, {
     name: 'Barbara Gordon',
     jobTitle: 'Developer',
   })
