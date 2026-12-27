@@ -30,17 +30,13 @@ export class MemberResourceLinkService {
   }
 
   async #getCurrentLink(trx: Trx, companyId: string, userId: string) {
-    return AccountMemberResource.query({ client: trx })
-      .withScopes((scopes) => scopes.forCompany(companyId))
+    return AccountMemberResource.forScope(companyId, { client: trx })
       .where('userId', userId)
       .first()
   }
 
   async #getResource(trx: Trx, companyId: string, resourceId: string) {
-    return Resource.query({ client: trx })
-      .withScopes((scopes) => scopes.forCompany(companyId))
-      .where('id', resourceId)
-      .first()
+    return Resource.forScope(companyId, { client: trx }).where('id', resourceId).first()
   }
 
   /** Checks the scheduled person is still available to link. */
@@ -85,8 +81,7 @@ export class MemberResourceLinkService {
         )
       }
     }
-    const occupied = await AccountMemberResource.query({ client: trx })
-      .withScopes((scopes) => scopes.forCompany(companyId))
+    const occupied = await AccountMemberResource.forScope(companyId, { client: trx })
       .where('resourceId', resourceId)
       .first()
     if (occupied && occupied.userId !== userId) {
@@ -97,10 +92,9 @@ export class MemberResourceLinkService {
     }
     const revision = crypto.randomUUID()
     if (current) {
-      await trx
-        .from('account_member_resources')
-        .where({ company_id: companyId, user_id: userId, revision: expectedRevision })
-        .update({ resource_id: resourceId, revision, updated_at: now })
+      await AccountMemberResource.forScope(companyId, { client: trx })
+        .where({ userId, revision: expectedRevision })
+        .update({ resourceId, revision, updatedAt: now })
     } else {
       await AccountMemberResource.create(
         rowAttributes(AccountMemberResource, {
@@ -139,9 +133,8 @@ export class MemberResourceLinkService {
     const { companyId, userId, expectedRevision, actorId } = input
     const member = await access.memberships.find(companyId, userId, trx)
     if (!member) throw new ConflictException('The company member no longer exists.')
-    const changed = await trx
-      .from('account_member_resources')
-      .where({ company_id: companyId, user_id: userId, revision: expectedRevision })
+    const changed = await AccountMemberResource.forScope(companyId, { client: trx })
+      .where({ userId, revision: expectedRevision })
       .delete()
     if (parseAffectedRows(changed) !== 1) {
       throw new ConflictException('The member resource link changed. Refresh and retry.')

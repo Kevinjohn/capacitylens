@@ -6,6 +6,7 @@ import {
   parseCompanyExport,
   prepareCompanyImport,
   type CompanyExport,
+  type CompanyImportContext,
 } from '#services/export/company_export'
 import {
   APP_DATA_KEYS,
@@ -16,6 +17,7 @@ import {
 } from '@capacitylens/shared/types/entities'
 import type { LucidModel, ModelObject } from '@adonisjs/lucid/types/model'
 import passwordConfirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
+import AccountMemberResource from '#models/account_member_resource'
 import Company from '#models/company'
 import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
@@ -76,12 +78,11 @@ export class CompanyImportService {
   }
 
   /**
-   * Inserts rows on the model's table in multi-row statements, each value stored by the model's
-   * column `prepare`, as `save()` stores it. Lucid has no bulk insert and `createMany` sends one
-   * statement per row through a model instance, several times slower on the largest import. No
-   * instance exists, so no model hook runs: every imported row carries the importing company.
+   * Inserts batches using the model's column preparation rules. `prepareCompanyImport` has
+   * bound every row to the destination company. Lucid's `createMany` sends one statement per
+   * row through a model instance, several times slower on the largest import.
    */
-  async #insertThroughModel(
+  async #insertPreparedRows(
     trx: TransactionClientContract,
     model: LucidModel,
     rows: readonly object[]
@@ -100,9 +101,7 @@ export class CompanyImportService {
         }
         return stored
       })
-      const query = model.query({ client: trx })
-      query.knexQuery.insert(values)
-      await query
+      await trx.table(model.table).multiInsert(values)
     }
   }
 
@@ -130,17 +129,10 @@ export class CompanyImportService {
   }
 
   async #readImportContext(trx: TransactionClientContract, companyId: string) {
-    const links = await trx
-      .from('account_member_resources')
-      .where('company_id', companyId)
-      .select('user_id', 'resource_id')
-    return {
-      companyId,
-      memberResourceLinks: links.map((link) => ({
-        memberId: String(link.user_id),
-        resourceId: String(link.resource_id),
-      })),
-    }
+    const memberResourceLinks = await AccountMemberResource.forScope(companyId, { client: trx })
+      .select('user_id as memberId', 'resource_id as resourceId')
+      .pojo<CompanyImportContext['memberResourceLinks'][number]>()
+    return { companyId, memberResourceLinks }
   }
 
   /**
@@ -272,7 +264,7 @@ export class CompanyImportService {
     const stored = await Company.findOrFail(companyId, { client: trx })
     await stored.merge(rowAttributes(Company, company)).save()
     for (const key of SCOPED_WRITE_ORDER) {
-      await this.#insertThroughModel(trx, productModels[key], prepared.data[key])
+      await this.#insertPreparedRows(trx, productModels[key], prepared.data[key])
     }
     await this.#audit.writeAudit(trx, {
       companyId,

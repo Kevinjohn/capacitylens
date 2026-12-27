@@ -156,6 +156,9 @@ importers:
       '@kevinjohn/adonisjs-lucid-checked-columns':
         specifier: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)
+      '@kevinjohn/adonisjs-lucid-scoped-models':
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-lucid-scoped-models/releases/download/v0.1.1/kevinjohn-adonisjs-lucid-scoped-models-0.1.1.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-lucid-scoped-models/releases/download/v0.1.1/kevinjohn-adonisjs-lucid-scoped-models-0.1.1.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)
       '@kevinjohn/adonisjs-masquerade':
         specifier: https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.13.7/kevinjohn-adonisjs-masquerade-0.13.7.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.13.7/kevinjohn-adonisjs-masquerade-0.13.7.tgz(edd65b2d2cde6ebfff39eb68bae896c2)
@@ -1822,6 +1825,18 @@ packages:
   '@kevinjohn/adonisjs-lucid-checked-columns@https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz':
     resolution: {integrity: sha512-nZAaH9zPbKr2a3zCwZHgs58kX2laC/N8i/2oOwLN3YXvnTkaUnUyHO6B6iy+zbNR7JM+FSucYGXnpyvT17XBkQ==, tarball: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz}
     version: 0.7.6
+    engines: {node: '>=24.11.1'}
+    peerDependencies:
+      '@adonisjs/core': ^7.0.0
+      '@adonisjs/lucid': ^22.0.0
+      typescript: ^5.9.3 || ^6.0.3
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@kevinjohn/adonisjs-lucid-scoped-models@https://github.com/Kevinjohn/oss-adonisjs-lucid-scoped-models/releases/download/v0.1.1/kevinjohn-adonisjs-lucid-scoped-models-0.1.1.tgz':
+    resolution: {integrity: sha512-t+MUZABks9I9vj6NWCq4fsIxAfvWyV1OOax/9b51Cvk1zurtI4FmJHIMFPB0ShuPVqA7QJVPmnKfEnIv7z2YMg==, tarball: https://github.com/Kevinjohn/oss-adonisjs-lucid-scoped-models/releases/download/v0.1.1/kevinjohn-adonisjs-lucid-scoped-models-0.1.1.tgz}
+    version: 0.1.1
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/core': ^7.0.0
@@ -7746,6 +7761,13 @@ snapshots:
       typescript: 5.9.3
 
   '@kevinjohn/adonisjs-lucid-checked-columns@https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)':
+    dependencies:
+      '@adonisjs/core': 7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1)
+      '@adonisjs/lucid': 22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)
+    optionalDependencies:
+      typescript: 5.9.3
+
+  '@kevinjohn/adonisjs-lucid-scoped-models@https://github.com/Kevinjohn/oss-adonisjs-lucid-scoped-models/releases/download/v0.1.1/kevinjohn-adonisjs-lucid-scoped-models-0.1.1.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)':
     dependencies:
       '@adonisjs/core': 7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1)
       '@adonisjs/lucid': 22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)

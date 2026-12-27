@@ -197,8 +197,7 @@ export class DemoCaptureService {
         capacitylens.fixedToday ?? resolveCalendarToday(company.timezone ?? undefined).date,
         company.weekStartsOn ?? 1
       )
-      const timeOffHolders = await Resource.query({ client: trx })
-        .withScopes((scopes) => scopes.forCompany(COMPANY_ID))
+      const timeOffHolders = await Resource.forScope(COMPANY_ID, { client: trx })
         .where('kind', 'person')
         .whereNull('archived_at')
         .whereNull('first_available_date')

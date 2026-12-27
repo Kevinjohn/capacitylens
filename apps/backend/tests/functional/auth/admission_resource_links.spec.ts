@@ -5,7 +5,11 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { MemberDirectoryService } from '#services/membership/member_directory_service'
-import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
+import {
+  signedInAs,
+  createFixtureCompanyForOwner,
+  seedDataOwner,
+} from '#tests/helpers/authenticated_data_fixture'
 import { resetState } from '#tests/helpers/state_fixture'
 import { createUser } from '#tests/helpers/identities'
 import { CompanyFactory } from '#database/factories/company_factory'
@@ -371,5 +375,40 @@ test.group('direct member resource association', (group) => {
     clearedUnavailable.assertStatus(204)
     const clearedMissing = await clear(otherId, expected)
     clearedMissing.assertStatus(409)
+  })
+
+  test('changing a member link leaves the same user and revision in another company alone', async ({
+    client,
+    db: dbAssert,
+  }) => {
+    const owner = await seedDataOwner()
+    const userId = owner.id
+    const revision = 'shared-revision'
+    await MemberResourceFactory.merge([
+      { companyId: 'a-studio', userId, resourceId: 'r-tyler', revision },
+      { companyId: 'a-loft', userId, resourceId: 'r-jo', revision },
+    ]).createMany(2)
+
+    const response = await signedInAs(
+      client
+        .visit('api.member_resource_link.update', { companyId: 'a-studio', userId })
+        .header('sec-fetch-site', 'same-origin'),
+      owner
+    )
+      .json({ resourceId: 'r-pam', expectedRevision: revision })
+      .send()
+    response.assertStatus(200)
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: 'a-studio',
+      user_id: userId,
+      resource_id: 'r-pam',
+      revision: response.body().data.revision,
+    })
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: 'a-loft',
+      user_id: userId,
+      resource_id: 'r-jo',
+      revision,
+    })
   })
 })

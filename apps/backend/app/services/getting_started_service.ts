@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import { forScopeQuery } from '@kevinjohn/adonisjs-lucid-scoped-models'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { AppData } from '@capacitylens/shared/types/entities'
 import { buildActiveData } from '@capacitylens/shared/domain/lifecycle'
@@ -28,10 +29,11 @@ export class GettingStartedService {
 
   /** Whether the company has dismissed its getting-started panel. */
   async isGettingStartedDismissed(trx: TransactionClientContract, companyId: string) {
-    const row = await trx
-      .from('company_getting_started_dismissals')
-      .where('company_id', companyId)
-      .first()
+    const row = await forScopeQuery(trx, {
+      table: 'company_getting_started_dismissals',
+      column: 'company_id',
+      scopeId: companyId,
+    }).first()
     return Boolean(row)
   }
 
@@ -51,9 +53,11 @@ export class GettingStartedService {
 
   /** Whether the user has dismissed the product orientation banner for a company. */
   async isOrientationDismissed(trx: TransactionClientContract, companyId: string, userId: string) {
-    const row = await trx
-      .from('product_orientation_dismissals')
-      .where('company_id', companyId)
+    const row = await forScopeQuery(trx, {
+      table: 'product_orientation_dismissals',
+      column: 'company_id',
+      scopeId: companyId,
+    })
       .where('user_id', userId)
       .first()
     return Boolean(row)

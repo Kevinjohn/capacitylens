@@ -43,9 +43,10 @@ export class AnonymisationService {
     const ids = resources.map((resource) => resource.id)
     const stored = new Map<string, Resource>()
     for (let start = 0; start < ids.length; start += 500) {
-      const rows = await Resource.query({ client: trx })
-        .withScopes((scopes) => scopes.forCompany(companyId))
-        .whereIn('id', ids.slice(start, start + 500))
+      const rows = await Resource.forScope(companyId, { client: trx }).whereIn(
+        'id',
+        ids.slice(start, start + 500)
+      )
       for (const row of rows) stored.set(row.id, row)
     }
     for (const resource of resources) {
@@ -64,8 +65,7 @@ export class AnonymisationService {
     }
     for (const Model of [Allocation, TimeOff]) {
       for (let start = 0; start < ids.length; start += 500) {
-        const noted = await Model.query({ client: trx })
-          .withScopes((scopes) => scopes.forCompany(companyId))
+        const noted = await Model.forScope(companyId, { client: trx })
           .whereIn('resource_id', ids.slice(start, start + 500))
           .whereNotNull('note')
         for (const dependent of noted) {

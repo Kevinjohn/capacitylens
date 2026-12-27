@@ -847,11 +847,7 @@ test.group('authenticated planning operations', (group) => {
       return data.clients.find((entry) => entry.id === target.id)!
     }
     const storedRow = async () => db.from('clients').where('id', target.id).firstOrFail()
-    const modelRow = async () =>
-      Client.query()
-        .withScopes((scopes) => scopes.forCompany(companyId))
-        .where('id', target.id)
-        .firstOrFail()
+    const modelRow = async () => Client.forScope(companyId).where('id', target.id).firstOrFail()
     const edit = (expectedUpdatedAt: string, name: string) =>
       signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({

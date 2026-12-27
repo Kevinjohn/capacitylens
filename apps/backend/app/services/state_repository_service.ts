@@ -76,23 +76,17 @@ export class StateRepositoryService {
     const resourceIds = [...(scope?.resourceIds ?? [])]
     // The resources the named allocations book, and their repeat series, from the stored rows.
     const booked = (column: 'resource_id' | 'series_id') =>
-      client
-        .from('allocations')
-        .select(column)
-        .where('company_id', companyId)
-        .whereIn('id', allocationIds)
+      Allocation.forScope(companyId, { client }).select(column).whereIn('id', allocationIds)
     const allocationRows = this.#readSerialized(() =>
-      Allocation.query({ client })
-        .withScopes((scopes) => scopes.forCompany(companyId))
-        .if(scope, (query) =>
-          query.where((rows) =>
-            rows
-              .whereIn('id', allocationIds)
-              .orWhereIn('resource_id', resourceIds)
-              .orWhereIn('resource_id', booked('resource_id'))
-              .orWhereIn('series_id', booked('series_id').whereNotNull('series_id'))
-          )
+      Allocation.forScope(companyId, { client }).if(scope, (query) =>
+        query.where((rows) =>
+          rows
+            .whereIn('id', allocationIds)
+            .orWhereIn('resource_id', resourceIds)
+            .orWhereIn('resource_id', booked('resource_id'))
+            .orWhereIn('series_id', booked('series_id').whereNotNull('series_id'))
         )
+      )
     )
     // A scoped read takes the booked resources from the allocations it read, so it reads that
     // table once.
@@ -103,18 +97,14 @@ export class StateRepositoryService {
             .filter((row) => named.has(row.id))
             .map((row) => String(row.resourceId))
           return this.#readSerialized(() =>
-            TimeOff.query({ client })
-              .withScopes((scopes) => scopes.forCompany(companyId))
-              .where((query) =>
-                query
-                  .whereIn('id', [...scope.timeOffIds])
-                  .orWhereIn('resource_id', [...new Set([...resourceIds, ...booking])])
-              )
+            TimeOff.forScope(companyId, { client }).where((query) =>
+              query
+                .whereIn('id', [...scope.timeOffIds])
+                .orWhereIn('resource_id', [...new Set([...resourceIds, ...booking])])
+            )
           )
         })
-      : this.#readSerialized(() =>
-          TimeOff.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-        )
+      : this.#readSerialized(() => TimeOff.forScope(companyId, { client }))
     const [
       companies,
       clients,
@@ -128,29 +118,15 @@ export class StateRepositoryService {
       closures,
     ] = await Promise.all([
       this.#readSerialized(() => Company.query({ client }).where('id', companyId)),
-      this.#readSerialized(() =>
-        Client.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-      ),
-      this.#readSerialized(() =>
-        Discipline.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-      ),
-      this.#readSerialized(() =>
-        Project.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-      ),
-      this.#readSerialized(() =>
-        Phase.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-      ),
-      this.#readSerialized(() =>
-        Resource.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-      ),
-      this.#readSerialized(() =>
-        Activity.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-      ),
+      this.#readSerialized(() => Client.forScope(companyId, { client })),
+      this.#readSerialized(() => Discipline.forScope(companyId, { client })),
+      this.#readSerialized(() => Project.forScope(companyId, { client })),
+      this.#readSerialized(() => Phase.forScope(companyId, { client })),
+      this.#readSerialized(() => Resource.forScope(companyId, { client })),
+      this.#readSerialized(() => Activity.forScope(companyId, { client })),
       allocationRows,
       timeOffRows,
-      this.#readSerialized(() =>
-        Closure.query({ client }).withScopes((scopes) => scopes.forCompany(companyId))
-      ),
+      this.#readSerialized(() => Closure.forScope(companyId, { client })),
     ])
     return {
       companies,
@@ -168,9 +144,7 @@ export class StateRepositoryService {
 
   /**
    * Reads a model query's rows in their wire shape without building a model instance per row,
-   * through the model's column options. Lucid runs fetch hooks only on a
-   * query that builds models, so this runs the model's own `before:fetch` hooks first: they refuse
-   * a read without an explicit company scope.
+   * through the model's column options. Scoped models enforce the company on the query itself.
    * It builds the query itself, so a query that throws while it is built rejects this read instead
    * of leaving reads that already started with no handler.
    */
@@ -178,7 +152,6 @@ export class StateRepositoryService {
     build: () => ModelQueryBuilderContract<Model, unknown>
   ): Promise<ModelObject[]> {
     const query = build()
-    await query.model.$hooks.runner('before:fetch').run(query)
     return serializeStoredRows(query.model, await query.pojo<ModelObject>())
   }
 }

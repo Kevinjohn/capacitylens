@@ -35,6 +35,10 @@ test.group('company planning revision storage', (group) => {
       await db.transaction((trx) => planningRevisions.advancePlanningRevision(trx, 'a-studio')),
       2
     )
+    assert.equal(
+      await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, 'a-loft')),
+      1
+    )
   })
 
   test('rolls back a revision advance with the caller transaction', async ({

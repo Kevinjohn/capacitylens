@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { errors } from '@kevinjohn/adonisjs-lucid-scoped-models'
 import type { LucidRow } from '@adonisjs/lucid/types/model'
 import { buildCompanyExport } from '#services/export/company_export'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
@@ -99,14 +100,14 @@ test.group('model round trip', (group) => {
             Client.create(rowAttributes(Client, { ...data.clients[0]!, companyId }), {
               client: trx,
             }),
-          /A company scope is required for model writes/
+          errors.E_SCOPED_MODEL_MISSING_WRITE_SCOPE
         )
       }
       const stored = await Client.create(rowAttributes(Client, data.clients[0]!), {
         client: trx,
       })
       stored.companyId = ' '
-      await assert.rejects(() => stored.delete(), /A company scope is required for model writes/)
+      await assert.rejects(() => stored.delete(), errors.E_SCOPED_MODEL_IMMUTABLE_SCOPE)
       assert.isNotNull(await trx.from('clients').where('id', stored.id).first())
     })
   })
@@ -121,7 +122,7 @@ test.group('model round trip', (group) => {
       }
       const client = await Client.create(rowAttributes(Client, row), { client: trx })
       client.companyId = String(stark!.id)
-      await assert.rejects(() => client.save(), /A stored row keeps its company/)
+      await assert.rejects(() => client.save(), errors.E_SCOPED_MODEL_IMMUTABLE_SCOPE)
       client.companyId = String(wayne!.id)
       await client.delete()
       assert.isNull(await trx.from('clients').where('id', String(row.id)).first())
