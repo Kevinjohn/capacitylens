@@ -27,16 +27,15 @@ On `main` since `0.104.1-beta` and due in the next release:
 - Fold in early beta feedback, publish third-party directory listings
   ([#2043](https://github.com/Kevinjohn/capacitylens/issues/2043)).
 
-## 2027-01-18 – 2027-01-31 · Open
-
-- Nothing is assigned. The CSV importer planned here is already merged.
-
-## 2027-02-01 – 2027-02-14 · Multi-company follow-ups and a second language
+## 2027-01-18 – 2027-01-31 · Multi-company follow-ups
 
 - Let an Owner create another company from the app
   ([#2981](https://github.com/Kevinjohn/capacitylens/issues/2981)).
 - Let Owners and Admins add an existing account to another company
   ([#2980](https://github.com/Kevinjohn/capacitylens/issues/2980)).
+
+## 2027-02-01 – 2027-02-14 · Second language
+
 - Ship a second language. English is the only one today.
 
 ## 2027-02-15 – 2027-02-28 · Optional PostgreSQL 16 support
