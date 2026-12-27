@@ -39,23 +39,25 @@ export function isMultipartContentType(contentType: string | undefined): boolean
 
 /** Reads and validates a guarded multipart spreadsheet upload for preview or apply. */
 export class SpreadsheetUploadService {
-  async readCompanyIdParam(ctx: HttpContext): Promise<string> {
+  async readCompanyIdParam(request: HttpContext['request']): Promise<string> {
     const { params } = await csvImportCompanyParamsValidator.validate({
-      params: ctx.request.params(),
+      params: request.params(),
     })
     return params.companyId
   }
 
-  async readPreviewUpload(ctx: HttpContext): Promise<{ entity: CsvImportEntity; source: Buffer }> {
-    const upload = await uploadGuard.readSingle(ctx, SPREADSHEET_UPLOAD_RULES)
+  async readPreviewUpload(
+    request: HttpContext['request']
+  ): Promise<{ entity: CsvImportEntity; source: Buffer }> {
+    const upload = await uploadGuard.readSingle(request.request, SPREADSHEET_UPLOAD_RULES)
     const { entity } = await multipartPreviewFieldsValidator.validate(upload.fields)
     return { entity, source: upload.content }
   }
 
   async readApplyUpload(
-    ctx: HttpContext
+    request: HttpContext['request']
   ): Promise<{ entity: CsvImportEntity; source: Buffer; baseRevision: number }> {
-    const upload = await uploadGuard.readSingle(ctx, SPREADSHEET_UPLOAD_RULES)
+    const upload = await uploadGuard.readSingle(request.request, SPREADSHEET_UPLOAD_RULES)
     const { entity, baseRevision } = await multipartApplyFieldsValidator.validate(upload.fields)
     return { entity, source: upload.content, baseRevision }
   }

@@ -29,15 +29,14 @@ export default class CsvImportPreviewsController {
     this.#uploads = uploads
   }
 
-  async store(ctx: HttpContext) {
-    const { signIn, request, serialize } = ctx
+  async store({ signIn, request, serialize }: HttpContext) {
     if (isMultipartContentType(request.header('content-type'))) {
-      const companyId = await this.#uploads.readCompanyIdParam(ctx)
+      const companyId = await this.#uploads.readCompanyIdParam(request)
       // Authorize before reading any multipart bytes, keeping the DB transaction closed during I/O.
       await this.#currentActor.withActor(signIn, async (context) => {
         await this.#authorization.assertCompanyPermission(companyId, 'planning:write', context)
       })
-      const { entity, source } = await this.#uploads.readPreviewUpload(ctx)
+      const { entity, source } = await this.#uploads.readPreviewUpload(request)
       const result = await this.#currentActor.withActor(signIn, async (context) => {
         const { role } = await this.#authorization.assertCompanyPermission(
           companyId,
