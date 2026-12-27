@@ -52,11 +52,14 @@ export function admissionListQueryOptions(
 /** One admission request list: cursor page history and its own scoped read. */
 export function useAdmissionList(status: AdmissionQueueStatus, search: string, enabled: boolean) {
   const scope = useQueryScope()
-  const [pages, setPages] = useState<{ search: string; cursors: string[] }>({
+  // `matched`: an earlier page of this search held rows, so an empty last page is not "no matches".
+  const [pages, setPages] = useState<{ search: string; cursors: string[]; matched: boolean }>({
     search,
     cursors: [],
+    matched: false,
   })
-  if (pages.search !== search) setPages({ search, cursors: [] })
+  if (pages.search !== search) setPages({ search, cursors: [], matched: false })
+  const matched = pages.search === search && pages.matched
   const cursors = pages.search === search ? pages.cursors : []
   const cursor = cursors.at(-1)
   const read = useQuery(
@@ -72,13 +75,15 @@ export function useAdmissionList(status: AdmissionQueueStatus, search: string, e
     )
   )
   const settled = read.isSuccess && !read.isPlaceholderData && !read.isFetching
+  // A search can pass through empty pages, so stepping back from its last one would loop.
   if (
+    search === '' &&
     settled &&
     cursors.length > 0 &&
     read.data.requests.length === 0 &&
     read.data.nextCursor === null
   ) {
-    setPages({ search, cursors: cursors.slice(0, -1) })
+    setPages({ search, cursors: cursors.slice(0, -1), matched })
   }
   const nextCursor = read.isPlaceholderData ? null : (read.data?.nextCursor ?? null)
   return {
@@ -88,9 +93,15 @@ export function useAdmissionList(status: AdmissionQueueStatus, search: string, e
     showingPreviousPage: read.isPlaceholderData,
     hasPrevious: cursors.length > 0,
     hasNext: nextCursor !== null,
-    showPrevious: () => setPages({ search, cursors: cursors.slice(0, -1) }),
+    matched,
+    showPrevious: () => setPages({ search, cursors: cursors.slice(0, -1), matched }),
     showNext: () => {
-      if (nextCursor !== null) setPages({ search, cursors: [...cursors, nextCursor] })
+      if (nextCursor === null) return
+      setPages({
+        search,
+        cursors: [...cursors, nextCursor],
+        matched: matched || (read.data?.requests.length ?? 0) > 0,
+      })
     },
   }
 }

@@ -147,8 +147,8 @@ the code, user stories and tests, not here.
   decision applies to all of them, and approval adds the person to the approving company only. A
   declined person can still be approved from **Declined** by any company. Invited people are listed
   only to their own company.
-- An approval does not record its company, so with more than one company a missed membership grant
-  is never retried and an operator approval cannot lead to a membership.
+- An Owner or Admin's approval records its company, so a missed membership grant is retried there. An
+  operator approval records none, so with more than one company it cannot lead to a membership.
 - Administrative password resets for other members are deferred (handled by operator CLI commands).
   Changing or resetting a password ends every session. Ownership transfer, full import,
   company-wide people anonymisation and self-account deletion each require a single-use,

@@ -71,6 +71,7 @@ export class ExampleDataService {
       companyId,
       referenceDate: capacitylens.fixedToday ?? today.date,
       weekStartsOn: company.weekStartsOn ?? 1,
+      workingDays: company.workingDays,
       now: new Date().toISOString(),
     })
     await this.#productRows.insertRows(trx, INSERT_ORDER, sample)

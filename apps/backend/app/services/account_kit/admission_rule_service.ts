@@ -1,6 +1,8 @@
 import { inject } from '@adonisjs/core'
+import db from '@adonisjs/lucid/services/db'
 import type {
   AccountUser,
+  AuthorizationContext,
   CredentialChangeContext,
   Trx,
 } from '@kevinjohn/adonisjs-account-kit/types'
@@ -38,45 +40,46 @@ export class AdmissionRuleService {
     return admission.isAdmitted(userId, trx)
   }
 
-  /**
-   * Whether the person holds the authorization to see admission requests: an admitted Owner or
-   * Admin of the named company, or of any active company when no company is specified.
-   */
-  async canDecideAdmission(userId: string, trx?: Trx, companyId?: string) {
-    if (!(await this.isAdmitted(userId, trx))) return false
-    if (companyId) {
-      const role = await this.#authorization.getActiveCompanyRole(userId, companyId, trx)
-      return Boolean(role && access.can(role, 'invitations:manage'))
-    }
+  /** The companies whose admission the actor may decide: the one in scope, or all they manage. */
+  async #listDecidableCompanyIds(actorId: string, context?: AuthorizationContext) {
     const manageable = await this.#authorization.listManageableCompanyIds(
-      userId,
+      actorId,
       'invitations:manage',
-      trx
+      context?.trx
     )
-    return manageable.length > 0
+    return context?.scope ? manageable.filter((id) => id === context.scope) : manageable
+  }
+
+  /** The companies each person belongs to, active or suspended. */
+  async listCompanyIdsByUser(userIds: string[], client: Pick<Trx, 'from'>) {
+    const rows = await client
+      .from(access.config.membershipsTable)
+      .whereIn('user_id', userIds)
+      .select('user_id', 'scope_id')
+    return Map.groupBy(
+      rows.map((row) => ({ userId: String(row.user_id), companyId: String(row.scope_id) })),
+      (row) => row.userId
+    )
   }
 
   /**
    * Owners and Admins decide admission, never for someone their role cannot administer and never
-   * across companies the actor does not manage.
+   * across companies the actor does not manage. Account Admission runs these inside the
+   * transaction that acts on the answer, with the named company as `context.scope`.
    */
-  readonly admissionAuthorize: AdmissionAuthorizeCallbacks = {
+  readonly admissionAuthorize: Required<AdmissionAuthorizeCallbacks> = {
     decide: async (actor, userId, context) => {
       const trx = context?.trx
       const actorId = String(actor.id)
       const subjectId = String(userId)
-      const manageable = await this.#authorization.listManageableCompanyIds(
-        actorId,
-        'invitations:manage',
-        trx
-      )
-      if (manageable.length === 0) return false
+      const decidable = await this.#listDecidableCompanyIds(actorId, context)
+      if (decidable.length === 0) return false
       const subjectMemberships = await access.memberships.listForUser(subjectId, trx)
       if (subjectMemberships.length === 0) return true
       const isSelf = actorId === subjectId
       for (const membership of subjectMemberships) {
         const companyId = String(membership.scopeId)
-        if (!manageable.includes(companyId)) continue
+        if (!decidable.includes(companyId)) continue
         const actorRole = await this.#authorization.getActiveCompanyRole(actorId, companyId, trx)
         if (!actorRole || !access.can(actorRole, 'invitations:manage')) continue
         if (
@@ -88,8 +91,22 @@ export class AdmissionRuleService {
       }
       return false
     },
-    // The Kit checks the decider's own admission; listing, which discloses addresses, needs the same.
-    list: async (actor, context) => this.canDecideAdmission(String(actor.id), context?.trx),
+    list: async (actor, context) => {
+      const decidable = await this.#listDecidableCompanyIds(String(actor.id), context)
+      return decidable.length > 0
+    },
+    // Open sign-ups belong to no company and are listed to every one.
+    filterList: async (actor, records, context) => {
+      const decidable = await this.#listDecidableCompanyIds(String(actor.id), context)
+      const companies = await this.listCompanyIdsByUser(
+        records.map((record) => String(record.userId)),
+        context?.trx ?? db
+      )
+      return records.filter((record) => {
+        const joined = companies.get(String(record.userId))
+        return !joined || joined.some(({ companyId }) => decidable.includes(companyId))
+      })
+    },
   }
 
   /**

@@ -61,10 +61,9 @@ withdraw the approval with `admission:revoke`. The person then appears under **N
 where an Owner or Admin of the right company can approve them. The command refuses anyone who is
 already a member; suspend them instead.
 
-The same applies when an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS`
-allows their address. With one company the person joins once the address is allowed. With more than
-one they do not, and the server logs `ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN` when they check
-their access. Allow the domain before anyone approves them.
+When an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` allows their
+address, the person joins the approving company at their next access check after the address is
+allowed.
 
 SQL audit records remain active for every installation; no setting disables them.
 

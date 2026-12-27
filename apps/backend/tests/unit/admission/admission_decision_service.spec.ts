@@ -6,7 +6,10 @@ import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { E_ACCOUNT_KIT_UNVERIFIED_EMAIL } from '@kevinjohn/adonisjs-account-kit/errors'
-import { AdmissionDecisionService } from '#services/admission/admission_decision_service'
+import {
+  ADMISSION_PAGE_READS,
+  AdmissionDecisionService,
+} from '#services/admission/admission_decision_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
 import NotFoundException from '#exceptions/not_found_exception'
 import ValidationRefusalException from '#exceptions/validation_refusal_exception'
@@ -110,20 +113,18 @@ test.group('admission decision service', (group) => {
     await assert.rejects(() => live({ trx: {} }), E_ACCOUNT_KIT_UNVERIFIED_EMAIL)
   })
 
-  test('without a search, one Account Admission page of 25 answers as it is', async ({
+  test('a short package page is filled from the next one, up to 25 rows', async ({
     assert,
     cleanup,
   }) => {
     const inputs: { status?: string; cursor?: string; limit?: number }[] = []
-    // A package page may hold fewer rows than its limit while a cursor still follows.
-    const page = {
-      items: [{ userId: 10, email: 'stephanie.brown@wayne.example' }],
-      nextCursor: 'page-3',
-    }
+    const row = (userId: number) => ({ userId, email: `person${userId}@wayne.example` })
     const fake = await fakeAdmission(app, {
       list: async (input: { status?: string; cursor?: string; limit?: number }) => {
         inputs.push({ status: input.status, cursor: input.cursor, limit: input.limit })
-        return page
+        return input.cursor === 'page-2'
+          ? { items: [row(10)], nextCursor: 'page-3' }
+          : { items: Array.from({ length: 24 }, (_, index) => row(11 + index)), nextCursor: 'more' }
       },
     } as never)
     cleanup(() => fake.restore())
@@ -136,54 +137,64 @@ test.group('admission decision service', (group) => {
       cursor: 'page-2',
     })
 
-    assert.strictEqual(answered, page)
-    assert.deepEqual(inputs, [{ status: 'rejected', cursor: 'page-2', limit: 25 }])
+    assert.lengthOf(answered.items, 25)
+    assert.equal(answered.nextCursor, 'more')
+    assert.deepEqual(inputs, [
+      { status: 'rejected', cursor: 'page-2', limit: 25 },
+      { status: 'rejected', cursor: 'page-3', limit: 24 },
+    ])
   })
 
-  test('a search keeps matching emails, ignoring case, across package pages until a page of matches', async ({
+  test('a search reads only the rows it has room for, and stops at the read cap', async ({
     assert,
     cleanup,
   }) => {
-    const row = (userId: number, email: string) => ({ userId, email })
-    const pages: Record<string, { items: ReturnType<typeof row>[]; nextCursor: string | null }> = {
-      first: {
-        items: [row(1, 'Kara.Danvers@Catco.example'), row(2, 'jean.grey@xavier.example')],
-        nextCursor: 'p2',
-      },
-      // An empty page with a cursor does not end the listing.
-      p2: { items: [], nextCursor: 'p3' },
-      p3: {
-        items: Array.from({ length: 25 }, (_, index) =>
-          row(10 + index, `kara${index}@catco.example`)
-        ),
-        nextCursor: 'p4',
-      },
-      p4: { items: [row(40, 'kara.zor-el@catco.example')], nextCursor: null },
-    }
-    const cursors: (string | undefined)[] = []
+    // Sixty people, every third one a match; the cursor is the index of the next row.
+    const people = Array.from({ length: 60 }, (_, index) => ({
+      userId: index,
+      email: index % 3 === 0 ? `Kara${index}@catco.example` : `jean${index}@xavier.example`,
+    }))
+    let reads = 0
     const fake = await fakeAdmission(app, {
-      list: async (input: { cursor?: string; limit?: number }) => {
-        assert.equal(input.limit, 25)
-        cursors.push(input.cursor)
-        return pages[input.cursor ?? 'first']
+      list: async ({ cursor = '0', limit = 25 }: { cursor?: string; limit?: number }) => {
+        reads++
+        const end = Number(cursor) + limit
+        return {
+          items: people.slice(Number(cursor), end),
+          nextCursor: end < people.length ? String(end) : null,
+        }
       },
     } as never)
     cleanup(() => fake.restore())
     const service = await app.container.make(AdmissionDecisionService)
+    const readAll = async (search: string) => {
+      const pages: unknown[][] = []
+      let cursor: string | undefined
+      do {
+        reads = 0
+        const page = await service.listRequests({ actorId: 1, current, search, cursor })
+        assert.isAtMost(reads, ADMISSION_PAGE_READS)
+        assert.isAtMost(page.items.length, 25)
+        pages.push(page.items.map((item) => item.userId))
+        cursor = page.nextCursor ?? undefined
+      } while (cursor)
+      return pages
+    }
 
-    const filled = await service.listRequests({ actorId: 1, current, search: 'KARA' })
-    assert.deepEqual(cursors, [undefined, 'p2', 'p3'])
-    assert.lengthOf(filled.items, 26)
-    assert.equal(filled.items[0]?.email, 'Kara.Danvers@Catco.example')
-    assert.equal(filled.nextCursor, 'p4')
-
-    cursors.length = 0
-    const sparse = await service.listRequests({ actorId: 1, current, search: 'grey' })
-    assert.deepEqual(cursors, [undefined, 'p2', 'p3', 'p4'])
+    // Following the cursors returns every match once.
+    const matches = await readAll('KARA')
     assert.deepEqual(
-      sparse.items.map((item) => item.userId),
-      [2]
+      matches.flat(),
+      people.filter(({ email }) => email.startsWith('Kara')).map(({ userId }) => userId)
     )
-    assert.isNull(sparse.nextCursor)
+
+    // Without a match, the read cap ends the page early and the cursor continues it.
+    people.push(
+      ...Array.from({ length: 25 * ADMISSION_PAGE_READS }, (_, index) => ({
+        userId: 60 + index,
+        email: `jean${60 + index}@xavier.example`,
+      }))
+    )
+    assert.deepEqual(await readAll('bruce'), [[], []])
   })
 })

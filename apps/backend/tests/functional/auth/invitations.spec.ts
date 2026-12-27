@@ -5,10 +5,7 @@ import User from '#models/user'
 import limiter from '@adonisjs/limiter/services/main'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
-import {
-  E_ACCOUNT_KIT_DELIVERY,
-  E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED,
-} from '@kevinjohn/adonisjs-account-kit/errors'
+import { E_ACCOUNT_KIT_DELIVERY } from '@kevinjohn/adonisjs-account-kit/errors'
 import env from '#start/env'
 import { resetState } from '#tests/helpers/state_fixture'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -422,21 +419,17 @@ test.group('company invitations', (group) => {
     assert.deepEqual(accepted.body().data, { accepted: true, signInRequired: true })
   })
 
-  test('accepting an invitation for an existing identity keeps the product 409 response', async ({
+  test('accepting an invitation for an address that already has an unconfirmed account says so', async ({
     client,
-    cleanup,
     assert,
   }) => {
-    const fake = await fakeAccountKit(app, {
-      invitations: {
-        accept: async () => {
-          throw new E_ACCOUNT_KIT_REGISTRATION_EMAIL_ALREADY_REGISTERED()
-        },
-      },
-    })
-    cleanup(() => fake.restore())
+    using mail = captureMail()
+    const ownerUser = await User.findOrFail(await company())
+    await expectStatus(invite(client, ownerUser, invitee), 201)
+    // Open sign-up created the account after the invitation was sent; its address is unconfirmed.
+    await createIdentity(invitee, { verified: false, admitted: false })
 
-    const response = await accept(client, 'existing-identity-token')
+    const response = await accept(client, mail.tokenFor(invitee))
 
     response.assertStatus(409)
     assert.deepEqual(response.body(), {

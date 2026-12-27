@@ -40,9 +40,8 @@ account service or database.
   is disabled; the operator approves a waiting account with `admission:approve`.
 - **Join.** An Owner or Admin's approval grants the membership with the assignable role in recorded
   invitation evidence, or Viewer, and audits it against the approver. A grant that fails after the
-  approval commits is made on the person's next session read while the installation has one company.
-  With more than one, nothing is granted, because the approval does not record its company, and the
-  join step is refused. With one company, a person still without a
+  approval commits is made on the person's next session read, for the company recorded with the
+  approval. While the installation has one company, a person still without a
   membership after an operator approval can join with the same role after
   verifying the address and meeting the configured admission requirements. A suspended member needs a manager to restore their membership.
 - **Credential changes.** `onCredentialsChangedTransaction` records the change against every company

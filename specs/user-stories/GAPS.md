@@ -26,12 +26,6 @@ of every implementation guarantee.
   timestamp and still requires the row to be archived on Restore. Decide whether the archive read
   must carry a version for the operator's original selection.
 
-- **An admission search can return more than 25 requests at once.** The
-  [management list decision](../decisions.md#product) sets 25 rows per page.
-  [The admission search service](../../apps/backend/app/services/admission/admission_decision_service.ts)
-  keeps every email match from each complete package page until it has at least 25 matches or the
-  queue ends, so a response can contain up to 49 matches. The unfiltered queue reads one package
-  page at a time. Decide how to keep the 25-row limit while preserving the remaining matches.
 - **The empty admission card hides search.** The [management list decision](../decisions.md#product)
   says server-paged queues always show search. [Waiting for approval](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   leaves the card visible when all queues are empty and hides its search. Clarify whether the

@@ -36,6 +36,10 @@ export default defineConfig((app) => {
           const rules = await admissionRules()
           return rules.admissionAuthorize.list(actor, context)
         },
+        filterList: async (actor, records, context) => {
+          const rules = await admissionRules()
+          return rules.admissionAuthorize.filterList(actor, records, context)
+        },
       },
     },
   }

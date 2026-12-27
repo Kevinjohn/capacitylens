@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { isPresetColor } from '@capacitylens/shared/lib/color'
 import { calculateDayIndex, getWeekday } from '@capacitylens/shared/lib/dateMath'
 import { createEmptyAppData } from '@capacitylens/shared/types/entities'
-import type { AppData } from '@capacitylens/shared/types/entities'
+import type { AppData, Weekday } from '@capacitylens/shared/types/entities'
 import {
   buildCompanyExport,
   parseCompanyExport,
@@ -68,10 +68,40 @@ test.group('buildExampleCompany', () => {
     }
   })
 
-  test("lands on the company's own week when weeks start on Sunday", ({ assert }) => {
+  test("places every row on the company's own working days", ({ assert }) => {
     const sunday = '2031-09-14'
-    const { allocations } = buildExample({ referenceDate: sunday, weekStartsOn: 0 })
-    assert.strictEqual(allocations.map((row) => row.startDate).sort()[0], '2031-09-15')
+    const cases = [
+      { input: { weekStartsOn: 0 as const }, days: [0, 1, 2, 3, 4], first: sunday },
+      { input: { weekStartsOn: 1 as const }, days: [1, 2, 3, 4, 5], first: '2031-09-15' },
+      {
+        input: { workingDays: [2, 3, 4, 5] as Weekday[] },
+        days: [2, 3, 4, 5],
+        first: '2031-09-16',
+      },
+    ]
+    for (const { input, days, first } of cases) {
+      const { allocations, resources, timeOff } = buildExample(input)
+      assert.strictEqual(allocations.map((row) => row.startDate).sort()[0], first)
+      for (const row of [...allocations, ...timeOff]) {
+        assert.include(days, getWeekday(row.startDate))
+        assert.include(days, getWeekday(row.endDate))
+      }
+      for (const person of resources) assert.deepEqual(person.workingDays, days)
+    }
+  })
+
+  test('keeps the usual Monday to Friday fortnight', ({ assert }) => {
+    const { allocations, timeOff } = buildExample()
+    assert.deepEqual(
+      [...allocations, ...timeOff].map((row) => [row.startDate, row.endDate]),
+      [
+        ['2031-09-15', '2031-09-18'],
+        ['2031-09-19', '2031-09-19'],
+        ['2031-09-22', '2031-09-24'],
+        ['2031-09-16', '2031-09-23'],
+        ['2031-09-25', '2031-09-26'],
+      ]
+    )
   })
 })
 
