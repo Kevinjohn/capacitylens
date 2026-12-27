@@ -177,8 +177,8 @@ The matrix keeps every historical story discoverable by status.
 - **Admission reversal:** the [approval panel](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
   describe those rendered actions. **Members** offers **Approve access** for a member whose approval is
-  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action. The [command registration](../../apps/backend/adonisrc.ts) also excludes
-  `admission:revoke`. [Cancelling a waiting setup approval](installation/US-INS-24-recover-bootstrap.md)
+  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action. The operator's
+  [`admission:revoke`](installation/US-INS-09-approve-admission.md) withdraws an approval only from someone who has not joined a company. [Cancelling a waiting setup approval](installation/US-INS-24-recover-bootstrap.md)
   cannot withdraw an existing account decision.
 
 ## Coverage omissions addressed

@@ -11,6 +11,7 @@ import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import { sqlTimestamp } from '@kevinjohn/adonisjs-account-kit/transaction'
 import env from '#start/env'
+import { execCommand } from '#tests/helpers/auth/commands'
 import User from '#models/user'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -879,9 +880,10 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: personId, scope_id: companyB })
   })
 
-  test('an operator approval leaves a person unable to join or be approved in several companies', async ({
+  test('an operator approval in several companies can be withdrawn so a company can approve the person', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     await resetState(false)
     await clearIdentities()
@@ -905,13 +907,23 @@ test.group('multi-company creation and isolation', (group) => {
       ).send()
       assert.deepEqual(listed.body().data, [])
     }
-    const approved = await signedInAs(
-      client.visit('api.admission_decisions.store', { userId: personId }),
-      owner
-    )
-      .json({ decision: 'approve', companyId })
-      .send()
-    approved.assertStatus(409)
-    assert.equal(firstError(approved).code, 'E_ADMISSION_INVALID_TRANSITION')
+    const approve = () =>
+      signedInAs(client.visit('api.admission_decisions.store', { userId: personId }), owner)
+        .json({ decision: 'approve', companyId })
+        .send()
+    const refused = await approve()
+    refused.assertStatus(409)
+    assert.equal(firstError(refused).code, 'E_ADMISSION_INVALID_TRANSITION')
+
+    const withdrawn = await execCommand('admission:revoke', ['Open@Example.com'])
+    withdrawn.assertSucceeded()
+    const approved = await approve()
+    approved.assertStatus(200)
+    await dbAssert.assertHas('memberships', { user_id: personId, scope_id: companyId })
+
+    // Once a member, only Suspend cuts them off.
+    const member = await execCommand('admission:revoke', ['open@example.com'])
+    member.assertFailed()
+    assert.isTrue(await admission.isAdmitted(personId))
   })
 })

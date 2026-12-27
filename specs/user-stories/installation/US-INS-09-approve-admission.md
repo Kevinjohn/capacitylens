@@ -12,7 +12,7 @@ As a hosting operator, I want to approve an eligible account when no Owner or Ad
 ## Acceptance criteria
 
 - Use `admission:approve <email>` when an existing account needs approval and no Owner or Admin can provide it. The command takes the account email; it does not create an identity or set a password.
-- The approval is admission evidence only. It does not create company membership or a resource link. The person signs in and selects **Join company** if they have no membership. This works only while the installation has one company; with more than one, joining is refused with 409 because the approval names no company. The person is then already approved, so they are not listed under **Waiting for approval**, an Owner or Admin's **Approve** is refused, and no command withdraws the approval (`admission:revoke` is not registered). An Owner or Admin has to invite them at a different address. With more than one company, use the command only for someone who already has a membership. An Owner or Admin still needs to link them to a schedulable person.
+- The approval is admission evidence only. It does not create company membership or a resource link. The person signs in and selects **Join company** if they have no membership. This works only while the installation has one company; with more than one, joining is refused with 409 because the approval names no company. The person is then already approved, so they are not listed under **Waiting for approval** and an Owner or Admin's **Approve** is refused. `admission:revoke <email>` withdraws the approval, and the person moves to **Needs re-approval**, where a company can approve them. It refuses a person with any membership, active or suspended: [Suspend](../team/US-TEAM-14-suspend-member.md) is the only way to cut off a member. An Owner or Admin still needs to link them to a schedulable person.
 - The command records operator approval if approval is required and the account can be resolved. It does not first test the configured email-domain or verification requirements; either can still block the account's later admission check. The registered `admission:grant-invitation` command refuses because this installation does not require invitation evidence.
 - If the target is refused, resolve the admission reason or ask an Owner/Admin to use the ordinary **Waiting for approval** flow where available.
 
@@ -27,6 +27,6 @@ flowchart TD
   check -->|Admitted| signIn["Person signs in and checks access"]
   signIn -->|Already a member| company["Open company with current membership"]
   signIn -->|No membership, one company| join["Select Join company"]
-  signIn -->|No membership, several companies| refused["Joining is refused; an Owner or Admin invites a different address"]
+  signIn -->|No membership, several companies| refused["Joining is refused; the operator runs admission:revoke and an Owner or Admin approves the person"]
   join --> link["Owner/Admin links member to a scheduled person if needed"]
 ```
