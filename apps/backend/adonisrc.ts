@@ -36,7 +36,7 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-sqlite-backup/commands'),
     () => import('@adonisjs/session/commands'),
     defineCommands({ exclude: ['account-kit:reset-link'] }),
-    // Approval is for joining: Suspend is the one way to cut off a member (#2744).
+    // Replaced by commands/admission_revoke.ts, which refuses members (#2744).
     defineAdmissionCommands({ exclude: ['admission:revoke'] }),
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@kevinjohn/adonisjs-masquerade/commands'),

@@ -138,8 +138,9 @@ the code, user stories and tests, not here.
   by atomic transfer, demoting the former Owner to Admin).
 - Members and schedulable Resources are separate records linked explicitly: adding a Resource never
   grants access, and inviting a member never creates a Resource.
-- Admission approval is for joining only; **Suspend** is the only way to cut off a member (no
-  admission revocation). When SMTP is unconfigured, address confirmation and password reset are
+- Admission approval is for joining only; **Suspend** is the only way to cut off a member. The
+  operator's `admission:revoke` withdraws an approval only from someone who has not joined a company,
+  and refuses members. When SMTP is unconfigured, address confirmation and password reset are
   refused while invitations fall back to a one-time copyable link in the UI.
 - Open sign-ups share one queue across every company on the installation (owner, 2026-12-26; may be
   revisited). A person who signs up without an invitation is listed to every company, the first

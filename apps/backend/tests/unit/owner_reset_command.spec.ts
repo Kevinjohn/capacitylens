@@ -9,10 +9,7 @@ import {
 const args = ['owner:reset-password', 'bruce@wayne.example', '--confirm-server-stopped']
 
 test.group('owner reset command', () => {
-  test('the unaudited reset-link and the approval withdrawal commands are not registered', ({
-    assert,
-    test: t,
-  }) => {
+  test('the unaudited reset-link command is not registered', ({ assert, test: t }) => {
     t.timeout(90000)
     const f = operatorFixture()
     try {
@@ -21,11 +18,9 @@ test.group('owner reset command', () => {
       assert.include(discovered.output, 'owner:reset-password')
       assert.include(discovered.output, 'admission:bootstrap')
       assert.notInclude(discovered.output, 'account-kit:reset-link')
-      // Approval is for joining: Suspend is the one way to cut off a member (#2744).
       assert.include(discovered.output, 'admission:approve')
-      assert.notInclude(discovered.output, 'admission:revoke')
-      const withdrawal = f.command(['admission:revoke', '--help'])
-      assert.notEqual(withdrawal.status, 0, withdrawal.output)
+      // The product's own command, which refuses members (#2744), not Account Admission's.
+      assert.include(discovered.output, 'Withdraw the approval of a person who has not joined')
 
       const attempted = f.command(['account-kit:reset-link', '--help'])
       assert.notEqual(attempted.status, 0, attempted.output)
