@@ -168,12 +168,6 @@ export function publishBootstrapCompanySummaries(
   isCurrent: () => boolean
 ): void {
   if (!isCurrent() || !isRecord(companies)) return
-  if (companies.ambiguous === true) {
-    bootstrapHandoff = null
-    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
-    useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
-    return
-  }
   const parsed = parseCompanySummaryList(companies.items)
   if (parsed.droppedCount > 0 && isCurrent()) {
     useStore.getState().setNotice(m.company_directory_incomplete(), 'warning')

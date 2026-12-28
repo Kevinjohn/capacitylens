@@ -3,7 +3,7 @@
 As a signed-in person, I want to check which account I am using so that I can recognise my own sign-in.
 
 **Status:** Current
-**Access:** Signed-in person who can open the app after the account and setup gates, including with no active company when the company directory is unambiguous.
+**Access:** Signed-in person who can open the app after the account and setup gates, including with no active company.
 **Entry:** Account
 **Documentation:** [Account](../../docs/using/account.md)
 **Source:** [AccountView.tsx](../../../apps/frontend/src/components/account/AccountView.tsx)
@@ -22,6 +22,5 @@ flowchart TD
   gate{"Can I open the app?"} -->|Email confirmation, admission or join gate| limited["Read the access step and signed-in email if available"]
   gate -->|Company setup required| setup["See Set up your company and Sign out"]
   gate -->|Yes, with or without an active company| open["Choose Account in the sidebar footer"]
-  gate -->|Company directory ambiguous| recovery["Read the installation error instead of opening Account"]
   open --> details["Review my name, email and avatar, including while viewing as someone else"]
 ```

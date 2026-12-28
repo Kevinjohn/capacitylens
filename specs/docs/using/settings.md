@@ -259,7 +259,7 @@ Your signed-in identity, password controls and **Sign out** are on the
 
 ## If a company won't load
 
-If the company directory fails to load, is ambiguous, or shows no active membership, the app shows
+If the company directory fails to load or shows no active membership, the app shows
 **No company access** with your email and the reason. Select **Check again** to retry, or **Sign
 out**. If the company is selected and its planning data fails to load, the app shows a planning
 error in the shell.

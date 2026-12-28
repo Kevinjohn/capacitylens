@@ -151,7 +151,6 @@ export type CompanySummariesLoadState = 'idle' | 'loading' | 'loaded' | 'failed'
 type SetCompanySummariesOptions = {
   list: CompanySummary[]
   complete?: boolean | undefined
-  ambiguous?: boolean | undefined
 }
 type SetDirtyFormSourceOptions = { source: symbol; dirty: boolean }
 type SetUtilisationPrefOptions = { key: keyof UtilisationPreferences; value: boolean }
@@ -175,8 +174,6 @@ export interface StoreState extends StoreEntityActions {
   /** Whether the published directory was wholly valid. A partial response cannot prove uniqueness.
    * Transient and never persisted. */
   companySummariesComplete: boolean
-  /** A server directory read found multiple installation companies. Kept until an authoritative refresh/reset. */
-  companySummariesAmbiguous: boolean
   /** Planning cache metadata. Page-local. */
   planning: PlanningCacheMetadata
   /** Client-side schedule undo/redo availability for recent allocation and time-off changes. */

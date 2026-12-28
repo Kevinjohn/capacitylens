@@ -6,7 +6,6 @@ import { PageLoadingState } from './common/LoadingState'
 interface AppEntryGateProps {
   hydrated: boolean
   hasActiveCompany: boolean
-  ambiguousCompanyDirectory: boolean
   allowWithoutActiveCompany: boolean
   children: ReactNode
 }
@@ -15,13 +14,12 @@ interface AppEntryGateProps {
 export function AppEntryGate({
   hydrated,
   hasActiveCompany,
-  ambiguousCompanyDirectory,
   allowWithoutActiveCompany,
   children,
 }: AppEntryGateProps) {
   if (!hydrated) return <PageLoadingState />
 
-  if (ambiguousCompanyDirectory || (!hasActiveCompany && !allowWithoutActiveCompany)) {
+  if (!hasActiveCompany && !allowWithoutActiveCompany) {
     return (
       <>
         <CompanyAccessRecovery />

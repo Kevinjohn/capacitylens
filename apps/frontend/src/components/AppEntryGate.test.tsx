@@ -8,14 +8,12 @@ beforeEach(() => {
     companySummaries: [],
     companySummariesComplete: false,
     companySummariesLoadState: 'idle',
-    companySummariesAmbiguous: false,
   })
 })
 
 const baseProps = {
   hydrated: true,
   hasActiveCompany: true,
-  ambiguousCompanyDirectory: false,
   allowWithoutActiveCompany: false,
   children: <div>application shell</div>,
 }
@@ -29,11 +27,11 @@ describe('AppEntryGate', () => {
   })
 
   it('cancels a stale stage focus frame when the application mounts', () => {
-    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
+    useStore.getState().setCompanySummaries({ list: [] })
     const request = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(23)
     const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined)
     try {
-      const view = render(<AppEntryGate {...baseProps} ambiguousCompanyDirectory />)
+      const view = render(<AppEntryGate {...baseProps} hasActiveCompany={false} />)
       view.rerender(<AppEntryGate {...baseProps} />)
 
       expect(cancel).toHaveBeenCalledWith(23)
@@ -48,25 +46,5 @@ describe('AppEntryGate', () => {
 
     expect(screen.getByText('application shell')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Choose a company' })).not.toBeInTheDocument()
-  })
-
-  it('shows company-directory ambiguity even on the personal Account route', async () => {
-    useStore.getState().setCompanySummaries({
-      list: [
-        { id: 'a-studio', name: 'Wayne Enterprises', role: 'owner' },
-        { id: 'a-loft', name: 'Stark Industries', role: 'viewer' },
-      ],
-    })
-    render(
-      <AppEntryGate
-        {...baseProps}
-        hasActiveCompany={false}
-        allowWithoutActiveCompany
-        ambiguousCompanyDirectory
-      />
-    )
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(screen.queryByText('application shell')).not.toBeInTheDocument()
   })
 })

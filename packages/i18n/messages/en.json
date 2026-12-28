@@ -1014,7 +1014,6 @@
   "auth_service_invalid_response": "The authentication service returned an invalid response.",
   "auth_check_failed": "Authentication check failed ({status}).",
   "auth_verify_session_failed": "Unable to verify your session",
-  "company_directory_ambiguous": "This installation has more than one company. Contact your administrator to resolve it.",
   "account_access_no_company_invite": "Ask an admin for an invite to join an existing company.",
   "company_access_heading": "No company access",
   "company_directory_retry": "Could not verify company access. Select Check again to retry.",

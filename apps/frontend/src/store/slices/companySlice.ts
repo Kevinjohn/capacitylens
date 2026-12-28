@@ -12,7 +12,6 @@ type CompanySlice = Pick<
   | 'companySummaries'
   | 'companySummariesComplete'
   | 'companySummariesLoadState'
-  | 'companySummariesAmbiguous'
   | 'setActiveCompany'
   | 'setCompanySummaries'
 >
@@ -25,7 +24,6 @@ export function createCompanySlice(): StateCreator<StoreState, [], [], CompanySl
     companySummaries: [],
     companySummariesComplete: false,
     companySummariesLoadState: 'idle',
-    companySummariesAmbiguous: false,
 
     setActiveCompany: (rawId) => {
       const known =
@@ -59,12 +57,11 @@ export function createCompanySlice(): StateCreator<StoreState, [], [], CompanySl
       })
     },
 
-    setCompanySummaries: ({ list, complete = true, ambiguous = false }) => {
+    setCompanySummaries: ({ list, complete = true }) => {
       set({
         companySummaries: list,
         companySummariesComplete: complete,
-        companySummariesAmbiguous: ambiguous,
-        companySummariesLoadState: ambiguous ? 'failed' : 'loaded',
+        companySummariesLoadState: 'loaded',
       })
     },
   })
