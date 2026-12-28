@@ -33,18 +33,21 @@ interface DocumentTitleInput {
   activeLanguage: StoreState['data']['companies'][number]['language'] | undefined
   activeLanguagePending: boolean
   pathname: string
+  /** False while the No company access screen replaces the page and names the document itself. */
+  pageShown: boolean
 }
 
 /** Names the document after the current section. */
 export function useDocumentTitle(input: DocumentTitleInput) {
-  const { activeLanguage, activeLanguagePending, pathname } = input
+  const { activeLanguage, activeLanguagePending, pathname, pageShown } = input
   const activeLocale = useLocale()
   useEffect(() => {
+    if (!pageShown) return
     void activeLocale
     // Titles name every route, visible or not: a guarded route redirects on its own.
     const match = APP_ROUTES.find(({ to }) => matchPath({ path: to, end: true }, pathname) !== null)
     document.title = match ? `${match.label()} · ${APP_NAME}` : APP_NAME
-  }, [pathname, activeLanguage, activeLanguagePending, activeLocale])
+  }, [pathname, pageShown, activeLanguage, activeLanguagePending, activeLocale])
 }
 
 /** Warns before unload while a form is dirty or a planning write is pending. */

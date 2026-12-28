@@ -15,7 +15,14 @@ import { PageLoadingState } from '@/components/common/LoadingState'
 export function CompanyAccessRecovery() {
   const complete = useStore((state) => state.companySummariesComplete)
   const loadState = useStore((state) => state.companySummariesLoadState)
-  const loading = loadState === 'idle' || loadState === 'loading'
+  // A complete directory with a company in it is about to be entered, so nothing is wrong yet.
+  const opening = useStore(
+    (state) =>
+      state.companySummariesComplete &&
+      state.companySummaries.length > 0 &&
+      state.masquerade.kind === 'inactive'
+  )
+  const loading = opening || loadState === 'idle' || loadState === 'loading'
 
   const { user, signOut, refreshAuth } = useAuth()
   const [checking, setChecking] = useState(false)
@@ -48,9 +55,7 @@ export function CompanyAccessRecovery() {
   }
   if (loading) return <PageLoadingState />
   const message =
-    loadState === 'failed' || !complete
-      ? m.company_directory_retry()
-      : m.account_access_no_company_invite()
+    loadState === 'failed' || !complete ? m.company_directory_retry() : m.company_access_inactive()
   return (
     <div className="flex min-h-full items-center justify-center bg-canvas p-6">
       <main className="w-full max-w-md" data-testid="company-access-recovery">
