@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useCompanySummaries } from '@/auth/useCompanySummaries'
+import { refreshCompanySummaries, useCompanySummaries } from '@/auth/useCompanySummaries'
 import { createDeferred } from '@/test/createDeferred'
 import { AuthContext } from '@/auth/authContext'
 import { useStore } from '@/store/useStore'
@@ -31,13 +31,30 @@ describe('Company access recovery', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('shows a server 409 ambiguity response even when its directory is incomplete', () => {
-    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
-    render(<CompanyAccessRecovery />)
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'This installation has more than one company. Contact your administrator to resolve it.'
+  it('asks to check again, without a wrong reason, when an out-of-date view-as session is refused', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          {
+            errors: [
+              { code: 'E_MASQUERADE_CONTEXT_CHANGED', message: 'Masquerade context changed' },
+            ],
+          },
+          { status: 409 }
+        )
+      )
     )
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    const list = [{ id: 'a-studio', name: 'Wayne Enterprises', role: 'owner' as const }]
+    useStore.getState().setCompanySummaries({ list })
+    useStore.getState().setNotice(null)
+
+    await refreshCompanySummaries()
+    render(<CompanyAccessRecovery />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not verify company access.')
+    expect(useStore.getState().notice).toBeNull()
+    expect(useStore.getState().companySummaries).toEqual(list)
   })
 
   it('shows the server membership guidance if no company is available', () => {

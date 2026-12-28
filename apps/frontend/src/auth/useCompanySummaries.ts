@@ -94,11 +94,6 @@ export async function fetchCompanySummaries(requestOptions?: {
         }))
         return null
       }
-      if (result.failure.status === 409 && isCurrent()) {
-        bootstrapHandoff = null
-        useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
-        useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
-      }
       return null
     }
     const parsed = parseCompanySummaryList(result.data.data)
@@ -173,12 +168,6 @@ export function publishBootstrapCompanySummaries(
   isCurrent: () => boolean
 ): void {
   if (!isCurrent() || !isRecord(companies)) return
-  if (companies.ambiguous === true) {
-    bootstrapHandoff = null
-    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
-    useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
-    return
-  }
   const parsed = parseCompanySummaryList(companies.items)
   if (parsed.droppedCount > 0 && isCurrent()) {
     useStore.getState().setNotice(m.company_directory_incomplete(), 'warning')
@@ -205,7 +194,7 @@ export function readFreshBootstrapDirectory(userId: string | null): CompanySumma
   return state.companySummaries
 }
 
-/** Keeps the single-company directory current in the store when no company is active yet. */
+/** Keeps the company directory current in the store when no company is active yet. */
 export function useCompanySummaries(): void {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')

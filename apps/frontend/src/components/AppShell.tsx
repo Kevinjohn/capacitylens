@@ -41,7 +41,6 @@ function AppShellLoader() {
 type GatedAppProps = {
   hydrated: boolean
   hasActiveCompany: boolean
-  ambiguousCompanyDirectory: boolean
   allowWithoutActiveCompany: boolean
   activeCompanyId: ReturnType<typeof useStore.getState>['activeCompanyId']
   sidebarOpen: boolean
@@ -55,7 +54,6 @@ type GatedAppProps = {
 function GatedApp({
   hydrated,
   hasActiveCompany,
-  ambiguousCompanyDirectory,
   allowWithoutActiveCompany,
   activeCompanyId,
   sidebarOpen,
@@ -75,7 +73,6 @@ function GatedApp({
     <AppEntryGate
       hydrated={hydrated}
       hasActiveCompany={hasActiveCompany}
-      ambiguousCompanyDirectory={ambiguousCompanyDirectory}
       allowWithoutActiveCompany={allowWithoutActiveCompany}
     >
       <PermissionProvider>
@@ -186,7 +183,6 @@ export function AppShell() {
   const masqueradeBanner = buildMasqueradeBannerContent(masquerade)
   const companies = useStore((state) => state.data.companies)
   const companySummaries = useStore((state) => state.companySummaries)
-  const companySummariesAmbiguous = useStore((state) => state.companySummariesAmbiguous)
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   // Company summaries keep the company gate valid while the selected company's authoritative set is still loading. Child content remains behind its hydration gate.
   const activeCompany =
@@ -205,7 +201,6 @@ export function AppShell() {
       <GatedApp
         hydrated={hydrated}
         hasActiveCompany={activeCompany !== undefined}
-        ambiguousCompanyDirectory={companySummariesAmbiguous}
         allowWithoutActiveCompany={accountRoute || masquerade.kind === 'active'}
         activeCompanyId={activeCompanyId}
         sidebarOpen={sidebarOpen}

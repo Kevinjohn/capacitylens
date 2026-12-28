@@ -20,12 +20,10 @@ export const authenticatedUser = {
 }
 
 /** Company directory the stubbed `fetch` answers with; each test may change it. */
-export const companyDirectory: { response: CompanySummary[]; pending: boolean; refused: boolean } =
-  {
-    response: [],
-    pending: false,
-    refused: false,
-  }
+export const companyDirectory: { response: CompanySummary[]; pending: boolean } = {
+  response: [],
+  pending: false,
+}
 
 /**
  * Registers the shell hooks every AppShell suite shares. The caller passes its own mocked
@@ -49,7 +47,6 @@ export function setUpAppShellTests(syncLocaleFromCompany: Mock) {
       { id: DEFAULT_COMPANY_ID, name: 'Wayne Enterprises', role: 'owner' },
     ]
     companyDirectory.pending = false
-    companyDirectory.refused = false
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
@@ -59,21 +56,6 @@ export function setUpAppShellTests(syncLocaleFromCompany: Mock) {
         )
         if (url.pathname.replace(/\/$/, '') === '/api/v1/companies') {
           if (companyDirectory.pending) return new Promise<Response>(() => {})
-          // The server refuses the directory when the installation holds more than one company.
-          if (companyDirectory.refused) {
-            return Response.json(
-              {
-                errors: [
-                  {
-                    code: 'E_MULTIPLE_COMPANIES',
-                    message:
-                      'This installation has more than one company. Contact the administrator to resolve it.',
-                  },
-                ],
-              },
-              { status: 409 }
-            )
-          }
           return Response.json({
             data: companyDirectory.response.map(({ id, name, role, roleStatus }) =>
               roleStatus === 'unavailable'
