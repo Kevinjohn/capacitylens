@@ -6,7 +6,8 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import app from '@adonisjs/core/services/app'
-import { AuditService } from '#services/audit_service'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
+import { PlanningRevisionService } from '#services/planning_revision_service'
 import limiter from '@adonisjs/limiter/services/main'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
@@ -172,17 +173,18 @@ test.group('admission and membership completion', (group) => {
     const userId = await invitedIdentity('editor')
     const user = await User.findOrFail(userId)
     await expectStatus(as(user).post(api.visit('api.admission_requests.store')), 200)
-    // Fails once, after the approval and the membership are written.
+    // Fails once, after the approval, membership, audit entry and planning revision are written.
     let failures = 1
-    class FailingAudit extends AuditService {
-      async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
-        if (args[1].action === 'admission.completed' && failures-- > 0) {
-          throw new Error('audit unavailable')
-        }
-        return super.writeAudit(...args)
+    class FailingRevisions extends PlanningRevisionService {
+      override async advancePlanningRevision(
+        ...args: Parameters<PlanningRevisionService['advancePlanningRevision']>
+      ) {
+        const revision = await super.advancePlanningRevision(...args)
+        if (failures-- > 0) throw new Error('grant interrupted')
+        return revision
       }
     }
-    swap(AuditService, new FailingAudit())
+    swap(PlanningRevisionService, new FailingRevisions(new PlanningEventsService()))
     const before = await planningRevision()
     const approve = () =>
       as(ownerUser).post(api.visit('api.admission_decisions.store', { userId }), {
@@ -190,8 +192,13 @@ test.group('admission and membership completion', (group) => {
       })
 
     await expectStatus(approve(), 500)
+    assert.equal(failures, 0)
     assert.isFalse(await admission.isAdmitted(userId))
     await dbAssert.assertMissing('memberships', { user_id: userId })
+    await dbAssert.assertMissing('audit_entries', {
+      operation: 'admission.completed',
+      entity_id: userId,
+    })
     assert.equal(await planningRevision(), before)
 
     await expectStatus(approve(), 200)

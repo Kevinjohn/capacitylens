@@ -644,20 +644,37 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: openUserId, scope_id: companyB })
   })
 
-  test('approval joins the approving company even while admission still refuses the person', async ({
+  test("an Admin's approval joins their company at once, but opens it only once admission allows the person", async ({
     client,
+    assert,
     cleanup,
     db: dbAssert,
   }) => {
     await resetState(false)
     await clearIdentities()
     const approverId = await createIdentity('alice@alpha.example')
-    const chosen = await createFixtureCompanyForOwner(approverId, 'Alpha Studio')
+    const ownerId = await createIdentity('bob@beta.example')
+    const chosen = await createFixtureCompanyForOwner(ownerId, 'Alpha Studio')
+    await MembershipFactory.merge({ scopeId: chosen, userId: approverId, role: 'admin' }).create()
     const other = await createFixtureCompanyForOwner(approverId, 'Beta Agency')
     const userId = await createIdentity('refused@example.com', { admitted: false })
-    // As when the installation does not allow the person's email domain yet.
-    const fake = await fakeAdmission(app, { isAdmitted: async () => false })
+    const person = await User.findOrFail(userId)
+    // As when the installation does not allow this person's email domain yet.
+    const decide = admission.decide.bind(admission)
+    const isAdmitted = admission.isAdmitted.bind(admission)
+    const fake = await fakeAdmission(app, {
+      decide: async (user, trx) =>
+        String(user.id) === userId
+          ? {
+              admitted: false,
+              requirements: { domain: { met: false, reason: 'not_allowed' as const } },
+            }
+          : decide(user, trx),
+      isAdmitted: async (id, trx) => String(id) !== userId && isAdmitted(id, trx),
+    })
     cleanup(() => fake.restore())
+    const openCompany = () =>
+      signedInAs(client.visit('api.planning.show', { companyId: chosen }), person).send()
 
     const approved = await signedInAs(
       client.visit('api.admission_decisions.store', { userId }),
@@ -667,8 +684,20 @@ test.group('multi-company creation and isolation', (group) => {
       .send()
 
     approved.assertStatus(200)
-    await dbAssert.assertHas('memberships', { user_id: userId, scope_id: chosen, role: 'viewer' })
+    await dbAssert.assertHas('memberships', {
+      user_id: userId,
+      scope_id: chosen,
+      role: 'viewer',
+      status: 'active',
+    })
     await dbAssert.assertMissing('memberships', { user_id: userId, scope_id: other })
+    const refused = await openCompany()
+    refused.assertStatus(403)
+    assert.equal(firstError(refused).code, 'E_ADMISSION_REQUIRED')
+
+    fake.restore()
+    const opened = await openCompany()
+    opened.assertStatus(200)
   })
 
   test('a company-scoped request list pages by 25 and skips other companies people', async ({
