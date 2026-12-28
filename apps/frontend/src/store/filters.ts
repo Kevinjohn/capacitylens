@@ -41,18 +41,6 @@ export const buildEmptyFilters = (): ViewFilters & Extract<FilterLens, { lens: '
   showUnmatched: false,
 })
 
-/** Clear entity lenses while preserving search and display preferences. */
-export const clearEntityLenses = (filters: Filters): Filters => ({
-  ...filters,
-  ...NO_LENS,
-  disciplineId: null,
-})
-
-/** Check whether the project/client lens is active. */
-export function hasProjectClientLens(filters: Filters): boolean {
-  return filters.lens === 'clientProject'
-}
-
 /** Check whether any work lens is active for the show-unmatched view. */
 export function hasLensFilter(filters: Filters): boolean {
   return filters.lens !== 'none'

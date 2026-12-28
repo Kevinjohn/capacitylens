@@ -13,10 +13,7 @@ export type { AppDataKey, ScopedEntityKey } from './entityKeys.js'
 
 export {
   hasHourlyLoad,
-  isScopedEntityKey,
   isSupportedLanguage,
-  buildScopedTables,
-  clampHoursPerDay,
   clampWorkingHoursPerDay,
   isExternalResource,
   isCapacityTracked,

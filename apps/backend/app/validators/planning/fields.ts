@@ -51,15 +51,6 @@ export const calendarDate = () =>
       field.report('The {{ field }} field must be a valid calendar date.', 'date', field)
     })()
   )
-export const revision = () =>
-  number()
-    .min(0)
-    .use(
-      vine.createRule((value, _options, field) => {
-        if (Number.isSafeInteger(value)) return
-        field.report('The {{ field }} field must be a safe integer.', 'safeInteger', field)
-      })()
-    )
 /** A number within the field's inclusive range, reported in Vine's own sentences. */
 const numberInRange = (range: { min: number; max: number }) =>
   number().min(range.min).max(range.max)

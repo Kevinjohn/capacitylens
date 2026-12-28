@@ -5,8 +5,6 @@ import type {
   SegmentedDensity,
   SegmentedGeometry,
   SegmentedOption,
-  SegmentedSize,
-  SegmentedVariant,
 } from '@/components/common/SegmentedControl'
 import { buildProductFieldLayoutProps } from './buildProductFieldLayoutProps'
 import type { ProductFieldLayout } from './fieldTypes'
@@ -18,14 +16,11 @@ export function SegmentedField<T extends string | number>({
   onChange,
   options,
   ariaLabel,
-  controlClassName,
   geometry = 'gapped',
   fullWidth = false,
-  size = 'md',
   density = 'default',
   disabled = false,
   layout = 'stacked',
-  variant = 'recessed',
 }: {
   label: string
   value: T
@@ -33,22 +28,16 @@ export function SegmentedField<T extends string | number>({
   options: SegmentedOption<T>[]
   /** Optional accessible name when it intentionally differs from the visible label. */
   ariaLabel?: string
-  /** Optional layout classes for this field's segmented control. */
-  controlClassName?: string
   /** Visual relationship between items. */
   geometry?: SegmentedGeometry
   /** Give every option an equal-width cell across the available track width. */
   fullWidth?: boolean
-  /** Track/item scale. */
-  size?: SegmentedSize
   /** Named label spacing treatment. */
   density?: SegmentedDensity
   /** Disable every segment while preserving the selected value. */
   disabled?: boolean
   /** Opt-in compact row that stacks below the small viewport breakpoint. */
   layout?: ProductFieldLayout
-  /** Visual treatment of the track and its selected item. Fields are recessed by default. */
-  variant?: SegmentedVariant
 }) {
   const labelId = useId()
   return (
@@ -59,13 +48,11 @@ export function SegmentedField<T extends string | number>({
         onChange={onChange}
         options={options}
         {...(ariaLabel ? { ariaLabel } : { ariaLabelledby: labelId })}
-        {...(controlClassName ? { className: controlClassName } : {})}
         geometry={geometry}
         fullWidth={fullWidth}
-        size={size}
         density={density}
         disabled={disabled}
-        variant={variant}
+        variant="recessed"
       />
     </Field>
   )

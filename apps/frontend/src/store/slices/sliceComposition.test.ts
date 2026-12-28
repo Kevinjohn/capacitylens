@@ -86,7 +86,6 @@ describe('store slice composition', () => {
         'goToToday',
         'goToDate',
         'setDrawMode',
-        'selectAllocation',
         'setFilters',
         'clearFilters',
         'toggleGroup',

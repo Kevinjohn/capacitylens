@@ -64,13 +64,12 @@ export class AdmissionMembershipService {
     actorId: string,
     trx: TransactionClientContract,
     companyId?: string
-  ) {
+  ): Promise<void> {
     const existingMemberships = await access.memberships.listForUser(userId, trx)
-    if (existingMemberships.length > 0) return null
+    if (existingMemberships.length > 0) return
     const targetCompanyId = companyId ?? (await this.#installationCompany.getSoleCompanyId(trx))
-    if (!targetCompanyId) return null
-    const role = await this.#grant(targetCompanyId, userId, actorId, trx)
-    return { companyId: targetCompanyId, role }
+    if (!targetCompanyId) return
+    await this.#grant(targetCompanyId, userId, actorId, trx)
   }
 
   /** Grants the evidence role, or Viewer, and records who completed the admission. */

@@ -22,10 +22,6 @@ interface SegmentedControlProps<T> {
   ariaLabel?: string
   /** Id of an existing visible label, as an alternative to `ariaLabel`. */
   ariaLabelledby?: string
-  /** Id of visible help text that describes the group. */
-  ariaDescribedby?: string
-  /** Optional layout classes for the group container. */
-  className?: string
   /** Visual relationship between items. `gapped` leaves 2px channels; `connected` uses inset rules. */
   geometry?: SegmentedGeometry
   /** Give every option an equal-width cell across the available track width. */
@@ -105,8 +101,6 @@ export function SegmentedControl<T extends string | number>({
   options,
   ariaLabel,
   ariaLabelledby,
-  ariaDescribedby,
-  className,
   geometry = 'gapped',
   fullWidth = false,
   size = 'md',
@@ -125,14 +119,12 @@ export function SegmentedControl<T extends string | number>({
       data-variant={variant}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledby}
-      aria-describedby={ariaDescribedby}
       className={cn(
         'h-auto rounded-[calc(var(--segment-radius)+2px)] border border-input bg-background p-[2px] shadow-xs',
         sizeClasses[size].radius,
         geometry === 'gapped' ? 'gap-0.5' : 'gap-0',
         recessed && recessedTrackClass,
-        fullWidth && 'flex w-full',
-        className
+        fullWidth && 'flex w-full'
       )}
       value={encodeValue(value)}
       disabled={disabled}

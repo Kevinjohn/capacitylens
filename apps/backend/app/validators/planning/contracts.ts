@@ -1,4 +1,4 @@
-import type { HttpErrorBody, ProductErrorCode } from '@capacitylens/shared/api/httpErrors'
+import type { ProductErrorCode } from '@capacitylens/shared/api/httpErrors'
 import type { Infer } from '@vinejs/vine/types'
 import type { ArchiveImpact } from '@capacitylens/shared/domain/lifecycle'
 import type { CapacityAdvisory } from '@capacitylens/shared/lib/capacity'
@@ -6,7 +6,7 @@ import type { RepeatingAllocationAdvisory } from '#services/planning/repeat_advi
 import type { AppData, AppDataKey } from '@capacitylens/shared/types/entities'
 import type { planningMutationValidator } from '#validators/planning'
 
-// Planning wire contracts: inferred input types, receipts, refusal codes and the failure body.
+// Planning wire contracts: inferred input types, receipts and refusal codes.
 
 /** The validated mutation body; the controller takes the route's company from `params`. */
 export type PlanningMutationInput = Omit<Infer<typeof planningMutationValidator>, 'params'>
@@ -49,6 +49,3 @@ export const planningMutationErrorCodes = [
   'E_PLANNING_CONFLICT',
 ] as const satisfies readonly ProductErrorCode[]
 export type PlanningMutationErrorCode = (typeof planningMutationErrorCodes)[number]
-
-/** A planning mutation failure body; conflicts use HTTP 409. */
-export type PlanningMutationFailure = HttpErrorBody

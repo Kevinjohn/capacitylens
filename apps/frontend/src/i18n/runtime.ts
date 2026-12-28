@@ -88,8 +88,6 @@ export function createI18nRuntime<L extends string>({
   }
 
   return {
-    getActiveLocale,
-    subscribeLocale,
     useLocale,
     listSupportedLanguages,
     resolveLanguageOptionLabel,

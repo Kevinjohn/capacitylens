@@ -8,11 +8,6 @@
     "node": ">=24.11.1"
   },
   "exports": {
-    "./account/errors": {
-      "development": "./src/account/errors.ts",
-      "types": "./src/account/errors.ts",
-      "default": "./dist/account/errors.js"
-    },
     "./account/types": {
       "development": "./src/account/types.ts",
       "types": "./src/account/types.ts",
