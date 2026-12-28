@@ -159,6 +159,8 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
     setError(null)
 
     if (file.size > CSV_MAX_BYTES) {
+      // This file replaces any earlier one still being checked, so that check is over too.
+      setPhase('idle')
       setPendingUpload(null)
       setError(m.data_csv_file_too_large({ limitKiB: Math.round(CSV_MAX_BYTES / 1024) }))
       return

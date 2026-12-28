@@ -4,6 +4,7 @@ import { CSV_MAX_BYTES } from '@capacitylens/shared/data/csvImport'
 import { PermissionContext } from '@/auth/permissionContext'
 import { ImportExport } from '@/components/ImportExport'
 import { downloadTextFile } from '@/lib/download'
+import { createDeferred } from '@/test/createDeferred'
 import { useStore } from '@/store/useStore'
 import { seedTestCompanies } from '@/test/companyExport'
 import { loadPlanningData, resetStoreWithCompany } from '@/test/fixtures'
@@ -125,7 +126,7 @@ describe('CSV import flow', () => {
 
     await waitFor(() => expect(applyPayloads).toHaveLength(1))
     expect(applyPayloads[0]).toMatchObject({ entity: 'clients', baseRevision: 4 })
-    expect(useStore.getState().notice?.message).toBe('Added 1 record from CSV (1 skipped).')
+    expect(useStore.getState().notice?.message).toBe('Added 1 record (1 skipped).')
   })
 
   it('blocks submit when preview reports row errors and refuses oversized files client-side', async () => {
@@ -171,6 +172,29 @@ describe('CSV import flow', () => {
       '0 to add · 0 skipped · 1 errors'
     )
     expect(screen.getByTestId('csv-import-submit')).toBeDisabled()
+  })
+
+  it('stops checking an earlier file when an oversized one replaces it', async () => {
+    const preview = createDeferred<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => preview.promise)
+    )
+    render(
+      <PermissionContext.Provider value={permissionValue('admin', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    )
+
+    fireEvent.click(screen.getByTestId('import-csv'))
+    selectCsvFile('name\nEdward Nygma')
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(screen.getByText('Checking file…')).toBeInTheDocument()
+
+    selectCsvFile('a'.repeat(CSV_MAX_BYTES + 10), 'huge.csv')
+
+    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('512 KiB')
+    expect(screen.queryByText('Checking file…')).not.toBeInTheDocument()
   })
 
   it('paginates preview tables larger than 25 rows', async () => {
@@ -440,5 +464,6 @@ describe('CSV import flow', () => {
     expect(multipartRequests[1]?.body.get('entity')).toBe('people')
     expect(multipartRequests[1]?.body.get('baseRevision')).toBe('6')
     expect(multipartRequests[1]?.body.get('file')).toBeInstanceOf(File)
+    await waitFor(() => expect(useStore.getState().notice?.message).toBe('Added 1 record.'))
   })
 })
