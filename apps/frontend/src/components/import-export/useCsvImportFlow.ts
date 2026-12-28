@@ -10,24 +10,44 @@ import { useStore } from '@/store/useStore'
 import { m } from '@/i18n'
 
 type CsvImportPhase = 'idle' | 'previewing' | 'importing'
+type PendingImportPayload = { kind: 'csv'; csv: string } | { kind: 'file'; file: File }
 
-function isSpreadsheetWorkbookSignature(bytes: Uint8Array): boolean {
-  if (bytes.byteLength < 4) return false
-  // ZIP container (.xlsx / .ods)
-  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
-  // Legacy OLE2 Compound File (.xls)
-  const isOle2 = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0
-  return isZip || isOle2
+function isZipWorkbookSignature(bytes: Uint8Array): boolean {
+  return (
+    bytes.byteLength >= 4 &&
+    bytes[0] === 0x50 &&
+    bytes[1] === 0x4b &&
+    bytes[2] === 0x03 &&
+    bytes[3] === 0x04
+  )
 }
 
-async function readValidatedCsvFile(
+function isLegacyExcelSignature(bytes: Uint8Array): boolean {
+  return (
+    bytes.byteLength >= 4 &&
+    bytes[0] === 0xd0 &&
+    bytes[1] === 0xcf &&
+    bytes[2] === 0x11 &&
+    bytes[3] === 0xe0
+  )
+}
+
+async function readValidatedSpreadsheetFile(
   file: File
-): Promise<{ kind: 'ok'; text: string } | { kind: 'error'; message: string }> {
+): Promise<
+  { kind: 'csv'; text: string } | { kind: 'xlsx'; file: File } | { kind: 'error'; message: string }
+> {
   if (typeof file.arrayBuffer === 'function') {
     const rawBuffer = await file.arrayBuffer()
     const bytes = new Uint8Array(rawBuffer)
-    if (isSpreadsheetWorkbookSignature(bytes)) {
+    if (bytes.byteLength === 0) {
+      return { kind: 'error', message: m.data_csv_file_empty() }
+    }
+    if (isLegacyExcelSignature(bytes)) {
       return { kind: 'error', message: m.data_csv_file_workbook() }
+    }
+    if (isZipWorkbookSignature(bytes)) {
+      return { kind: 'xlsx', file }
     }
     for (const byte of bytes) {
       if (byte === 0) {
@@ -36,7 +56,7 @@ async function readValidatedCsvFile(
     }
     try {
       const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-      return { kind: 'ok', text }
+      return { kind: 'csv', text }
     } catch {
       return { kind: 'error', message: m.data_csv_file_invalid_utf8() }
     }
@@ -45,7 +65,7 @@ async function readValidatedCsvFile(
   if (text.includes('\0')) {
     return { kind: 'error', message: m.data_csv_file_binary() }
   }
-  return { kind: 'ok', text }
+  return { kind: 'csv', text }
 }
 
 function buildSkippedSuffix(skipped: number): string {
@@ -70,7 +90,7 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
   const [isOpen, setIsOpen] = useState(false)
   const [entity, setEntity] = useState<CsvImportEntity>('people')
   const [fileName, setFileName] = useState<string | null>(null)
-  const [csvText, setCsvText] = useState<string | null>(null)
+  const [pendingUpload, setPendingUpload] = useState<PendingImportPayload | null>(null)
   const [preview, setPreview] = useState<CsvImportPreviewSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [phase, setPhase] = useState<CsvImportPhase>('idle')
@@ -79,7 +99,7 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
   const clearSelection = () => {
     selectionRef.current += 1
     setFileName(null)
-    setCsvText(null)
+    setPendingUpload(null)
     setPreview(null)
     setError(null)
     setPhase('idle')
@@ -91,7 +111,7 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
       selectionRef.current += 1
       setIsOpen(false)
       setFileName(null)
-      setCsvText(null)
+      setPendingUpload(null)
       setPreview(null)
       setError(null)
       setPhase('idle')
@@ -139,23 +159,33 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
     setError(null)
 
     if (file.size > CSV_MAX_BYTES) {
-      setCsvText(null)
+      setPendingUpload(null)
       setError(m.data_csv_file_too_large({ limitKiB: Math.round(CSV_MAX_BYTES / 1024) }))
       return
     }
 
     setPhase('previewing')
-    let text: string
+    let payload: PendingImportPayload
     try {
-      const decoded = await readValidatedCsvFile(file)
+      const inspected = await readValidatedSpreadsheetFile(file)
       if (selectionRef.current !== selection) return
-      if (decoded.kind === 'error') {
+      if (inspected.kind === 'error') {
         setPhase('idle')
-        setCsvText(null)
-        setError(decoded.message)
+        setPendingUpload(null)
+        setError(inspected.message)
         return
       }
-      text = decoded.text
+      if (inspected.kind === 'xlsx') {
+        payload = { kind: 'file', file: inspected.file }
+      } else {
+        if (inspected.text.trim().length === 0) {
+          setPhase('idle')
+          setPendingUpload(null)
+          setError(m.data_csv_file_empty())
+          return
+        }
+        payload = { kind: 'csv', csv: inspected.text }
+      }
     } catch (readError) {
       // Surface local file read failures in the dialog so the user can retry or pick another file.
       if (selectionRef.current !== selection) return
@@ -165,19 +195,12 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
     }
     if (selectionRef.current !== selection) return
 
-    if (text.trim().length === 0) {
-      setPhase('idle')
-      setCsvText(null)
-      setError(m.data_csv_file_empty())
-      return
-    }
-
-    setCsvText(text)
+    setPendingUpload(payload)
     try {
-      const summary = await companyDataRequests.readCsvImportPreview(companyId, {
-        entity,
-        csv: text,
-      })
+      const summary = await companyDataRequests.readCsvImportPreview(
+        companyId,
+        payload.kind === 'file' ? { entity, file: payload.file } : { entity, csv: payload.csv }
+      )
       if (selectionRef.current !== selection) return
       setPreview(summary)
       setPhase('idle')
@@ -191,7 +214,7 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
 
   const submitImport = async () => {
     const companyId = activeCompanyId
-    if (!companyId || !csvText || !preview || phase !== 'idle') return
+    if (!companyId || !pendingUpload || !preview || phase !== 'idle') return
     if (preview.counts.error > 0 || preview.counts.create === 0) return
 
     setPhase('importing')
@@ -199,11 +222,12 @@ export function useCsvImportFlow(activeCompanyId: string | null) {
     try {
       const outcome = await runSuspendedReplacement({
         send: () =>
-          companyDataRequests.applyCsvImport(companyId, {
-            entity,
-            csv: csvText,
-            baseRevision: preview.baseRevision,
-          }),
+          companyDataRequests.applyCsvImport(
+            companyId,
+            pendingUpload.kind === 'file'
+              ? { entity, file: pendingUpload.file, baseRevision: preview.baseRevision }
+              : { entity, csv: pendingUpload.csv, baseRevision: preview.baseRevision }
+          ),
         recovery: 'refresh',
         isChanged: (reply) => reply.data.changed,
       })

@@ -4,6 +4,8 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import CompanyPlanningRevision from '#models/company_planning_revision'
 import { inject } from '@adonisjs/core'
 import { PlanningEventsService } from '#services/planning/planning_events_service'
+import { parseAffectedRows } from '#services/models/affected_rows'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 
 const revisionsByTransaction = new WeakMap<
   TransactionClientContract,
@@ -31,13 +33,16 @@ export class PlanningRevisionService {
     return revisions
   }
 
+  #readRevisionRow(trx: TransactionClientContract, companyId: string) {
+    return CompanyPlanningRevision.forScope(companyId, { client: trx })
+      .select('revision')
+      .pojo<Pick<CompanyPlanningRevision, 'revision'>>()
+      .first()
+  }
+
   /** Reads the current company planning revision; a company without a revision row reads as zero. */
   async getPlanningRevision(trx: TransactionClientContract, companyId: string): Promise<number> {
-    const row = await trx
-      .from('company_planning_revisions')
-      .where('company_id', companyId)
-      .select('revision')
-      .first()
+    const row = await this.#readRevisionRow(trx, companyId)
     const revision = row ? Number(row.revision) : 0
     if (!Number.isSafeInteger(revision) || revision < 0) {
       throw new Error(`Invalid planning revision for company ${companyId}.`)
@@ -52,11 +57,7 @@ export class PlanningRevisionService {
     if (existing) return existing
 
     const pending = (async () => {
-      const current = await trx
-        .from('company_planning_revisions')
-        .where('company_id', companyId)
-        .select('revision')
-        .first()
+      const current = await this.#readRevisionRow(trx, companyId)
       if (current) {
         const revision = Number(current.revision)
         if (
@@ -66,10 +67,14 @@ export class PlanningRevisionService {
         ) {
           throw new Error(`Invalid planning revision for company ${companyId}.`)
         }
-        await trx
-          .from('company_planning_revisions')
-          .where('company_id', companyId)
-          .increment('revision', 1)
+        const changed = await CompanyPlanningRevision.forScope(companyId, {
+          client: trx,
+        }).increment('revision', 1)
+        if (parseAffectedRows(changed) !== 1) {
+          throw new InvariantViolationException(
+            'A planning revision increment must update one company.'
+          )
+        }
         const nextRevision = revision + 1
         trx.once('commit', () => this.#planningEvents.publish(companyId, nextRevision))
         return nextRevision

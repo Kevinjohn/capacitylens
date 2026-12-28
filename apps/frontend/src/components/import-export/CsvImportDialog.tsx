@@ -493,7 +493,7 @@ export function CsvImportDialog({
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             data-testid="csv-import-input"
             className="hidden"
             onChange={(event) => {

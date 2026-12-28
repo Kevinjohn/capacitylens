@@ -1,24 +1,27 @@
-# US-DAT-12 — Import people, clients and projects from CSV
+# US-DAT-12 — Import people, clients and projects from CSV or Excel
 
-As an Editor, Admin or Owner, I want to import people, clients and projects from a CSV file with a
-dry-run preview so I can move off a spreadsheet without re-entering every record by hand.
+As an Editor, Admin or Owner, I want to import people, clients and projects from a CSV or Excel
+(`.xlsx`) file with a dry-run preview so I can move off a spreadsheet without re-entering every
+record by hand.
 
 **Status:** Current
 **Access:** Editor, Admin, Owner (`planning:write`)
-**Entry:** Settings → Data and support → Import and export → Import CSV
+**Entry:** Settings → Data and support → Import and export → Import CSV / Excel
 **Documentation:** [Settings](../../docs/using/settings.md#import-and-export)
 **Source:** [CsvImportDialog.tsx](../../../apps/frontend/src/components/import-export/CsvImportDialog.tsx)
 
 ## Acceptance criteria
 
-- Editors, Admins and Owners can open **Import CSV**, choose **People**, **Clients** or
+- Editors, Admins and Owners can open **Import CSV / Excel**, choose **People**, **Clients** or
   **Projects**, and download a starter UTF-8 CSV template for the chosen record type. Viewers do not
   see the control and receive 403 from the server endpoints.
-- Choosing a `.csv` file runs a stateless server-side dry-run preview (bounded to 512 KiB, 500 data
-  rows and 32 columns, with no multipart file staging) that lists every row as **Add**, **Skip**
-  (already present or duplicated in the file) or **Error** (formula prefix, unsupported character,
-  a name with fewer than 2 letters or digits, invalid colour/working days, unknown/archived
-  client, or a client or discipline name that several records share).
+- Choosing a `.csv` or `.xlsx` file runs a stateless server-side dry-run preview (bounded to 512 KiB,
+  500 data rows, 32 columns, and archive decompression/XML limits for `.xlsx`; CSV is sent as JSON
+  and `.xlsx` uses post-auth guarded multipart intake without global bodyparser auto-processing)
+  that lists every row as **Add**, **Skip** (already present or duplicated in the file) or **Error**
+  (formula prefix, unsupported character, a name with fewer than 2 letters or digits, invalid
+  colour/working days, unknown/archived client, or a client or discipline name that several records
+  share). Legacy `.xls` files are refused with guidance to save as `.xlsx` or CSV UTF-8.
 - While any row has an error, committing is disabled in the UI and refused by the server so partial
   corrupt data is never written.
 - Clients and projects match by the name the importer sees: Owners match private real names, and

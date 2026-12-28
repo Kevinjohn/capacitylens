@@ -1,0 +1,14 @@
+diff --git a/build/index.js b/build/index.js
+--- a/build/index.js
++++ b/build/index.js
+@@ -402,7 +402,9 @@
+ 						column,
+ 						value: persistedScope
+ 					});
+-					query.where(column, persistedScope);
++					// The wrapped model builder adds the scope at compilation. Other builders need it here.
++					if (query.isChildQuery || query.model !== this.constructor || query.applyWhere?.[WRAPPED_METHOD] !== "applyWhere")
++						query.where(column, persistedScope);
+ 				}
+ 				return query;
+ 			}

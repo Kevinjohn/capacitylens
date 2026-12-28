@@ -17,6 +17,7 @@ import {
 } from '#tests/helpers/identities'
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { MembershipFactory } from '#database/factories/membership_factory'
+import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import type { ApiClient } from '@japa/api-client'
 
 test.group('account deletion', (group) => {
@@ -78,6 +79,7 @@ test.group('account deletion', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
+    await db.from('account_member_resources').delete()
     await clearIdentities()
     await limiter.clear()
   })
@@ -117,6 +119,49 @@ test.group('account deletion', (group) => {
     // Invitations the person sent stay acceptable without naming them.
     await dbAssert.assertCount('account_invitations', 1)
     await dbAssert.assertHas('account_invitations', { inviter_id: null })
+  })
+
+  test('account deletion removes links and records changes in each company', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    const ownerId = await company()
+    const userId = await editorMember()
+    const otherCompanyId = 'a-loft'
+    await createFixtureCompanyForOwner(ownerId, 'Stark Industries', otherCompanyId)
+    await MembershipFactory.merge({ scopeId: otherCompanyId, userId, role: 'editor' }).create()
+    await MemberResourceFactory.merge([
+      { companyId: otherCompanyId, userId, resourceId: 'person-dick-loft', revision: 'shared' },
+      { companyId, userId: ownerId, resourceId: 'person-bruce', revision: 'owner-link' },
+    ]).createMany(2)
+    const companyIds = [companyId, otherCompanyId]
+    const revisions = await Promise.all(companyIds.map((id) => readPlanningRevision(id)))
+    const before = await rowsFor(userId)
+    assert.lengthOf(before.memberships, 2)
+    assert.lengthOf(before.links, 2)
+
+    const { cookie } = await signInThroughRoute(client, editor.email, editor.password)
+    const deleted = await deleteAccount(client, cookie, editor.password)
+    deleted.assertStatus(200)
+    const after = await rowsFor(userId)
+    assert.lengthOf(after.users, 0)
+    assert.lengthOf(after.memberships, 0)
+    assert.lengthOf(after.links, 0)
+    for (const [index, id] of companyIds.entries()) {
+      await dbAssert.assertHas(
+        'audit_entries',
+        { company_id: id, operation: 'identity.deleted', actor_id: userId, entity_id: userId },
+        1
+      )
+      assert.equal(await readPlanningRevision(id), revisions[index]! + 1)
+    }
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: companyId,
+      user_id: ownerId,
+      resource_id: 'person-bruce',
+      revision: 'owner-link',
+    })
   })
 
   test('an Owner is refused until ownership is transferred', async ({

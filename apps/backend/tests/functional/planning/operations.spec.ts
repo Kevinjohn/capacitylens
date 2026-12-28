@@ -847,11 +847,7 @@ test.group('authenticated planning operations', (group) => {
       return data.clients.find((entry) => entry.id === target.id)!
     }
     const storedRow = async () => db.from('clients').where('id', target.id).firstOrFail()
-    const modelRow = async () =>
-      Client.query()
-        .withScopes((scopes) => scopes.forCompany(companyId))
-        .where('id', target.id)
-        .firstOrFail()
+    const modelRow = async () => Client.forScope(companyId).where('id', target.id).firstOrFail()
     const edit = (expectedUpdatedAt: string, name: string) =>
       signedInAs<ApiRequest>(client.visit('api.planning_mutations.store', { companyId }), cookie)
         .json({
@@ -931,6 +927,33 @@ test.group('authenticated planning operations', (group) => {
     const afterMove = await readState(companyId, true)
     assert.equal(afterMove.phases.find((row) => row.id === id)?.projectId, 'p-brand')
   })
+
+  test('deleting a phase and discipline detaches and timestamps the surviving rows', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    configureAuth(cleanup)
+    const { cookie } = await loginAsMember()
+    const before = await readState(companyId, true)
+    const activity = before.activities.find((row) => row.phaseId)!
+    const resource = before.resources.find((row) => row.disciplineId)!
+    for (const entity of [
+      { entity: 'phases', id: activity.phaseId },
+      { entity: 'disciplines', id: resource.disciplineId },
+    ]) {
+      const response = await mutate(client, cookie, { operation: 'catalogue.delete', entity })
+      response.assertStatus(200)
+    }
+    const after = await readState(companyId, true)
+    const detachedActivity = after.activities.find((row) => row.id === activity.id)!
+    const detachedResource = after.resources.find((row) => row.id === resource.id)!
+    assert.isNull(detachedActivity.phaseId)
+    assert.isNull(detachedResource.disciplineId)
+    assert.notEqual(detachedActivity.updatedAt, activity.updatedAt)
+    assert.notEqual(detachedResource.updatedAt, resource.updatedAt)
+  })
+
   test('activity kind edits remove dependent attribution', async ({ client, assert, cleanup }) => {
     configureAuth(cleanup)
     const { cookie } = await loginAsMember()

@@ -96,12 +96,14 @@ the code, user stories and tests, not here.
   records. Full JSON import is Owner-only, atomic, non-undoable, rejects redacted or malformed
   exports, binds source rows to the destination company, preserves scheduling IDs and valid member
   links, and replaces supported company settings.
-- Additive CSV import adds people, clients and projects from bounded UTF-8 CSV files without
-  replacing or deleting existing records. It requires `planning:write` (Editor and up), runs a
-  stateless server-side dry-run preview before committing against the previewed company revision,
-  rejects spreadsheet formula prefixes and invalid rows atomically, skips duplicates by the name the
-  importer sees (private code names for non-Owners, never hidden real names), and never uses multipart
-  server-side file staging.
+- Additive spreadsheet import adds people, clients and projects from bounded UTF-8 CSV or Excel
+  (`.xlsx`) files without replacing or deleting existing records. It requires `planning:write`
+  (Editor and up), runs a stateless server-side dry-run preview before committing against the
+  previewed company revision, rejects spreadsheet formula prefixes and invalid rows atomically,
+  skips duplicates by the name the importer sees (private code names for non-Owners, never hidden
+  real names), uses `@kevinjohn/adonisjs-simple-spreadsheet` for CSV/`.xlsx` parsing with archive
+  and XML limits, and uses `@kevinjohn/adonisjs-upload-guard` for post-auth, post-permission
+  in-memory multipart `.xlsx` intake with global bodyparser multipart auto-processing kept disabled.
 - Resource and catalogue lifecycle uses archive/restore (Editor and up). Resource anonymisation
   (Owner/Admin) irreversibly scrubs identifying details and dependent notes while keeping links.
   There is no company deletion, soft-delete or purge action.
@@ -174,9 +176,11 @@ The AdonisJS documentation is the reference. A departure is a cost any later pro
 stack inherits, so prefer aligning. A new departure is decided in an issue before the code that
 needs it.
 
-1. Product models fail closed without an explicit company scope. Bulk updates and deletes authorise
-   the company and scope their queries inside a transaction because Lucid model hooks do not cover
-   bulk operations.
+1. Product models use `@kevinjohn/adonisjs-lucid-scoped-models` to require an explicit company
+   scope for reads, bulk updates and deletes. Instance writes require a valid company and reject
+   changes to a persisted row's company. Bulk updates must leave the company column untouched.
+   Services authorise the company inside the transaction and pass that company and the transaction
+   client to the query.
 2. Product instants are stored and sent as canonical UTC ISO strings with milliseconds through
    `isoTimestampColumn` because Lucid's SQLite date-time format drops milliseconds and `updatedAt`
    is compared for exact equality. Boolean flags use `booleanColumn` because the SQLite driver

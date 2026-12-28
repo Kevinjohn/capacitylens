@@ -318,26 +318,17 @@ export async function prepareMarkers(client: ApiClient, ownerCookie: string) {
   const projectRow = fixture.projects.find((row) => row.clientId === clientRow?.id)
   const timeOffRow = fixture.timeOff.find((row) => row.companyId === companyId)
   if (!clientRow || !projectRow || !timeOffRow) throw new Error('Seed data lacks the marker rows')
-  await Client.query()
-    .withScopes((scopes) => scopes.forCompany(companyId))
-    .where('id', clientRow.id)
-    .update({
-      name: MARKER_CLIENT,
-      isPrivate: true,
-      codeName: codeNamesByMarker[MARKER_CLIENT],
-    })
-  await Project.query()
-    .withScopes((scopes) => scopes.forCompany(companyId))
-    .where('id', projectRow.id)
-    .update({
-      name: MARKER_PROJECT,
-      isPrivate: true,
-      codeName: codeNamesByMarker[MARKER_PROJECT],
-    })
-  await TimeOff.query()
-    .withScopes((scopes) => scopes.forCompany(companyId))
-    .where('id', timeOffRow.id)
-    .update({ note: MARKER_NOTE })
+  await Client.forScope(companyId).where('id', clientRow.id).update({
+    name: MARKER_CLIENT,
+    isPrivate: true,
+    codeName: codeNamesByMarker[MARKER_CLIENT],
+  })
+  await Project.forScope(companyId).where('id', projectRow.id).update({
+    name: MARKER_PROJECT,
+    isPrivate: true,
+    codeName: codeNamesByMarker[MARKER_PROJECT],
+  })
+  await TimeOff.forScope(companyId).where('id', timeOffRow.id).update({ note: MARKER_NOTE })
   const archivedId = randomUUID()
   const created = await send(
     client.visit('api.planning_mutations.store', { companyId }),
