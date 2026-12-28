@@ -31,6 +31,17 @@ describe('Company access recovery', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('keeps loading while an available company is about to open', () => {
+    useStore.getState().setCompanySummaries({
+      list: [{ id: 'a-studio', name: 'Wayne Enterprises', role: 'owner' }],
+    })
+
+    render(<CompanyAccessRecovery />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('asks to check again, without a wrong reason, when an out-of-date view-as session is refused', async () => {
     vi.stubGlobal(
       'fetch',
@@ -57,11 +68,11 @@ describe('Company access recovery', () => {
     expect(useStore.getState().companySummaries).toEqual(list)
   })
 
-  it('shows the server membership guidance if no company is available', () => {
+  it('asks for access to be restored, not for an invitation, when no company is available', () => {
     render(<CompanyAccessRecovery />)
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Ask an admin for an invite to join an existing company.'
+      'Ask an Owner or Admin to restore your access, then select Check again.'
     )
   })
 
@@ -103,7 +114,9 @@ describe('Company access recovery', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
     await act(async () => retry.resolve(Response.json({ data: [] })))
-    expect(screen.getByRole('alert')).toHaveTextContent('Ask an admin for an invite')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ask an Owner or Admin to restore your access'
+    )
     expect(useStore.getState().companySummariesComplete).toBe(true)
   })
 

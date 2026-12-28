@@ -1,6 +1,6 @@
 import { Suspense, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { matchPath, Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { GettingStarted } from './GettingStarted'
 import { AppToaster } from './ui/toast'
 import { useStore } from '@/store/useStore'
@@ -10,7 +10,6 @@ import { RotateHint } from './RotateHint'
 import { ContentLoadingState } from './common/LoadingState'
 import { Alert, AlertDescription } from './ui/alert'
 import { m, useLocale } from '@/i18n'
-import { ACCOUNT_LINK } from '@/lib/navLinks'
 import { AppEntryGate } from './AppEntryGate'
 import { useAppShellViewModel } from './useAppShellViewModel'
 import { useVisibleRoutes } from './useVisibleRoutes'
@@ -177,20 +176,12 @@ function GatedMain({
 /** Coordinates application routes, navigation, company notices, and global dialogs. */
 export function AppShell() {
   useLocale()
-  const { paletteOpen, closePalette } = useAppShellViewModel()
+  const { hasActiveCompany, allowWithoutActiveCompany, paletteOpen, closePalette } =
+    useAppShellViewModel()
   const hydrated = useStore((state) => state.hydrated)
   const masquerade = useStore((state) => state.masquerade)
   const masqueradeBanner = buildMasqueradeBannerContent(masquerade)
-  const companies = useStore((state) => state.data.companies)
-  const companySummaries = useStore((state) => state.companySummaries)
   const activeCompanyId = useStore((state) => state.activeCompanyId)
-  // Company summaries keep the company gate valid while the selected company's authoritative set is still loading. Child content remains behind its hydration gate.
-  const activeCompany =
-    companies.find((company) => company.id === activeCompanyId) ??
-    companySummaries.find((a) => a.id === activeCompanyId)
-  const accountRoute =
-    matchPath({ path: ACCOUNT_LINK.to, end: true }, useLocation().pathname) !== null
-
   const dirtyForm = useStore((state) => state.dirtyForm)
   const sidebarOpen = useStore((state) => state.sidebarOpen)
   const setSidebarOpen = useStore((state) => state.setSidebarOpen)
@@ -200,8 +191,8 @@ export function AppShell() {
       <AppToaster />
       <GatedApp
         hydrated={hydrated}
-        hasActiveCompany={activeCompany !== undefined}
-        allowWithoutActiveCompany={accountRoute || masquerade.kind === 'active'}
+        hasActiveCompany={hasActiveCompany}
+        allowWithoutActiveCompany={allowWithoutActiveCompany}
         activeCompanyId={activeCompanyId}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}

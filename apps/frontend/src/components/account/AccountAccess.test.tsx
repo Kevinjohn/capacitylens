@@ -69,6 +69,16 @@ describe('Account access presentation', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('does not ask someone without a company to select one', () => {
+    renderView(permissionValue(null, 'not-applicable'))
+
+    expect(screen.getByTestId('current-access')).toHaveTextContent('No company open')
+    expect(screen.getByTestId('current-access')).toHaveTextContent(
+      'ask an Owner or Admin to check your membership'
+    )
+    expect(screen.getByTestId('current-access')).not.toHaveTextContent('Select a company')
+  })
+
   it('shows the Owner role and company permissions on Account', () => {
     renderView(permissionValue('owner'))
     expect(screen.getByTestId('current-access')).toHaveTextContent('single Owner')
