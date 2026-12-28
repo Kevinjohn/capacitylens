@@ -16,7 +16,7 @@ type CompanySlice = Pick<
   | 'setCompanySummaries'
 >
 
-/** Create single-company selection and directory state for the store. */
+/** Create company selection and directory state for the store. */
 export function createCompanySlice(): StateCreator<StoreState, [], [], CompanySlice> {
   return (set, get) => ({
     data: createEmptyAppData(),

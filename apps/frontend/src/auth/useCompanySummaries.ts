@@ -194,7 +194,7 @@ export function readFreshBootstrapDirectory(userId: string | null): CompanySumma
   return state.companySummaries
 }
 
-/** Keeps the single-company directory current in the store when no company is active yet. */
+/** Keeps the company directory current in the store when no company is active yet. */
 export function useCompanySummaries(): void {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const masqueradeActive = useStore((state) => state.masquerade.kind !== 'inactive')

@@ -171,7 +171,7 @@ export interface StoreState extends StoreEntityActions {
    * Never persisted. */
   companySummaries: CompanySummary[]
   companySummariesLoadState: CompanySummariesLoadState
-  /** Whether the published directory was wholly valid. A partial response cannot prove uniqueness.
+  /** Whether the published directory was wholly valid. A partial response opens no company automatically.
    * Transient and never persisted. */
   companySummariesComplete: boolean
   /** Planning cache metadata. Page-local. */
