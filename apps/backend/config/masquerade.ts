@@ -33,6 +33,8 @@ export default defineConfig<User, HttpContext>({
       return permissions.canUseRequest(input)
     },
   },
+  // The browser app draws its own view-as banner.
+  bar: false,
   durationSeconds: 900,
   maxDurationSeconds: 900,
   contextEnforcement: 'enforce',
