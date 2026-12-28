@@ -173,9 +173,11 @@ The AdonisJS documentation is the reference. A departure is a cost any later pro
 stack inherits, so prefer aligning. A new departure is decided in an issue before the code that
 needs it.
 
-1. Product models fail closed without an explicit company scope. Bulk updates and deletes authorise
-   the company and scope their queries inside a transaction because Lucid model hooks do not cover
-   bulk operations.
+1. Product models use `@kevinjohn/adonisjs-lucid-scoped-models` to require an explicit company
+   scope for reads, bulk updates and deletes. Instance writes require a valid company and reject
+   changes to a persisted row's company. Bulk updates must leave the company column untouched.
+   Services authorise the company inside the transaction and pass that company and the transaction
+   client to the query.
 2. Product instants are stored and sent as canonical UTC ISO strings with milliseconds through
    `isoTimestampColumn` because Lucid's SQLite date-time format drops milliseconds and `updatedAt`
    is compared for exact equality. Boolean flags use `booleanColumn` because the SQLite driver

@@ -20,6 +20,10 @@ autoInstallPeers: false
 resolvePeersFromWorkspaceRoot: false
 dedupePeerDependents: false
 
+# Remove when the published mixin adds only one scope filter alongside the primary key.
+patchedDependencies:
+  '@kevinjohn/adonisjs-lucid-scoped-models@0.1.2': patches/lucid-scoped-models-0.1.2.patch
+
 overrides:
   # Temporary paired override until test-exclude > 8.0.0 adopts glob 15 + minimatch 11 (#2686).
   # glob@13 inspects Minimatch#set with `instanceof RegExp` (broken under minimatch@11), so

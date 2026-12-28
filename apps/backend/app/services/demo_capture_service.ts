@@ -197,12 +197,11 @@ export class DemoCaptureService {
         capacitylens.fixedToday ?? resolveCalendarToday(company.timezone ?? undefined).date,
         company.weekStartsOn ?? 1
       )
-      const timeOffHolders = await Resource.query({ client: trx })
-        .withScopes((scopes) => scopes.forCompany(COMPANY_ID))
+      const timeOffHolders = await Resource.forScope(COMPANY_ID, { client: trx })
         .where('kind', 'person')
-        .whereNull('archived_at')
-        .whereNull('first_available_date')
-        .whereNull('last_available_date')
+        .whereNull('archivedAt')
+        .whereNull('firstAvailableDate')
+        .whereNull('lastAvailableDate')
         .orderBy('id')
       if (timeOffHolders.length === 0) throw new Error('Refusing demo capture: no seeded people')
 

@@ -5,9 +5,14 @@ import { freshDatabase } from '#tests/helpers/fresh_database'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { MemberDirectoryService } from '#services/membership/member_directory_service'
-import { signedInAs, createFixtureCompanyForOwner } from '#tests/helpers/authenticated_data_fixture'
+import {
+  signedInAs,
+  createFixtureCompanyForOwner,
+  seedDataOwner,
+} from '#tests/helpers/authenticated_data_fixture'
 import { resetState } from '#tests/helpers/state_fixture'
 import { createUser } from '#tests/helpers/identities'
+import { firstError } from '#tests/helpers/http_errors'
 import { CompanyFactory } from '#database/factories/company_factory'
 import { ResourceFactory } from '#database/factories/resource_factory'
 import { UserFactory } from '#database/factories/user_factory'
@@ -19,6 +24,7 @@ test.group('direct member resource association', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetState(false)
+    await db.from('account_member_resources').delete()
     await db.from('account_admissions').delete()
     await db.from('account_invitations').delete()
     await db.from('adonis_sessions').delete()
@@ -162,6 +168,15 @@ test.group('direct member resource association', (group) => {
       { resourceId: 'r-active', label: 'r-active' },
     ])
     assert.notInclude(JSON.stringify(directory), 'r-stark')
+
+    await db.from('resources').where('id', 'r-active').delete()
+    const missing = await signedInAs(
+      client.visit('api.members.index', { companyId: 'a-studio' }).qs({ status: 'active' }),
+      ownerUser
+    ).send()
+    missing.assertStatus(200)
+    const clark = missing.body().data.find((member) => member.userId === clarkId)
+    assert.isNull(clark?.resourceLink?.resourceName)
   })
 
   test('direct links enforce company, person, occupancy and current-revision constraints', async ({
@@ -215,9 +230,7 @@ test.group('direct member resource association', (group) => {
     ]).createMany(4)
     const put = (userId: string, resourceId: string, expectedRevision: string | null) =>
       signedInAs(
-        client
-          .visit('api.member_resource_link.update', { companyId: 'a-studio', userId })
-          .header('sec-fetch-site', 'same-origin'),
+        client.visit('api.member_resource_link.update', { companyId: 'a-studio', userId }),
         ownerUser
       )
         .json({ resourceId, expectedRevision })
@@ -238,9 +251,7 @@ test.group('direct member resource association', (group) => {
     })
     const createLinkOperation = () =>
       signedInAs(
-        client
-          .visit('api.member_resource_link.update', { companyId: 'a-studio', userId: ownerId })
-          .header('sec-fetch-site', 'same-origin'),
+        client.visit('api.member_resource_link.update', { companyId: 'a-studio', userId: ownerId }),
         ownerUser
       )
         .headers({
@@ -268,9 +279,7 @@ test.group('direct member resource association', (group) => {
     )
     const repeatLink = () =>
       signedInAs(
-        client
-          .visit('api.member_resource_link.update', { companyId: 'a-studio', userId: ownerId })
-          .header('sec-fetch-site', 'same-origin'),
+        client.visit('api.member_resource_link.update', { companyId: 'a-studio', userId: ownerId }),
         ownerUser
       )
         .headers({
@@ -301,9 +310,10 @@ test.group('direct member resource association', (group) => {
     archivedCurrent.assertStatus(409)
     const unlink = () =>
       signedInAs(
-        client
-          .visit('api.member_resource_link.destroy', { companyId: 'a-studio', userId: ownerId })
-          .header('sec-fetch-site', 'same-origin'),
+        client.visit('api.member_resource_link.destroy', {
+          companyId: 'a-studio',
+          userId: ownerId,
+        }),
         ownerUser
       )
         .headers({
@@ -341,9 +351,7 @@ test.group('direct member resource association', (group) => {
     occupied.assertStatus(409)
     const clear = (userId: string, expectedRevision: string) =>
       signedInAs(
-        client
-          .visit('api.member_resource_link.destroy', { companyId: 'a-studio', userId })
-          .header('sec-fetch-site', 'same-origin'),
+        client.visit('api.member_resource_link.destroy', { companyId: 'a-studio', userId }),
         ownerUser
       )
         .json({ expectedRevision })
@@ -371,5 +379,109 @@ test.group('direct member resource association', (group) => {
     clearedUnavailable.assertStatus(204)
     const clearedMissing = await clear(otherId, expected)
     clearedMissing.assertStatus(409)
+  })
+
+  async function seedMatchingLinks() {
+    const owner = await seedDataOwner()
+    const userId = owner.id
+    const revision = 'shared-revision'
+    await MemberResourceFactory.merge([
+      { companyId: 'a-studio', userId, resourceId: 'r-tyler', revision },
+      { companyId: 'a-loft', userId, resourceId: 'r-jo', revision },
+    ]).createMany(2)
+    return { owner, userId, revision }
+  }
+
+  test('changing a member link leaves the same user and revision in another company alone', async ({
+    client,
+    db: dbAssert,
+  }) => {
+    const { owner, userId, revision } = await seedMatchingLinks()
+    const response = await signedInAs(
+      client.visit('api.member_resource_link.update', { companyId: 'a-studio', userId }),
+      owner
+    )
+      .json({ resourceId: 'r-pam', expectedRevision: revision })
+      .send()
+    response.assertStatus(200)
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: 'a-studio',
+      user_id: userId,
+      resource_id: 'r-pam',
+      revision: response.body().data.revision,
+    })
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: 'a-loft',
+      user_id: userId,
+      resource_id: 'r-jo',
+      revision,
+    })
+  })
+
+  test('unlinking leaves the same user and revision in another company alone', async ({
+    client,
+    db: dbAssert,
+  }) => {
+    const { owner, userId, revision } = await seedMatchingLinks()
+    const response = await signedInAs(
+      client.visit('api.member_resource_link.destroy', { companyId: 'a-studio', userId }),
+      owner
+    )
+      .json({ expectedRevision: revision })
+      .send()
+    response.assertStatus(204)
+    await dbAssert.assertMissing('account_member_resources', {
+      company_id: 'a-studio',
+      user_id: userId,
+    })
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: 'a-loft',
+      user_id: userId,
+      resource_id: 'r-jo',
+      revision,
+    })
+  })
+
+  test('a reassignment that updates no rows conflicts without auditing or advancing', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    const owner = await seedDataOwner()
+    const userId = owner.id
+    const revision = 'original-revision'
+    await MemberResourceFactory.merge({
+      companyId: 'a-studio',
+      userId,
+      resourceId: 'r-tyler',
+      revision,
+    }).create()
+    await dbAssert.assertMissing('company_planning_revisions', { company_id: 'a-studio' })
+    await db.rawQuery(`CREATE TRIGGER ignore_member_link_update BEFORE UPDATE OF resource_id
+      ON account_member_resources WHEN OLD.company_id = 'a-studio' BEGIN SELECT RAISE(IGNORE); END`)
+    try {
+      const response = await signedInAs(
+        client.visit('api.member_resource_link.update', { companyId: 'a-studio', userId }),
+        owner
+      )
+        .json({ resourceId: 'r-pam', expectedRevision: revision })
+        .send()
+      response.assertStatus(409)
+      assert.equal(firstError(response).code, 'E_CONFLICT')
+    } finally {
+      await db.rawQuery('DROP TRIGGER ignore_member_link_update')
+    }
+    await dbAssert.assertHas('account_member_resources', {
+      company_id: 'a-studio',
+      user_id: userId,
+      resource_id: 'r-tyler',
+      revision,
+    })
+    await dbAssert.assertMissing('audit_entries', {
+      company_id: 'a-studio',
+      operation: 'member-resource.linked',
+      entity_id: userId,
+    })
+    await dbAssert.assertMissing('company_planning_revisions', { company_id: 'a-studio' })
   })
 })

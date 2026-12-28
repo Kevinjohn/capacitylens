@@ -85,7 +85,7 @@ export async function storeWith(write: (trx: TransactionClientContract) => Promi
   }
 }
 
-/** Loads one stored row through its model, applying the company scope the read hooks require. */
+/** Loads one stored row through its model, scoped to the row's company. */
 export async function findStored(key: AppDataKey, row: Row, trx: TransactionClientContract) {
   if (key === 'companies') {
     return Company.query({ client: trx }).where('id', String(row.id)).firstOrFail()

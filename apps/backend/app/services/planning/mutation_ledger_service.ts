@@ -6,9 +6,8 @@ import { rowAttributes } from '#services/models/row_attributes'
 export class MutationLedgerService {
   /** Whether this company already committed a mutation with this identity. */
   async isMutationCommitted(trx: TransactionClientContract, companyId: string, mutationId: string) {
-    const marker = await PlanningMutation.query({ client: trx })
-      .withScopes((scopes) => scopes.forCompany(companyId))
-      .where('mutation_id', mutationId)
+    const marker = await PlanningMutation.forScope(companyId, { client: trx })
+      .where('mutationId', mutationId)
       .first()
     return Boolean(marker)
   }

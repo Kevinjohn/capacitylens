@@ -35,9 +35,5 @@ export function companyRows(
   companyId: string,
   client: QueryClientContract
 ): ModelQueryBuilderContract<LucidModel, LucidRow> {
-  // Every scoped model declares the same `forCompany` scope, so Client's type stands for each.
-  const Model = productModels[key] as unknown as typeof Client
-  return Model.query({ client }).withScopes((scopes) =>
-    scopes.forCompany(companyId)
-  ) as unknown as ModelQueryBuilderContract<LucidModel, LucidRow>
+  return productModels[key].forScope<LucidModel>(companyId, { client })
 }

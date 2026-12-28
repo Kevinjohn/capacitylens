@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { AccountKitConfig } from '@kevinjohn/adonisjs-account-kit'
 import type { AccountUser, Invitation, Trx } from '@kevinjohn/adonisjs-account-kit/types'
 import access from '#config/access_control'
+import AccountMemberResource from '#models/account_member_resource'
 import { AuditService } from '#services/audit_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 
@@ -48,9 +49,8 @@ export class MembershipEffectService {
       await removeMemberships(user, trx)
       for (const membership of memberships) {
         const companyId = String(membership.scopeId)
-        await trx
-          .from('account_member_resources')
-          .where({ company_id: companyId, user_id: userId })
+        await AccountMemberResource.forScope(companyId, { client: trx })
+          .where('userId', userId)
           .delete()
         await this.#audit.writeAudit(trx, {
           companyId,

@@ -1,5 +1,7 @@
 import { test } from '@japa/runner'
+import { errors } from '@kevinjohn/adonisjs-lucid-scoped-models'
 import type { LucidRow } from '@adonisjs/lucid/types/model'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { buildCompanyExport } from '#services/export/company_export'
 import { SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import Client from '#models/client'
@@ -8,6 +10,7 @@ import { rowAttributes } from '#services/models/row_attributes'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import app from '@adonisjs/core/services/app'
 import { CompanyImportService } from '#services/company_import_service'
+import InvariantViolationException from '#exceptions/invariant_violation_exception'
 import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import { StateRepositoryService } from '#services/state_repository_service'
@@ -28,15 +31,23 @@ const stateRepository = new StateRepositoryService()
 test.group('model round trip', (group) => {
   group.setup(() => freshDatabase())
 
+  async function storeModels(
+    trx: TransactionClientContract,
+    data: ReturnType<typeof buildFixture>['data']
+  ) {
+    for (const key of KEYS) {
+      const model = modelOf(key)
+      for (const row of data[key]) {
+        await model.create(rowAttributes(model, row), { client: trx })
+      }
+    }
+  }
+
   test('an import stores each row as the model stores it', async ({ assert }) => {
     const { data, updates } = buildFixture()
     const companyId = String(data.companies[0]!.id)
     await storeWith(async (trx) => {
-      for (const key of KEYS) {
-        for (const row of data[key]) {
-          await modelOf(key).create(rowAttributes(modelOf(key), row), { client: trx })
-        }
-      }
+      await storeModels(trx, data)
       // An export refuses the fixture's private Internal client and its allocation's project
       // attribution, so those two rows keep their seed values.
       const exportable = updates.filter(({ key }) => key !== 'clients' && key !== 'allocations')
@@ -77,6 +88,42 @@ test.group('model round trip', (group) => {
     })
   })
 
+  test('a batch import refuses a column that changes the destination company', async ({
+    assert,
+  }) => {
+    const { data } = buildFixture()
+    const companyId = String(data.companies[0]!.id)
+    await storeWith(async (trx) => {
+      await storeModels(trx, data)
+      const before = await stateRepository.readStateWithClient(trx, companyId, true)
+      const document = buildCompanyExport(before, { companyId, completeness: 'full' })
+      document.data.companies[0]!.name += ' Restored'
+      const column = Client.$getColumn('companyId')!
+      Client.$columnsDefinitions.set('companyId', {
+        ...column,
+        prepare: () => data.companies[1]!.id,
+      })
+      try {
+        await assert.rejects(
+          () =>
+            trx.transaction((nested) =>
+              companyImports.applyCompanyImport(
+                nested,
+                companyId,
+                document,
+                0,
+                'actor-alfred-pennyworth'
+              )
+            ),
+          InvariantViolationException
+        )
+      } finally {
+        Client.$columnsDefinitions.set('companyId', column)
+      }
+      assert.deepEqual(await stateRepository.readStateWithClient(trx, companyId, true), before)
+    })
+  })
+
   test('a created row keeps its own id', async ({ assert }) => {
     const { data } = buildFixture()
     await storeWith(async (trx) => {
@@ -89,25 +136,48 @@ test.group('model round trip', (group) => {
     })
   })
 
-  test('a scoped model refuses a write without a company', async ({ assert }) => {
+  test('client updates and deletes bind the original company exactly once', async ({ assert }) => {
     const { data } = buildFixture()
     await storeWith(async (trx) => {
       await Company.create(rowAttributes(Company, data.companies[0]!), { client: trx })
-      for (const companyId of [undefined, ' ']) {
+      const client = await Client.create(rowAttributes(Client, data.clients[0]!), { client: trx })
+      const statements: { sql: string; bindings: unknown[] }[] = []
+      const capture = (query: { sql: string; bindings: unknown[] }) => {
+        if (/^(update|delete)\b/i.test(query.sql)) statements.push(query)
+      }
+      const knex = trx.getWriteClient()
+      knex.on('query', capture)
+      try {
+        await client.merge({ name: 'Updated client' }).save()
+        await client.delete()
+      } finally {
+        knex.off('query', capture)
+      }
+      assert.lengthOf(statements, 2)
+      for (const { sql, bindings } of statements) {
+        assert.lengthOf(sql.match(/\bcompany_id\b/g) ?? [], 1, sql)
+        assert.deepEqual(
+          bindings.filter((value) => value === client.companyId),
+          [client.companyId]
+        )
+      }
+      assert.isNull(await trx.from('clients').where('id', client.id).first())
+    })
+  })
+
+  test('a scoped model refuses creation without a valid company', async ({ assert }) => {
+    const { data } = buildFixture()
+    await storeWith(async (trx) => {
+      await Company.create(rowAttributes(Company, data.companies[0]!), { client: trx })
+      for (const companyId of [undefined, null, '', ' ', 42, {}, 'x'.repeat(256)]) {
         await assert.rejects(
           () =>
             Client.create(rowAttributes(Client, { ...data.clients[0]!, companyId }), {
               client: trx,
             }),
-          /A company scope is required for model writes/
+          errors.E_SCOPED_MODEL_MISSING_WRITE_SCOPE
         )
       }
-      const stored = await Client.create(rowAttributes(Client, data.clients[0]!), {
-        client: trx,
-      })
-      stored.companyId = ' '
-      await assert.rejects(() => stored.delete(), /A company scope is required for model writes/)
-      assert.isNotNull(await trx.from('clients').where('id', stored.id).first())
     })
   })
 
@@ -121,7 +191,10 @@ test.group('model round trip', (group) => {
       }
       const client = await Client.create(rowAttributes(Client, row), { client: trx })
       client.companyId = String(stark!.id)
-      await assert.rejects(() => client.save(), /A stored row keeps its company/)
+      await assert.rejects(() => client.save(), errors.E_SCOPED_MODEL_IMMUTABLE_SCOPE)
+      client.companyId = ' '
+      await assert.rejects(() => client.delete(), errors.E_SCOPED_MODEL_IMMUTABLE_SCOPE)
+      assert.isNotNull(await trx.from('clients').where('id', String(row.id)).first())
       client.companyId = String(wayne!.id)
       await client.delete()
       assert.isNull(await trx.from('clients').where('id', String(row.id)).first())
