@@ -172,8 +172,8 @@ importers:
         specifier: https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.4/kevinjohn-adonisjs-sqlite-backup-0.11.4.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.4/kevinjohn-adonisjs-sqlite-backup-0.11.4.tgz(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(better-sqlite3@13.0.3)(typescript@5.9.3)
       '@kevinjohn/adonisjs-upload-guard':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.1/kevinjohn-adonisjs-upload-guard-0.1.1.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.1/kevinjohn-adonisjs-upload-guard-0.1.1.tgz(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.2/kevinjohn-adonisjs-upload-guard-0.1.2.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.2/kevinjohn-adonisjs-upload-guard-0.1.2.tgz(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)
       '@tuyau/core':
         specifier: 1.3.0
         version: 1.3.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))
@@ -1927,9 +1927,9 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-upload-guard@https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.1/kevinjohn-adonisjs-upload-guard-0.1.1.tgz':
-    resolution: {integrity: sha512-gtjQGr5TYqFo23IMUCGJXIfjz2R0WwtGWq8CPnU/wTKiWnQ19f/uoHfGTEyx0ilVo7i9gtL180IbB6gqM3fGow==, tarball: https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.1/kevinjohn-adonisjs-upload-guard-0.1.1.tgz}
-    version: 0.1.1
+  '@kevinjohn/adonisjs-upload-guard@https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.2/kevinjohn-adonisjs-upload-guard-0.1.2.tgz':
+    resolution: {integrity: sha512-aUGsq1f/jq1rRJkIf/C48j/e2srAPxdjy1qzHrWyGS/YcmIq0QZfFCzqJOUNFAw2E0Sz7TCq6YdLdLE54HTeTA==, tarball: https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.2/kevinjohn-adonisjs-upload-guard-0.1.2.tgz}
+    version: 0.1.2
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -7833,7 +7833,7 @@ snapshots:
       '@adonisjs/assembler': 8.6.0(typescript@5.9.3)
       typescript: 5.9.3
 
-  '@kevinjohn/adonisjs-upload-guard@https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.1/kevinjohn-adonisjs-upload-guard-0.1.1.tgz(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)':
+  '@kevinjohn/adonisjs-upload-guard@https://github.com/Kevinjohn/oss-adonisjs-upload-guard/releases/download/v0.1.2/kevinjohn-adonisjs-upload-guard-0.1.2.tgz(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)':
     dependencies:
       '@adonisjs/core': 7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1)
     optionalDependencies:
