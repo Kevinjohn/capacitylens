@@ -9,15 +9,20 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageLoadingState } from '@/components/common/LoadingState'
 
 /**
- * Shows loading, or why no unambiguous active company is available, such as a suspended
+ * Shows loading, or why no active company is available, such as a suspended
  * membership. The signed-in person can check again or sign out, so the screen is never a dead end.
  */
 export function CompanyAccessRecovery() {
   const complete = useStore((state) => state.companySummariesComplete)
-  const ambiguous = useStore((state) => state.companySummariesAmbiguous)
   const loadState = useStore((state) => state.companySummariesLoadState)
-  const directoryAmbiguous = ambiguous
-  const loading = !directoryAmbiguous && (loadState === 'idle' || loadState === 'loading')
+  // A complete directory with a company in it is about to be entered, so nothing is wrong yet.
+  const opening = useStore(
+    (state) =>
+      state.companySummariesComplete &&
+      state.companySummaries.length > 0 &&
+      state.masquerade.kind === 'inactive'
+  )
+  const loading = opening || loadState === 'idle' || loadState === 'loading'
 
   const { user, signOut, refreshAuth } = useAuth()
   const [checking, setChecking] = useState(false)
@@ -49,11 +54,8 @@ export function CompanyAccessRecovery() {
     }
   }
   if (loading) return <PageLoadingState />
-  const message = directoryAmbiguous
-    ? m.company_directory_ambiguous()
-    : loadState === 'failed' || !complete
-      ? m.company_directory_retry()
-      : m.account_access_no_company_invite()
+  const message =
+    loadState === 'failed' || !complete ? m.company_directory_retry() : m.company_access_inactive()
   return (
     <div className="flex min-h-full items-center justify-center bg-canvas p-6">
       <main className="w-full max-w-md" data-testid="company-access-recovery">

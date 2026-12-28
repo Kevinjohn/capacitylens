@@ -18,7 +18,6 @@ describe('fetchBootstrapAuthStatus', () => {
     useStore.setState({
       companySummaries: [],
       companySummariesComplete: false,
-      companySummariesAmbiguous: false,
       companySummariesLoadState: 'idle',
     })
     const request = stubIdentityRead().mockResolvedValue(
@@ -66,43 +65,10 @@ describe('fetchBootstrapAuthStatus', () => {
     }
   })
 
-  it('marks an ambiguous company directory from the bootstrap payload', async () => {
-    useStore.setState({
-      companySummaries: [],
-      companySummariesComplete: false,
-      companySummariesAmbiguous: false,
-      companySummariesLoadState: 'idle',
-    })
-    const request = stubIdentityRead().mockResolvedValue(
-      Response.json({
-        data: {
-          masquerade: { active: false, masqueradeToken: 'boot-idle-token' },
-          session: {
-            authenticated: true,
-            user: { id: 'u-clark', name: 'Clark Kent', email: 'clark@dailyplanet.example' },
-            emailVerified: true,
-            membershipRequired: false,
-            companySetupRequired: false,
-            admission: { admitted: true, requirements: {} },
-          },
-          companies: { ambiguous: true, items: [] },
-        },
-      })
-    )
-    try {
-      await expect(fetchBootstrapAuthStatus(() => true)).resolves.toMatchObject({ kind: 'pass' })
-      expect(useStore.getState().companySummariesAmbiguous).toBe(true)
-    } finally {
-      request.mockRestore()
-      setMasqueradeToken(null)
-    }
-  })
-
   it('skips seeding company summaries when seedCompanyDirectory is false', async () => {
     useStore.setState({
       companySummaries: [],
       companySummariesComplete: false,
-      companySummariesAmbiguous: false,
       companySummariesLoadState: 'idle',
     })
     const request = stubIdentityRead().mockResolvedValue(

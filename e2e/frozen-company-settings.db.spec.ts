@@ -130,7 +130,7 @@ test.describe('single-company production entry', () => {
     await expect(page.getByRole('button', { name: 'New company' })).toHaveCount(0)
   })
 
-  test('ordinary additional company creation is rejected', async ({ request }) => {
+  test('first-company setup is refused once a company exists', async ({ request }) => {
     const res = await request.post(`${API}/api/v1/installation/company`, {
       headers: await masqueradeTokenHeaders(request, undefined, API),
       data: {
@@ -140,7 +140,7 @@ test.describe('single-company production entry', () => {
     expect(res.status()).toBe(409)
     expect(await res.json()).toMatchObject({ errors: [{ code: 'E_COMPANY_SETUP_UNAVAILABLE' }] })
 
-    // The company list refuses an installation with more than one company.
+    // The refused setup added no company to this person's list.
     const companies = await request.get(`${API}/api/v1/companies`)
     expect(companies.status()).toBe(200)
     expect((await companies.json()).data).toHaveLength(1)

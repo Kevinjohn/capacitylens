@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, act, waitFor, within } from '@testing-library/react'
+import { screen, act, fireEvent, waitFor, within } from '@testing-library/react'
 import { useStore } from '@/store/useStore'
-import { loadPlanningData, makeAppData, makeCompany } from '@/test/fixtures'
+import { DEFAULT_COMPANY_ID, loadPlanningData, makeAppData, makeCompany } from '@/test/fixtures'
+import { createEmptyAppData } from '@capacitylens/shared/types/entities'
 import { m } from '@/i18n'
-import { setUpAppShellTests, renderAppShell } from '@/test/AppShellTestKit'
+import { companyDirectory, setUpAppShellTests, renderAppShell } from '@/test/AppShellTestKit'
 
 const i18nMocks = vi.hoisted(() => ({ syncLocaleFromCompany: vi.fn() }))
 vi.mock('@/i18n', async (importOriginal) => ({
@@ -31,6 +32,25 @@ describe('AppShell navigation links', () => {
     renderAppShell({ initialEntries: ['/account/'] })
 
     expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('aria-current', 'page')
+  })
+  it('names the document after the No company access screen until a page is shown', async () => {
+    companyDirectory.response = []
+    loadPlanningData(createEmptyAppData())
+    useStore.getState().setActiveCompany(null)
+    useStore.getState().setCompanySummaries({ list: [] })
+    renderAppShell({ initialEntries: ['/account'] })
+    await waitFor(() => expect(document.title).toBe('Account · CapacityLens'))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Schedule' }))
+    expect(await screen.findByRole('heading', { name: 'No company access' })).toBeInTheDocument()
+    expect(document.title).toBe('No company access · CapacityLens')
+
+    act(() =>
+      useStore.getState().setCompanySummaries({
+        list: [{ id: DEFAULT_COMPANY_ID, name: 'Wayne Enterprises', role: 'owner' }],
+      })
+    )
+    await waitFor(() => expect(document.title).toBe('Schedule · CapacityLens'))
   })
   it('resolves navigation labels again after the company locale changes', async () => {
     let secondLocale = false
