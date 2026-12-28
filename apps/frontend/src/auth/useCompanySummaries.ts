@@ -94,11 +94,6 @@ export async function fetchCompanySummaries(requestOptions?: {
         }))
         return null
       }
-      if (result.failure.status === 409 && isCurrent()) {
-        bootstrapHandoff = null
-        useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
-        useStore.getState().setNotice(m.company_directory_ambiguous(), 'warning')
-      }
       return null
     }
     const parsed = parseCompanySummaryList(result.data.data)
