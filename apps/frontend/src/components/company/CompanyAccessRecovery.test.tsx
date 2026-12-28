@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useCompanySummaries } from '@/auth/useCompanySummaries'
+import { refreshCompanySummaries, useCompanySummaries } from '@/auth/useCompanySummaries'
 import { createDeferred } from '@/test/createDeferred'
 import { AuthContext } from '@/auth/authContext'
 import { useStore } from '@/store/useStore'
@@ -31,20 +31,48 @@ describe('Company access recovery', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('shows a server 409 ambiguity response even when its directory is incomplete', () => {
-    useStore.getState().setCompanySummaries({ list: [], complete: false, ambiguous: true })
+  it('keeps loading while an available company is about to open', () => {
+    useStore.getState().setCompanySummaries({
+      list: [{ id: 'a-studio', name: 'Wayne Enterprises', role: 'owner' }],
+    })
+
     render(<CompanyAccessRecovery />)
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'This installation has more than one company. Contact your administrator to resolve it.'
-    )
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('shows the server membership guidance if no company is available', () => {
+  it('asks to check again, without a wrong reason, when an out-of-date view-as session is refused', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json(
+          {
+            errors: [
+              { code: 'E_MASQUERADE_CONTEXT_CHANGED', message: 'Masquerade context changed' },
+            ],
+          },
+          { status: 409 }
+        )
+      )
+    )
+    const list = [{ id: 'a-studio', name: 'Wayne Enterprises', role: 'owner' as const }]
+    useStore.getState().setCompanySummaries({ list })
+    useStore.getState().setNotice(null)
+
+    await refreshCompanySummaries()
+    render(<CompanyAccessRecovery />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not verify company access.')
+    expect(useStore.getState().notice).toBeNull()
+    expect(useStore.getState().companySummaries).toEqual(list)
+  })
+
+  it('asks for access to be restored, not for an invitation, when no company is available', () => {
     render(<CompanyAccessRecovery />)
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Ask an admin for an invite to join an existing company.'
+      'Ask an Owner or Admin to restore your access, then select Check again.'
     )
   })
 
@@ -86,7 +114,9 @@ describe('Company access recovery', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
     await act(async () => retry.resolve(Response.json({ data: [] })))
-    expect(screen.getByRole('alert')).toHaveTextContent('Ask an admin for an invite')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ask an Owner or Admin to restore your access'
+    )
     expect(useStore.getState().companySummariesComplete).toBe(true)
   })
 

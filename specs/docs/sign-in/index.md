@@ -58,12 +58,12 @@ Before the app opens, the sign-in checks show the first step that applies.
 - **Join the company.** You are approved but not yet a member, for example after the installer
   approved you or recorded an invitation for an existing sign-in. Select **Join company** to join with the invited role, or
   as a Viewer when none was recorded. If the installation has more than one company, joining is
-  refused; ask an Owner or Admin to invite you at a different address.
+  refused; ask the installer to withdraw that approval, then ask an Owner or Admin to approve you.
 
 Approval, refusal and withdrawal take effect on your next request. A suspended membership is
-retained. If you are still admitted, a company page can show **No company access** with your email
-and **Ask an admin for an invite to join an existing company.** Ask an Owner or Admin to restore
-your membership, then select **Check again**, or select **Sign out** to use another account.
+retained. If you are still admitted, a company page can show **No company access** with your email.
+Ask an Owner or Admin to restore your access, then select **Check again**, or select **Sign out**
+to use another account.
 
 ## Passwords and sessions
 

@@ -58,7 +58,7 @@ await authorization.assertCompanyPermission(companyId, 'planning:write', { actor
 | ------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `is`, `has`, `can` | Returns a boolean. No side effects.                                                                  | `canArchive` in `packages/shared/src/domain/lifecycle/transitions.ts`             |
 | `assert`           | Throws when the condition fails. On success returns what it established, or nothing.                 | `assertCompanyPermission` in `apps/backend/app/services/auth/authorization_service.ts`        |
-| `require`          | Returns what the caller needs or throws. The throwing partner of `get`.                              | `requireCompanyScope` in `apps/backend/app/services/models/scoped_model.ts`                |
+| `require`          | Returns what the caller needs or throws. The throwing partner of `get`.                              | `requireExistingRow` in `apps/backend/app/services/planning/writer.ts`                     |
 | `prepare`           | Prepares a resource for use according to its stated prerequisites.                                         | `BackupArchive.prepareDirectory` from `@kevinjohn/adonisjs-sqlite-backup`  |
 | `get`              | Looks one thing up by key. Returns it, or `null` when absent. Never throws for absence.               | `getActiveCompanyRole` in `apps/backend/app/services/auth/authorization_service.ts`         |
 | `list`             | Returns an array of matches, empty when there are none.                                              | `listActiveCompanyIds` in `apps/backend/app/services/auth/authorization_service.ts`                |
@@ -179,7 +179,7 @@ One example for each backend shape. Controllers document the route's contract, n
 mechanics; models document what the column promises; middleware documents what it refuses.
 
 ```ts
-/** Returns the companies this user may enter, or 409 while the installation has more than one. */
+/** Lists the companies this user may enter and creates additional companies for existing Owners. */
 export default class CompaniesController {
 
 /**

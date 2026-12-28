@@ -51,7 +51,6 @@ export const PACKAGE_ERROR_CODES = [
   'E_MASQUERADE_ACTION_BLOCKED',
   'E_MASQUERADE_ALREADY_ACTIVE',
   'E_MASQUERADE_CONTEXT_CHANGED',
-  'E_MASQUERADE_ENDED',
   'E_MASQUERADE_CONTEXT_REQUIRED',
   'E_MASQUERADE_INVALID_INPUT',
   'E_MASQUERADE_UNAVAILABLE',
@@ -79,11 +78,6 @@ export interface HttpErrorEntry {
   message: string
   decision?: object
   committed?: boolean
-}
-
-/** Every API error response body, whatever answered it. */
-export interface HttpErrorBody {
-  errors: HttpErrorEntry[]
 }
 
 /** Known product entries expose only their own metadata. */

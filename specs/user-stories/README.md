@@ -17,7 +17,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 <!-- generated:story-tables by `pnpm run docs:stories`; do not edit -->
 
-222 stories across 19 areas.
+223 stories across 19 areas.
 
 ## Accessibility
 
@@ -94,20 +94,20 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 ## Data
 
-| Story                                                   | Action                                             | Status  |
-| ------------------------------------------------------- | -------------------------------------------------- | ------- |
-| [US-DAT-01](data/US-DAT-01-export-json.md)              | Export company data                                | Current |
-| [US-DAT-02](data/US-DAT-02-import-json.md)              | Preview and replace company data                   | Current |
-| [US-DAT-03](data/US-DAT-03-undo-import.md)              | Keep imported data outside undo history            | Current |
-| [US-DAT-04](data/US-DAT-04-reject-non-capacitylens.md)  | Reject invalid import files                        | Current |
-| [US-DAT-05](data/US-DAT-05-persist-reload.md)           | Keep server changes after reload                   | Current |
-| [US-DAT-06](data/US-DAT-06-seed-and-no-reseed.md)       | Explore disposable demo data                       | Demo    |
-| [US-DAT-07](data/US-DAT-07-private-name-portability.md) | Preserve private names safely in export and import | Current |
-| [US-DAT-08](data/US-DAT-08-preview-exact-import.md)     | Confirm the exact import operation                 | Current |
-| [US-DAT-09](data/US-DAT-09-demo-capture.md)             | Prepare a populated demo for list captures         | Demo    |
-| [US-DAT-10](data/US-DAT-10-demo-capacity.md)            | Find room for an extra day of work in the demo     | Demo    |
-| [US-DAT-11](data/US-DAT-11-sync-planning.md)            | See teammates’ planning changes                    | Current |
-| [US-DAT-12](data/US-DAT-12-import-csv.md)               | Import people, clients and projects from CSV       | Current |
+| Story                                                   | Action                                                | Status  |
+| ------------------------------------------------------- | ----------------------------------------------------- | ------- |
+| [US-DAT-01](data/US-DAT-01-export-json.md)              | Export company data                                   | Current |
+| [US-DAT-02](data/US-DAT-02-import-json.md)              | Preview and replace company data                      | Current |
+| [US-DAT-03](data/US-DAT-03-undo-import.md)              | Keep imported data outside undo history               | Current |
+| [US-DAT-04](data/US-DAT-04-reject-non-capacitylens.md)  | Reject invalid import files                           | Current |
+| [US-DAT-05](data/US-DAT-05-persist-reload.md)           | Keep server changes after reload                      | Current |
+| [US-DAT-06](data/US-DAT-06-seed-and-no-reseed.md)       | Explore disposable demo data                          | Demo    |
+| [US-DAT-07](data/US-DAT-07-private-name-portability.md) | Preserve private names safely in export and import    | Current |
+| [US-DAT-08](data/US-DAT-08-preview-exact-import.md)     | Confirm the exact import operation                    | Current |
+| [US-DAT-09](data/US-DAT-09-demo-capture.md)             | Prepare a populated demo for list captures            | Demo    |
+| [US-DAT-10](data/US-DAT-10-demo-capacity.md)            | Find room for an extra day of work in the demo        | Demo    |
+| [US-DAT-11](data/US-DAT-11-sync-planning.md)            | See teammates’ planning changes                       | Current |
+| [US-DAT-12](data/US-DAT-12-import-csv.md)               | Import people, clients and projects from CSV or Excel | Current |
 
 ## Disciplines
 
@@ -189,6 +189,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-NAV-20](navigation/US-NAV-20-company-load-recovery.md)    | Recover when the active company fails to load | Removed |
 | [US-NAV-22](navigation/US-NAV-22-desktop-sidebar-toggle.md)   | Collapse or expand desktop navigation         | Current |
 | [US-NAV-23](navigation/US-NAV-23-respect-reduced-motion.md)   | Respect reduced-motion preference             | Current |
+| [US-NAV-24](navigation/US-NAV-24-switch-company.md)           | Switch company                                | Current |
 
 ## Privacy
 

@@ -3,7 +3,7 @@
 As a signed-in person, I want to edit my display name so that the name shown across CapacityLens is up to date.
 
 **Status:** Current
-**Access:** Signed-in person who can open Account, including with no active company when the company directory is unambiguous. The control remains visible in View as member, where the server refuses the write.
+**Access:** Signed-in person who can open Account, including with no active company. The control remains visible in View as member, where the server refuses the write.
 **Entry:** Account → **Edit name** → **Edit display name**
 **Documentation:** [Account](../../docs/using/account.md#edit-your-display-name)
 **Source:** [AccountView.tsx](../../../apps/frontend/src/components/account/AccountView.tsx); [EditDisplayNameDialog.tsx](../../../apps/frontend/src/components/account/EditDisplayNameDialog.tsx); [AccountController](../../../apps/backend/app/controllers/account_controller.ts)

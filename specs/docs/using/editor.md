@@ -19,8 +19,7 @@ replaces the schedule with **Import JSON**, transfers ownership or anonymises al
 ![Account showing the company role summary under Your access](../screenshots/flows/using_account_1.png)
 
 Open **Account** near the bottom of the menu and check your role under **Your access**. If it says Viewer, ask an
-Owner or Admin for Editor access. If the installation reports more than one stored company, ask
-the installer to resolve it before continuing.
+Owner or Admin for Editor access.
 
 Signing in alone doesn't make you a member: follow [Join your team](/using/join-your-team) with
 the address you were invited on. Being on the schedule doesn't give someone a sign-in, either.

@@ -386,20 +386,32 @@ Source: [Models](https://lucid.adonisjs.com/docs/models),
   companies and users have string keys (a product data-design choice in `specs/decisions.md`).
 - Declare a relationship on the model with the related model as a function, `() => Project`, and
   declare both sides.
-- A hook is a static method with its decorator. A filter that must cover every read is registered
-  on both `beforeFind` and `beforeFetch`. Hooks do not run for bulk `update` and `delete`.
-- A query scope is a static property made with `scope()` and applied with `withScopes`.
+- A hook is a static method with its decorator. Model fetch hooks skip plain-object reads,
+  and model save and delete hooks skip bulk updates and deletes.
+- Apply a named Lucid query scope with `withScopes`. The shared `withCompanyScope` mixin sets
+  `company_id` as the scope column and disables `unscoped()`.
 - Avoid native database enums. Store a short string and narrow its type with a schema rule.
-- Product models fail closed without a company scope (departure 1).
+- `@kevinjohn/adonisjs-lucid-scoped-models` enforces the company scope when Lucid builds
+  the query, including `pojo()` reads and bulk updates and deletes (departure 1).
+  Instance writes require a valid company and reject changes to a stored row's company.
+  A bulk update scopes the rows it selects. Keep `companyId` and `company_id` out of its
+  update values. Only tables with the `guardCompany` trigger also enforce this at the database.
 
 **Queries and transactions**
 
-- Reads and writes of a table that has a model go through the model: `Model.create`,
-  `row.merge(values).save()`, `row.delete()`, or the model's query builder for many rows, with
-  `rowAttributes` turning a product row into model attributes. Checks that must see other
-  companies, and tables without a model, use the query builder on the caller's connection.
-- Inside a transaction, give every model query the client: `Model.query({ client: trx })`. A
-  model write passes `{ client: trx }` or calls `model.useTransaction(trx)`.
+- Inside a transaction, use `Model.forScope(companyId, { client: trx })` for company-owned rows
+  and `Model.query({ client: trx })` for models without a company scope. A model write passes
+  `{ client: trx }` or calls `model.useTransaction(trx)`.
+- Use model properties in unqualified model predicates and updates. Use database column
+  names for raw queries, qualified joins and SQL expressions such as `user_id as memberId`.
+- Use `Model.create`, `row.merge(values).save()`, `row.delete()` or the model's query builder
+  for many rows. Use `rowAttributes` to turn a product row into model attributes.
+- Bulk imports are an exception. `prepareCompanyImport` binds rows to the destination company.
+  The importer applies each model column's `prepare` and checks the resulting `company_id`
+  before calling `trx.table(model.table).multiInsert(values)`, which skips model hooks.
+- Checks that must see other companies and operations on tables without a model use the query
+  builder on the caller's connection. Use `forScopeQuery` for company-specific reads of tables
+  without a model and validate the company before inserting into those tables.
 - Prefer the managed form, `db.transaction(async (trx) => { ... })`, which commits on return and
   rolls back on a throw.
 - Pass one `trx` through the whole unit of work. A mutating service takes it as a method argument.

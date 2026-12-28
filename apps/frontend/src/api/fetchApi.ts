@@ -72,7 +72,6 @@ export async function fetchApi(
   if (!response.ok) {
     const code = await readMasqueradeErrorCode(response)
     if (
-      code === MASQUERADE_ERROR_CODES.ended ||
       code === MASQUERADE_ERROR_CODES.contextChanged ||
       code === MASQUERADE_ERROR_CODES.contextRequired
     ) {

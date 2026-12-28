@@ -56,14 +56,14 @@ approving company only. See [Approve new people](/admin/invite-teammates#approve
 
 When no Owner or Admin can decide, the operator can approve the account with `admission:approve`.
 For someone who is not yet a member, use that command only while the installation has one company: it
-does not choose a company, so with more than one the approved person cannot join any. An Owner or
-Admin cannot approve them afterwards and no command withdraws the approval; an Owner or Admin has to
-[invite them](/admin/invite-teammates#send-an-invitation) at a different address.
+does not choose a company, so with more than one the approved person cannot join any. To correct that,
+withdraw the approval with `admission:revoke`. The person then appears under **Needs re-approval**,
+where an Owner or Admin of the right company can approve them. The command refuses anyone who is
+already a member; suspend them instead.
 
-The same applies when an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS`
-allows their address. With one company the person joins once the address is allowed. With more than
-one they do not, and the server logs `ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN` when they check
-their access. Allow the domain before anyone approves them.
+When an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` allows their
+address, the person joins the approving company at once and appears in **Members**, but cannot open
+the company until the address is allowed.
 
 SQL audit records remain active for every installation; no setting disables them.
 

@@ -14,7 +14,7 @@ of every implementation guarantee.
 | Edit an allowed field on a private row              | [Private names](../decisions.md#data-and-company-separation) stay protected while another permitted field can be edited. | The [projection](../../packages/shared/src/domain/privateNames.ts#L65) adds quotes to a private code name. [Client Save](../../apps/frontend/src/components/clients/ClientForm.tsx#L95) and [Project Save](../../apps/frontend/src/components/projects/ProjectForm.tsx#L170) validate the disabled projected Name with the 100-character name limit. A valid 99- or 100-character code name can block the form before the server receives the edit.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Palette resource jump and collapsed fallback groups | Selecting a resource in the palette should reveal its row in Schedule.                                                   | The [row jump](../../apps/frontend/src/store/slices/schedulerSlice.ts#L125) opens a discipline or the literal fallback `none`. [Schedule grouping](../../apps/frontend/src/components/scheduler/schedulerModel.ts#L130) uses other fallback group IDs. When such a group is collapsed, the row can remain absent from the [scroll targets](../../apps/frontend/src/components/scheduler/SchedulerGridRows.tsx).                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Placeholder assignment copy                         | The form should describe the actual project choices.                                                                     | [Allocation target fields](../../apps/frontend/src/components/scheduler/AllocationTargetFields.tsx) can show **Placeholder — locked to its bound project** for an unbound placeholder. Without a bound project, the [project options](../../apps/frontend/src/components/scheduler/allocationDialogSelection.ts) follow the ordinary choice rules.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Product orientation dismissal                       | [Product orientation](../decisions.md#product) specifies a versioned device preference scoped to the person and company. | The [hook](../../apps/frontend/src/components/useProductOrientation.ts#L36) writes that local preference and also sends a dismissal to the server for the signed-in person and company outside View as member; the server stores an unversioned dismissal in [GettingStartedService](../../apps/backend/app/services/getting_started_service.ts#L63). It affects only that person, not other company members. The current browser stays hidden if the write fails while other browsers may still show guidance. The saved server dismissal also hides guidance, so a copy version bump does not resurface guidance in an already-dismissed company. View-as does not write to the server, but an existing server dismissal is still read and can hide guidance there. Only the local key is available in no-company scope. See [the story](navigation/US-NAV-12-product-orientation.md). |
+| Product orientation dismissal                       | [Product orientation](../decisions.md#product) specifies a versioned device preference scoped to the person and company. | The [hook](../../apps/frontend/src/components/useProductOrientation.ts#L36) writes that local preference and also sends a dismissal to the server for the signed-in person and company outside View as member; the server stores an unversioned dismissal in [GettingStartedService](../../apps/backend/app/services/getting_started_service.ts#L72). It affects only that person, not other company members. The current browser stays hidden if the write fails while other browsers may still show guidance. The saved server dismissal also hides guidance, so a copy version bump does not resurface guidance in an already-dismissed company. View-as does not write to the server, but an existing server dismissal is still read and can hide guidance there. Only the local key is available in no-company scope. See [the story](navigation/US-NAV-12-product-orientation.md). |
 
 ### Further behaviour to reconcile
 
@@ -26,12 +26,6 @@ of every implementation guarantee.
   timestamp and still requires the row to be archived on Restore. Decide whether the archive read
   must carry a version for the operator's original selection.
 
-- **An admission search can return more than 25 requests at once.** The
-  [management list decision](../decisions.md#product) sets 25 rows per page.
-  [The admission search service](../../apps/backend/app/services/admission/admission_decision_service.ts)
-  keeps every email match from each complete package page until it has at least 25 matches or the
-  queue ends, so a response can contain up to 49 matches. The unfiltered queue reads one package
-  page at a time. Decide how to keep the 25-row limit while preserving the remaining matches.
 - **The empty admission card hides search.** The [management list decision](../decisions.md#product)
   says server-paged queues always show search. [Waiting for approval](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   leaves the card visible when all queues are empty and hides its search. Clarify whether the
@@ -95,8 +89,8 @@ of every implementation guarantee.
   checked context to the package stop call. Decide if the product needs a separate audit reason.
 - **Planning deletion retention.** [The current writer](../../apps/backend/app/services/planning/planning_writer_service.ts#L125)
   deletes bookings, time off, company closures, phases and disciplines in the transaction.
-  [#2928](https://github.com/Kevinjohn/capacitylens/issues/2928) proposes retaining those rows
-  with Lucid Soft Delete. Retention and cleanup remain open. No new recovery action is available.
+  Retaining those rows with Lucid Soft Delete was proposed in
+  [#2928](https://github.com/Kevinjohn/capacitylens/issues/2928) and closed as not planned.
   [Example-data eligibility](../../packages/shared/src/data/internalClient.ts#L65) counts all
   bookings still present, together with archived resources, clients and projects. The built-in
   Internal client is exempt.
@@ -141,7 +135,7 @@ of every implementation guarantee.
 - **Password-context wording — clarified.** The
   [account decision](../decisions.md#accounts-admission-and-security) now specifies a local part
   of at least four characters, matching the
-  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.0/src/password_screening.ts#L43-L75)
+  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.1/src/password_screening.ts#L43-L75)
   and the password stories. Product behaviour is unchanged.
 
 - **Company rename — fixed by [#2675](https://github.com/Kevinjohn/capacitylens/pull/2675).**
@@ -183,9 +177,14 @@ The matrix keeps every historical story discoverable by status.
 - **Admission reversal:** the [approval panel](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   offers Approve and Decline for the applicable states, with no revocation control. Stories
   describe those rendered actions. **Members** offers **Approve access** for a member whose approval is
-  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action. The [command registration](../../apps/backend/adonisrc.ts) also excludes
-  `admission:revoke`. [Cancelling a waiting setup approval](installation/US-INS-24-recover-bootstrap.md)
+  not granted. See [Approve or decline company admission](settings/US-SET-19-company-admission.md) for the approval path. There is no withdrawal action. The operator's
+  [`admission:revoke`](installation/US-INS-09-approve-admission.md) withdraws an approval only from someone who has not joined a company. [Cancelling a waiting setup approval](installation/US-INS-24-recover-bootstrap.md)
   cannot withdraw an existing account decision.
+- **Another company:** an Owner creates one with `POST /api/v1/companies`; no screen offers it
+  ([#2981](https://github.com/Kevinjohn/capacitylens/issues/2981)). Nobody can add an existing
+  account to another company from the app
+  ([#2980](https://github.com/Kevinjohn/capacitylens/issues/2980)). People who already belong to
+  several [switch between them](navigation/US-NAV-24-switch-company.md).
 
 ## Coverage omissions addressed
 

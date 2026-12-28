@@ -222,9 +222,7 @@ describe('store CRUD covers every entity', () => {
 })
 
 describe('store UI extras', () => {
-  it('selectAllocation, setOriginDate and goToToday', () => {
-    s().selectAllocation('abc')
-    expect(s().ui.selectedAllocationId).toBe('abc')
+  it('setOriginDate and goToToday', () => {
     s().setOriginDate('2026-01-01')
     expect(s().ui.originDate).toBe('2026-01-01')
     s().goToToday()

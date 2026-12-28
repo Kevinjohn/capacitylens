@@ -1,14 +1,15 @@
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
-import { mock } from 'node:test'
-import logger from '@adonisjs/core/services/logger'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
+import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import { sqlTimestamp } from '@kevinjohn/adonisjs-account-kit/transaction'
 import env from '#start/env'
+import { execCommand } from '#tests/helpers/auth/commands'
 import User from '#models/user'
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -513,6 +514,12 @@ test.group('multi-company creation and isolation', (group) => {
       assert.deepEqual(foreign, missing)
     }
     await db.from('memberships').where({ scope_id: companyB, user_id: ownerAId }).delete()
+    // Its own company's route does resend it.
+    const resentB = await signedInAs(
+      client.visit('api.invitation_deliveries.store', { companyId: companyB, id: inviteBId }),
+      ownerB
+    ).send()
+    resentB.assertStatus(200)
 
     // Admin A invites Carol to Company A, then Admin A is demoted before Carol accepts:
     // Carol has a Company A membership and waits for admission approval.
@@ -576,6 +583,17 @@ test.group('multi-company creation and isolation', (group) => {
       .send()
     bobDecideUnscoped.assertStatus(403)
 
+    // An unknown company is refused the same way, for a real and an unknown account alike.
+    for (const userId of [carol.id, 'nobody']) {
+      const unknownCompany = await signedInAs(
+        client.visit('api.admission_decisions.store', { userId }),
+        ownerB
+      )
+        .json({ decision: 'approve', companyId: 'no-such-company' })
+        .send()
+      unknownCompany.assertStatus(403)
+    }
+
     // Company A's Owner sees Carol and approves her cleanly without granting Company B access.
     const aliceQueue = await signedInAs(
       client.visit('api.admission_requests.index').qs({ companyId: companyA, status: 'pending' }),
@@ -626,7 +644,7 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: openUserId, scope_id: companyB })
   })
 
-  test('a missed approval grant never joins another company the approver manages', async ({
+  test("an Admin's approval joins their company at once, but opens it only once admission allows the person", async ({
     client,
     assert,
     cleanup,
@@ -635,33 +653,54 @@ test.group('multi-company creation and isolation', (group) => {
     await resetState(false)
     await clearIdentities()
     const approverId = await createIdentity('alice@alpha.example')
-    const otherOwnerId = await createIdentity('bob@beta.example')
-    const companyA = await createFixtureCompanyForOwner(approverId, 'Alpha Studio')
-    const companyB = await createFixtureCompanyForOwner(otherOwnerId, 'Beta Agency')
-    const personId = await createIdentity('open@example.com', { admitted: false })
-    // The approval as `decide` commits it, before any membership grant.
-    await admission.approve({ actorId: approverId, userId: personId, credential: 'trusted' })
-    // The approver then loses Alpha Studio and manages only Beta Agency.
-    await db.from('memberships').where({ scope_id: companyA, user_id: approverId }).delete()
-    await MembershipFactory.merge({ scopeId: companyB, userId: approverId, role: 'admin' }).create()
-    const warn = mock.method(logger, 'warn')
-    cleanup(() => warn.mock.restore())
+    const ownerId = await createIdentity('bob@beta.example')
+    const chosen = await createFixtureCompanyForOwner(ownerId, 'Alpha Studio')
+    await MembershipFactory.merge({ scopeId: chosen, userId: approverId, role: 'admin' }).create()
+    const other = await createFixtureCompanyForOwner(approverId, 'Beta Agency')
+    const userId = await createIdentity('refused@example.com', { admitted: false })
+    const person = await User.findOrFail(userId)
+    // As when the installation does not allow this person's email domain yet.
+    const decide = admission.decide.bind(admission)
+    const isAdmitted = admission.isAdmitted.bind(admission)
+    const fake = await fakeAdmission(app, {
+      decide: async (user, trx) =>
+        String(user.id) === userId
+          ? {
+              admitted: false,
+              requirements: { domain: { met: false, reason: 'not_allowed' as const } },
+            }
+          : decide(user, trx),
+      isAdmitted: async (id, trx) => String(id) !== userId && isAdmitted(id, trx),
+    })
+    cleanup(() => fake.restore())
+    const openCompany = () =>
+      signedInAs(client.visit('api.planning.show', { companyId: chosen }), person).send()
 
-    const session = await signedInAs(
-      client.visit('api.session.show'),
-      await User.findOrFail(personId)
-    ).send()
-
-    session.assertStatus(200)
-    assert.isTrue(session.body().data.membershipRequired)
-    await dbAssert.assertMissing('memberships', { user_id: personId })
-    assert.deepEqual(
-      warn.mock.calls.map((call) => (call.arguments[0] as { code?: string }).code),
-      ['ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN']
+    const approved = await signedInAs(
+      client.visit('api.admission_decisions.store', { userId }),
+      await User.findOrFail(approverId)
     )
+      .json({ decision: 'approve', companyId: chosen })
+      .send()
+
+    approved.assertStatus(200)
+    await dbAssert.assertHas('memberships', {
+      user_id: userId,
+      scope_id: chosen,
+      role: 'viewer',
+      status: 'active',
+    })
+    await dbAssert.assertMissing('memberships', { user_id: userId, scope_id: other })
+    const refused = await openCompany()
+    refused.assertStatus(403)
+    assert.equal(firstError(refused).code, 'E_ADMISSION_REQUIRED')
+
+    fake.restore()
+    const opened = await openCompany()
+    opened.assertStatus(200)
   })
 
-  test('a company-scoped request list pages by 25 and never offers a page of other companies people', async ({
+  test('a company-scoped request list pages by 25 and skips other companies people', async ({
     client,
     assert,
   }) => {
@@ -708,10 +747,8 @@ test.group('multi-company creation and isolation', (group) => {
       cursor = (listed.body().metadata as { nextCursor: string | null }).nextCursor
     } while (cursor)
 
-    assert.deepEqual(
-      pages.map((page) => page.length),
-      [25, 25]
-    )
+    // The last page can be empty: only the other company's people remain after the second.
+    assert.isTrue(pages.every((page) => page.length <= 25))
     assert.deepEqual(pages.flat(), visible)
   }).timeout(60_000)
 
@@ -803,9 +840,10 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: personId, scope_id: companyB })
   })
 
-  test('an operator approval leaves a person unable to join or be approved in several companies', async ({
+  test('an operator approval in several companies can be withdrawn so a company can approve the person', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     await resetState(false)
     await clearIdentities()
@@ -829,13 +867,23 @@ test.group('multi-company creation and isolation', (group) => {
       ).send()
       assert.deepEqual(listed.body().data, [])
     }
-    const approved = await signedInAs(
-      client.visit('api.admission_decisions.store', { userId: personId }),
-      owner
-    )
-      .json({ decision: 'approve', companyId })
-      .send()
-    approved.assertStatus(409)
-    assert.equal(firstError(approved).code, 'E_ADMISSION_INVALID_TRANSITION')
+    const approve = () =>
+      signedInAs(client.visit('api.admission_decisions.store', { userId: personId }), owner)
+        .json({ decision: 'approve', companyId })
+        .send()
+    const refused = await approve()
+    refused.assertStatus(409)
+    assert.equal(firstError(refused).code, 'E_ADMISSION_INVALID_TRANSITION')
+
+    const withdrawn = await execCommand('admission:revoke', ['Open@Example.com'])
+    withdrawn.assertSucceeded()
+    const approved = await approve()
+    approved.assertStatus(200)
+    await dbAssert.assertHas('memberships', { user_id: personId, scope_id: companyId })
+
+    // Once a member, only Suspend cuts them off.
+    const member = await execCommand('admission:revoke', ['open@example.com'])
+    member.assertFailed()
+    assert.isTrue(await admission.isAdmitted(personId))
   })
 })

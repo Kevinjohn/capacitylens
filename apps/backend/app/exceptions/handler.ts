@@ -15,6 +15,7 @@ import {
 } from '@kevinjohn/adonisjs-account-kit'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { E_ORIGIN_GUARD_REJECTED } from '@kevinjohn/adonisjs-origin-guard'
+import { errors as uploadGuardErrors } from '@kevinjohn/adonisjs-upload-guard'
 import {
   PasswordConfirmationRequiredException,
   PasswordConfirmationStaleException,
@@ -77,6 +78,11 @@ function isOwnAnswer(error: unknown): error is Exception & { code: string } {
   return (
     error instanceof admissionErrors.E_ADMISSION ||
     error instanceof E_ORIGIN_GUARD_REJECTED ||
+    error instanceof uploadGuardErrors.E_UPLOAD_INVALID_MULTIPART ||
+    error instanceof uploadGuardErrors.E_UPLOAD_TOO_LARGE ||
+    error instanceof uploadGuardErrors.E_UPLOAD_UNSUPPORTED_FORMAT ||
+    error instanceof uploadGuardErrors.E_UPLOAD_TIMEOUT ||
+    error instanceof uploadGuardErrors.E_UPLOAD_TOO_MANY_CONCURRENT ||
     error instanceof PasswordConfirmationRequiredException ||
     error instanceof PasswordConfirmationStaleException ||
     error instanceof PasswordConfirmationForbiddenException ||

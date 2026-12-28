@@ -142,7 +142,6 @@ describe('fetchApi', () => {
   })
 
   it.each([
-    ['ended', 403],
     ['context changed', 409],
     ['context required', 428],
   ])('notifies the masquerade recovery owner when a request reports %s', async (label, status) => {
@@ -154,11 +153,7 @@ describe('fetchApi', () => {
             errors: [
               {
                 code: MASQUERADE_ERROR_CODES[
-                  label === 'ended'
-                    ? 'ended'
-                    : label === 'context changed'
-                      ? 'contextChanged'
-                      : 'contextRequired'
+                  label === 'context changed' ? 'contextChanged' : 'contextRequired'
                 ],
                 message: 'Masquerade changed.',
               },

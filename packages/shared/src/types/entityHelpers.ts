@@ -4,11 +4,9 @@ import type {
   Resource,
   ResourceKind,
   SchedulingMode,
-  ScopedEntity,
   SupportedLanguage,
 } from './entityTypes.js'
-import { FULL_DAY_HOURS, MAX_HOURS_PER_DAY, SCOPED_KEYS } from './entityKeys.js'
-import type { ScopedEntityKey } from './entityKeys.js'
+import { FULL_DAY_HOURS, MAX_HOURS_PER_DAY } from './entityKeys.js'
 
 /** Does an allocation entered in this mode carry an hourly load? Blocks record placement and use
  * `resolveBlockHoursPerDay` instead of typed hours. Capacity projections, labels, reassignment, and
@@ -17,26 +15,9 @@ export function hasHourlyLoad(mode: SchedulingMode): boolean {
   return mode !== 'blocks'
 }
 
-/** Narrow a table name to the scoped-entity vocabulary in SCOPED_KEYS. */
-export function isScopedEntityKey(key: string): key is ScopedEntityKey {
-  return (SCOPED_KEYS as readonly string[]).includes(key)
-}
-
 /** Narrow a language tag to the shipped languages in SUPPORTED_LANGUAGES. */
 export function isSupportedLanguage(value: unknown): value is SupportedLanguage {
   return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value)
-}
-
-/** View AppData’s scoped tables through their common ScopedEntity shape.
- * Returns the same object and arrays; mutating the view also mutates data. Copy before changes that must preserve the input. */
-export function buildScopedTables(data: AppData): Record<ScopedEntityKey, ScopedEntity[]> {
-  return data
-}
-
-/** Clamp computed gesture hours into [0, MAX_HOURS_PER_DAY].
- * Ordinary allocation writes validate supplied values instead of repairing them. */
-export function clampHoursPerDay(hours: number): number {
-  return Number.isFinite(hours) ? Math.max(0, Math.min(hours, MAX_HOURS_PER_DAY)) : 0
 }
 
 /** Clamp a resource's working hours/day to (0, MAX_HOURS_PER_DAY]. Unlike an allocation, a

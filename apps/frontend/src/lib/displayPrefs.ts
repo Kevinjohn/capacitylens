@@ -234,14 +234,10 @@ export function readStoredLastCompanyId(): string | null {
   }
 }
 
-/** Persists or clears the last-selected company id in browser storage. */
-export function writeStoredLastCompanyId(companyId: string | null): void {
+/** Persists the last-selected company id in browser storage. */
+export function writeStoredLastCompanyId(companyId: string): void {
   try {
-    if (companyId === null || companyId.length === 0) {
-      localStorage.removeItem(LAST_COMPANY_STORAGE_KEY)
-    } else {
-      localStorage.setItem(LAST_COMPANY_STORAGE_KEY, companyId)
-    }
+    localStorage.setItem(LAST_COMPANY_STORAGE_KEY, companyId)
   } catch {
     // A failed device-preference write loses only this browser choice; the session keeps its in-memory value.
   }

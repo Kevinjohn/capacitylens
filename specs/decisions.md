@@ -96,12 +96,14 @@ the code, user stories and tests, not here.
   records. Full JSON import is Owner-only, atomic, non-undoable, rejects redacted or malformed
   exports, binds source rows to the destination company, preserves scheduling IDs and valid member
   links, and replaces supported company settings.
-- Additive CSV import adds people, clients and projects from bounded UTF-8 CSV files without
-  replacing or deleting existing records. It requires `planning:write` (Editor and up), runs a
-  stateless server-side dry-run preview before committing against the previewed company revision,
-  rejects spreadsheet formula prefixes and invalid rows atomically, skips duplicates by the name the
-  importer sees (private code names for non-Owners, never hidden real names), and never uses multipart
-  server-side file staging.
+- Additive spreadsheet import adds people, clients and projects from bounded UTF-8 CSV or Excel
+  (`.xlsx`) files without replacing or deleting existing records. It requires `planning:write`
+  (Editor and up), runs a stateless server-side dry-run preview before committing against the
+  previewed company revision, rejects spreadsheet formula prefixes and invalid rows atomically,
+  skips duplicates by the name the importer sees (private code names for non-Owners, never hidden
+  real names), uses `@kevinjohn/adonisjs-simple-spreadsheet` for CSV/`.xlsx` parsing with archive
+  and XML limits, and uses `@kevinjohn/adonisjs-upload-guard` for post-auth, post-permission
+  in-memory multipart `.xlsx` intake with global bodyparser multipart auto-processing kept disabled.
 - Resource and catalogue lifecycle uses archive/restore (Editor and up). Resource anonymisation
   (Owner/Admin) irreversibly scrubs identifying details and dependent notes while keeping links.
   There is no company deletion, soft-delete or purge action.
@@ -138,16 +140,18 @@ the code, user stories and tests, not here.
   by atomic transfer, demoting the former Owner to Admin).
 - Members and schedulable Resources are separate records linked explicitly: adding a Resource never
   grants access, and inviting a member never creates a Resource.
-- Admission approval is for joining only; **Suspend** is the only way to cut off a member (no
-  admission revocation). When SMTP is unconfigured, address confirmation and password reset are
+- Admission approval is for joining only; **Suspend** is the only way to cut off a member. The
+  operator's `admission:revoke` withdraws an approval only from someone who has not joined a company,
+  and refuses members. When SMTP is unconfigured, address confirmation and password reset are
   refused while invitations fall back to a one-time copyable link in the UI.
 - Open sign-ups share one queue across every company on the installation (owner, 2026-12-26; may be
   revisited). A person who signs up without an invitation is listed to every company, the first
   decision applies to all of them, and approval adds the person to the approving company only. A
   declined person can still be approved from **Declined** by any company. Invited people are listed
   only to their own company.
-- An approval does not record its company, so with more than one company a missed membership grant
-  is never retried and an operator approval cannot lead to a membership.
+- An Owner or Admin's approval and the membership it grants are saved together or not at all, even
+  while the person's email domain is not allowed yet. An operator approval names no company, so with
+  more than one company it cannot lead to a membership.
 - Administrative password resets for other members are deferred (handled by operator CLI commands).
   Changing or resetting a password ends every session. Ownership transfer, full import,
   company-wide people anonymisation and self-account deletion each require a single-use,
@@ -172,9 +176,11 @@ The AdonisJS documentation is the reference. A departure is a cost any later pro
 stack inherits, so prefer aligning. A new departure is decided in an issue before the code that
 needs it.
 
-1. Product models fail closed without an explicit company scope. Bulk updates and deletes authorise
-   the company and scope their queries inside a transaction because Lucid model hooks do not cover
-   bulk operations.
+1. Product models use `@kevinjohn/adonisjs-lucid-scoped-models` to require an explicit company
+   scope for reads, bulk updates and deletes. Instance writes require a valid company and reject
+   changes to a persisted row's company. Bulk updates must leave the company column untouched.
+   Services authorise the company inside the transaction and pass that company and the transaction
+   client to the query.
 2. Product instants are stored and sent as canonical UTC ISO strings with milliseconds through
    `isoTimestampColumn` because Lucid's SQLite date-time format drops milliseconds and `updatedAt`
    is compared for exact equality. Boolean flags use `booleanColumn` because the SQLite driver

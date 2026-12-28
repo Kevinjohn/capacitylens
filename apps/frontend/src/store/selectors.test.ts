@@ -329,7 +329,6 @@ describe('visibleRange', () => {
       rangeDays: 7,
       focusDate: '2026-06-01',
       drawMode: 'work',
-      selectedAllocationId: null,
       filters: buildEmptyFilters(),
       collapsedGroups: [],
       recenterToken: 0,

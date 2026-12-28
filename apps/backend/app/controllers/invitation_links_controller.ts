@@ -1,7 +1,5 @@
-import { createHash } from 'node:crypto'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import db from '@adonisjs/lucid/services/db'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import UnknownInvitationLinkException from '#exceptions/unknown_invitation_link_exception'
 import Company from '#models/company'
@@ -24,15 +22,7 @@ export default class InvitationLinksController {
     })
     const invitation = await accountKit.invitations.inspect({ token })
     if (!invitation) throw new UnknownInvitationLinkException()
-    const tokenHash = createHash('sha256').update(token).digest('hex')
-    const stored = await db
-      .from('account_invitations')
-      .where('token_hash', tokenHash)
-      .select('scope')
-      .first()
-    const storedScope =
-      stored && typeof stored.scope === 'string' && stored.scope.length > 0 ? stored.scope : null
-    const scope = storedScope ?? (await this.#installationCompany.getSoleCompanyId())
+    const scope = invitation.scope ?? (await this.#installationCompany.getSoleCompanyId())
     let companyId: string | null = null
     let companyName: string | null = null
     if (scope) {

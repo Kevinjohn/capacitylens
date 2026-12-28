@@ -126,28 +126,6 @@ export async function createUser(details: { email: string; password: string; nam
   )
 }
 
-/** Records an Account Kit sign-in row for `userId`, creating that identity when it is absent. */
-export async function fixtureSession(userId: string, expiresAt = '2999-01-01T00:00:00.000Z') {
-  if (!(await db.from('users').where('id', userId).first())) {
-    await storeIdentity({
-      id: userId,
-      email: `${userId}@wayne.example`,
-      displayName: userId,
-      password: null,
-      emailVerifiedAt: DateTime.now(),
-    })
-  }
-  const now = new Date().toISOString()
-  const [id] = await db.table('account_sessions').insert({
-    user_id: userId,
-    handle_hash: randomUUID().replaceAll('-', '').padEnd(64, '0'),
-    created_at: now,
-    last_seen_at: now,
-    expires_at: expiresAt,
-  })
-  return Number(id)
-}
-
 /** The proof token an Account Kit action link carries in its `#token=` fragment. */
 export function linkToken(url: string) {
   const parsed = new URL(url)

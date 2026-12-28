@@ -4,6 +4,7 @@ import { CSV_MAX_BYTES } from '@capacitylens/shared/data/csvImport'
 import { PermissionContext } from '@/auth/permissionContext'
 import { ImportExport } from '@/components/ImportExport'
 import { downloadTextFile } from '@/lib/download'
+import { createDeferred } from '@/test/createDeferred'
 import { useStore } from '@/store/useStore'
 import { seedTestCompanies } from '@/test/companyExport'
 import { loadPlanningData, resetStoreWithCompany } from '@/test/fixtures'
@@ -125,7 +126,7 @@ describe('CSV import flow', () => {
 
     await waitFor(() => expect(applyPayloads).toHaveLength(1))
     expect(applyPayloads[0]).toMatchObject({ entity: 'clients', baseRevision: 4 })
-    expect(useStore.getState().notice?.message).toBe('Added 1 record from CSV (1 skipped).')
+    expect(useStore.getState().notice?.message).toBe('Added 1 record (1 skipped).')
   })
 
   it('blocks submit when preview reports row errors and refuses oversized files client-side', async () => {
@@ -171,6 +172,29 @@ describe('CSV import flow', () => {
       '0 to add · 0 skipped · 1 errors'
     )
     expect(screen.getByTestId('csv-import-submit')).toBeDisabled()
+  })
+
+  it('stops checking an earlier file when an oversized one replaces it', async () => {
+    const preview = createDeferred<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => preview.promise)
+    )
+    render(
+      <PermissionContext.Provider value={permissionValue('admin', 'resolved')}>
+        <ImportExport />
+      </PermissionContext.Provider>
+    )
+
+    fireEvent.click(screen.getByTestId('import-csv'))
+    selectCsvFile('name\nEdward Nygma')
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(screen.getByText('Checking file…')).toBeInTheDocument()
+
+    selectCsvFile('a'.repeat(CSV_MAX_BYTES + 10), 'huge.csv')
+
+    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('512 KiB')
+    expect(screen.queryByText('Checking file…')).not.toBeInTheDocument()
   })
 
   it('paginates preview tables larger than 25 rows', async () => {
@@ -357,8 +381,39 @@ describe('CSV import flow', () => {
     expect(screen.getByText('Valid Client 1')).toBeInTheDocument()
   })
 
-  it('rejects Excel workbooks and binary files client-side with clear guidance', async () => {
-    const fetchSpy = vi.fn()
+  it('uploads .xlsx workbooks via multipart FormData and rejects legacy .xls and binary files client-side', async () => {
+    const multipartRequests: Array<{ url: string; body: FormData }> = []
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (init?.body instanceof FormData) {
+        multipartRequests.push({ url, body: init.body })
+      }
+      if (url.endsWith(`/api/v1/companies/${companyId}/csv-imports/preview`)) {
+        return Response.json({
+          data: {
+            entity: 'people',
+            baseRevision: 6,
+            totalRows: 1,
+            counts: { create: 1, skip: 0, error: 0, disciplines: 0 },
+            ignoredHeaders: [],
+            rows: [{ rowNumber: 2, label: 'Kara Zor-El', outcome: 'create', reason: null }],
+          },
+        })
+      }
+      if (url.endsWith(`/api/v1/companies/${companyId}/csv-imports`)) {
+        return Response.json({
+          data: {
+            entity: 'people',
+            created: 1,
+            skipped: 0,
+            disciplinesCreated: 0,
+            changed: true,
+            revision: 7,
+          },
+        })
+      }
+      throw new Error(`Unexpected request: ${url}`)
+    })
     vi.stubGlobal('fetch', fetchSpy)
 
     render(
@@ -368,26 +423,47 @@ describe('CSV import flow', () => {
     )
 
     fireEvent.click(screen.getByTestId('import-csv'))
-
-    // Simulate an .xlsx file (ZIP PK\x03\x04 header).
     const input = screen.getByTestId('csv-import-input')
+
+    // Legacy OLE2 .xls is rejected client-side without calling fetch.
+    const xlsFile = new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1])], 'legacy.xls', {
+      type: 'application/vnd.ms-excel',
+    })
+    Object.defineProperty(input, 'files', { value: [xlsFile], configurable: true })
+    fireEvent.change(input)
+    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('Legacy Excel (.xls)')
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    // Binary file containing a NUL byte is rejected client-side without calling fetch.
+    const binFile = new File([new Uint8Array([0x61, 0x00, 0x62])], 'corrupt.csv', {
+      type: 'text/csv',
+    })
+    Object.defineProperty(input, 'files', { value: [binFile], configurable: true })
+    fireEvent.change(input)
+    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent(
+      'binary or not valid UTF-8'
+    )
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    // Modern .xlsx (ZIP PK\x03\x04) previews and commits via multipart FormData.
     const xlsxFile = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00])], 'team.xlsx', {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     })
     Object.defineProperty(input, 'files', { value: [xlsxFile], configurable: true })
     fireEvent.change(input)
 
-    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('Excel workbook')
-    expect(fetchSpy).not.toHaveBeenCalled()
+    expect(await screen.findByTestId('csv-preview-summary')).toHaveTextContent(
+      '1 to add · 0 skipped · 0 errors'
+    )
+    expect(multipartRequests).toHaveLength(1)
+    expect(multipartRequests[0]?.body.get('entity')).toBe('people')
+    expect(multipartRequests[0]?.body.get('file')).toBeInstanceOf(File)
 
-    // Simulate a binary file containing a NUL byte.
-    const binFile = new File([new Uint8Array([0x61, 0x00, 0x62])], 'corrupt.csv', {
-      type: 'text/csv',
-    })
-    Object.defineProperty(input, 'files', { value: [binFile], configurable: true })
-    fireEvent.change(input)
-
-    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('binary or not UTF-8')
-    expect(fetchSpy).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('csv-import-submit'))
+    await waitFor(() => expect(multipartRequests).toHaveLength(2))
+    expect(multipartRequests[1]?.body.get('entity')).toBe('people')
+    expect(multipartRequests[1]?.body.get('baseRevision')).toBe('6')
+    expect(multipartRequests[1]?.body.get('file')).toBeInstanceOf(File)
+    await waitFor(() => expect(useStore.getState().notice?.message).toBe('Added 1 record.'))
   })
 })

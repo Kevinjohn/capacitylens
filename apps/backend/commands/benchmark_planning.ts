@@ -37,7 +37,7 @@ import {
 } from '#services/auth/current_actor_service'
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
 import { InstallationCompanyService } from '#services/installation_company_service'
-import { productModels } from '#services/models/product_models'
+import { companyRows, productModels } from '#services/models/product_models'
 import { rowAttributes } from '#services/models/row_attributes'
 import { buildLifecycleProjectionChanges } from '#services/planning/mutation_changes'
 import { PlanningService } from '#services/planning_service'
@@ -427,14 +427,11 @@ export default class BenchmarkPlanning extends OperatorCommand {
     const models = await time(
       inTransaction((trx) =>
         Promise.all(
-          (Object.keys(productModels) as AppDataKey[]).map((key) => {
-            const query = (productModels[key] as LucidModel).query({ client: trx })
-            return key === 'companies'
-              ? query.where('id', companyId)
-              : query.withScopes((scopes) =>
-                  (scopes as unknown as { forCompany(id: string): void }).forCompany(companyId)
-                )
-          })
+          (Object.keys(productModels) as AppDataKey[]).map((key) =>
+            key === 'companies'
+              ? productModels.companies.query({ client: trx }).where('id', companyId)
+              : companyRows(key, companyId, trx)
+          )
         )
       )
     )

@@ -46,8 +46,7 @@ export class CatalogueIntentService {
       if (allocation.activityId !== entity.id || allocation.projectId === null) continue
       const updatedAt = createServerRevision(allocation.updatedAt, Date.now())
       // A builder update skips column prepare, so updatedAt goes in as its stored ISO string.
-      await Allocation.query({ client: changes.trx })
-        .withScopes((scopes) => scopes.forCompany(changes.companyId))
+      await Allocation.forScope(changes.companyId, { client: changes.trx })
         .where('id', allocation.id)
         .update({ projectId: null, updatedAt })
       changes.update('allocations', allocation, { projectId: null, updatedAt })

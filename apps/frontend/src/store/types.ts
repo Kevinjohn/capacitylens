@@ -133,7 +133,6 @@ export interface SchedulerUI {
   focusDate: ISODate
   /** Entity kind created by a lane draw gesture. */
   drawMode: DrawMode
-  selectedAllocationId: ID | null
   filters: Filters
   /** Keys of collapsed discipline groups. */
   collapsedGroups: string[]
@@ -151,7 +150,6 @@ export type CompanySummariesLoadState = 'idle' | 'loading' | 'loaded' | 'failed'
 type SetCompanySummariesOptions = {
   list: CompanySummary[]
   complete?: boolean | undefined
-  ambiguous?: boolean | undefined
 }
 type SetDirtyFormSourceOptions = { source: symbol; dirty: boolean }
 type SetUtilisationPrefOptions = { key: keyof UtilisationPreferences; value: boolean }
@@ -172,11 +170,9 @@ export interface StoreState extends StoreEntityActions {
    * Never persisted. */
   companySummaries: CompanySummary[]
   companySummariesLoadState: CompanySummariesLoadState
-  /** Whether the published directory was wholly valid. A partial response cannot prove uniqueness.
+  /** Whether the published directory was wholly valid. A partial response opens no company automatically.
    * Transient and never persisted. */
   companySummariesComplete: boolean
-  /** A server directory read found multiple installation companies. Kept until an authoritative refresh/reset. */
-  companySummariesAmbiguous: boolean
   /** Planning cache metadata. Page-local. */
   planning: PlanningCacheMetadata
   /** Client-side schedule undo/redo availability for recent allocation and time-off changes. */
@@ -291,8 +287,6 @@ export interface StoreState extends StoreEntityActions {
   goToDate: (date: ISODate) => void
   /** Choose whether drawing on a lane creates work or time off. */
   setDrawMode: (mode: DrawMode) => void
-  /** Select an allocation, or clear the selection with null. */
-  selectAllocation: (id: ID | null) => void
   /** Merge a partial patch into the schedule filters. */
   setFilters: (patch: FilterPatch) => void
   /** Reset every schedule filter. */
