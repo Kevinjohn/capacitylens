@@ -39,9 +39,8 @@ account service or database.
   demoted, suspended or no longer admitted, leaves the account waiting. Invitation evidence is optional, so the package's `admission:grant-invitation` command
   is disabled; the operator approves a waiting account with `admission:approve`.
 - **Join.** An Owner or Admin's approval grants the membership with the assignable role in recorded
-  invitation evidence, or Viewer, and audits it against the approver. A grant that fails after the
-  approval commits is made on the person's next session read, for the company recorded with the
-  approval. While the installation has one company, a person still without a
+  invitation evidence, or Viewer, and audits it against the approver, in the approval's
+  transaction through `onApprovedTransaction`. If the grant fails, the approval rolls back. While the installation has one company, a person still without a
   membership after an operator approval can join with the same role after
   verifying the address and meeting the configured admission requirements. A suspended member needs a manager to restore their membership.
 - **Credential changes.** `onCredentialsChangedTransaction` records the change against every company

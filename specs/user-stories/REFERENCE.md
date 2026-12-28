@@ -207,18 +207,16 @@ first company assigns Owner after the admission and installation checks.
   a cursor follows. The package callbacks check live invitation authority in the named company, and
   leave out people who belong only to other companies, inside each page's transaction. A decision uses the validated target and decision, with the package's
   own admission check and the host's live role and target restrictions.
-  [`AdmissionDecisionService.decide`](../../apps/backend/app/services/admission/admission_decision_service.ts#L76)
+  [`AdmissionDecisionService.decide`](../../apps/backend/app/services/admission/admission_decision_service.ts#L72)
   checks decision authority before looking up the target. Without authority, real and unknown
   account IDs both receive 403; an authorised manager still receives 404 for a missing account.
 - An Owner or Admin's approval
-  [grants the membership](../../apps/backend/app/services/membership/admission_membership_service.ts#L64)
-  after the decision commits, unless no company exists, admission still refuses the person or any
-  membership row exists. If that grant fails the approval stands, and the person's next session
-  read [retries it](../../apps/backend/app/services/membership/admission_membership_service.ts#L88) with
-  the approver from the admission record and the company recorded with the approval. An operator approval or a deleted approver does not
-  trigger this automatic grant; the admitted identity completes the explicit join step.
+  [grants the membership](../../apps/backend/app/services/membership/admission_membership_service.ts#L62)
+  in the approval's transaction, unless no company exists or any membership row exists. If the grant
+  fails, the approval is not saved. An operator approval grants no membership; the admitted identity
+  completes the explicit join step.
 - An admitted identity without a membership in the existing company can
-  [join explicitly](../../apps/backend/app/services/membership/admission_membership_service.ts#L39).
+  [join explicitly](../../apps/backend/app/services/membership/admission_membership_service.ts#L38).
   The role comes from valid invitation evidence or defaults to Viewer. A suspended membership
   needs restoration and the first company uses its own setup journey.
 - The hosting operator can [approve an existing account](installation/US-INS-09-approve-admission.md) by email

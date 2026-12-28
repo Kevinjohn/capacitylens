@@ -80,15 +80,8 @@ export class SessionService {
   async readSessionGates(actor: CurrentActor, trx: Trx) {
     const admission = await this.#currentActor.requireAdmissionDecision(actor.userId, trx)
     const admitted = actor.emailVerified && admission.admitted
-    let membershipRequired =
+    const membershipRequired =
       admitted && (await this.#admissionMemberships.isMembershipRequired(actor.userId, trx))
-    // An Owner or Admin's approval that granted no membership is granted on this read.
-    if (
-      membershipRequired &&
-      (await this.#admissionMemberships.grantMembershipMissedOnApproval(actor.userId, trx))
-    ) {
-      membershipRequired = false
-    }
     return {
       user: buildUserProjection(actor),
       emailVerified: actor.emailVerified,
