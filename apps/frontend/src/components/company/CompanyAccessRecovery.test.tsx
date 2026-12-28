@@ -114,7 +114,9 @@ describe('Company access recovery', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
     expect(screen.getByRole('status')).toHaveTextContent('Loading')
     await act(async () => retry.resolve(Response.json({ data: [] })))
-    expect(screen.getByRole('alert')).toHaveTextContent('Ask an Owner or Admin to restore your access')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ask an Owner or Admin to restore your access'
+    )
     expect(useStore.getState().companySummariesComplete).toBe(true)
   })
 
