@@ -151,8 +151,8 @@ bookings or clients other than the built-in Internal client. Archived records co
 checks again before adding examples. You can also start from
 **Explore with example data** in the Getting started checklist. Both paths show a confirmation.
 Select **No** to keep the company empty, or select **Add example data** to add two
-people, a client, a project and bookings across this week and next. You can edit these records
-alongside your own work.
+people, a client, a project and bookings across this week and next, on the company's working days.
+You can edit these records alongside your own work.
 
 <!-- Compatibility anchor for existing links to import and export. -->
 

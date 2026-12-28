@@ -11,8 +11,10 @@ error rules are in [Code standards](./code-standards.md). The page cites files, 
 
 ## Responsibility map
 
-The repository has three workspaces. `packages/shared` is pure domain and wire-contract code and
-never imports backend code.
+The repository has two applications, `apps/backend` and `apps/frontend`, and three packages.
+`packages/shared` is pure domain and wire-contract code and never imports backend code.
+`packages/i18n` holds the interface text, and `packages/tooling` holds the port and process helpers
+the repository scripts share.
 
 ```text
 apps/backend/
@@ -40,7 +42,7 @@ apps/backend/
   providers/              package callbacks, hourly maintenance and the backup scheduler
                           lifecycle
   commands/               app:upgrade, app:reset, company:initialize,
-                          owner:reset-password
+                          owner:reset-password, admission:revoke
   database/               migrations, schema rules, seeders and seed data
   tests/                  Japa: functional (HTTP and SQLite) and unit suites
 apps/frontend/src/
@@ -58,7 +60,8 @@ packages/shared/src/
 ```
 
 The rest of `apps/backend/app/services` includes single-purpose modules: `anonymisation_service.ts`,
-`company_import_service.ts` (export import), `first_company_setup_service.ts`,
+`company_import_service.ts` (export import), `csv_import_service.ts` (additive CSV import),
+`company_directory_service.ts`, `company_language_service.ts`, `first_company_setup_service.ts`,
 `initial_company_defaults_service.ts`, `account_operation_service.ts` (operation headers and error adapter), `audit_service.ts`,
 `logging_safety.ts` and `schema_integrity_service.ts`.
 
@@ -304,7 +307,7 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 | Planning events (SSE) | `GET …/planning/events`; scheduler live sync | `app/controllers/planning_events_controller.ts`, `app/services/planning/planning_events_service.ts` | Short `withActor` checks access, subscribes, and reads initial revision before streaming | `resolvePlanningAccess` (refuses View as member) | Revision integer only (`{ revision }`); no row data broadcast | 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 503 cap | `tests/functional/planning/events.spec.ts` |
 | Sign-in, session, revocation | `/api/v1/auth/*`; sign-in and reset screens | Account Kit; `app/services/auth/password_sign_in_service.ts`, `app/controllers/password_resets_controller.ts`, `app/controllers/password_controller.ts` | Kit `login`, `revokeCredential`, password change and reset transactions | Kit session, revision and registry check under the account lock on every request | `app/services/auth/user_projection.ts` | 401, 429, `E_SIGN_UP_CLOSED`, `E_CURRENT_PASSWORD_INCORRECT`, `E_INVALID_TOKEN` | `tests/functional/auth/password_sessions.spec.ts`, `tests/functional/auth/recovery.spec.ts` |
 | Boot read | `GET /api/v1/bootstrap`; cold page load and manual checks (refresh, retry, a sign-in change in another tab, the company setup conflict) read and store the company directory; background rechecks send `includeCompanies=0` and skip it | `app/services/auth/bootstrap_service.ts` | Masquerade status outside product transactions, then one limited `withActor` for the session gates and the company directory | The gates in that transaction (confirmed address, admission, no company setup, no membership required) before the directory is listed; nothing listed under view-as | `app/services/auth/user_projection.ts`, `CompanySummaryTransformer` | 422 for an `includeCompanies` value other than `0` or `1`; 429; a signed-out or revoked session answers 200 with the sign-in flags | `tests/functional/auth/bootstrap.spec.ts` |
-| Admission | `/api/v1/admission*`; limited screens and Waiting for approval | Account Admission `AccountAdmission`; `app/services/account_kit/admission_rule_service.ts`, `app/services/membership/admission_membership_service.ts` | Account Admission transaction. Explicit membership completion uses `withActor` | Applicant uses their raw verified session. Manager list (25 a page per status, email search) and decisions require admitted access and check live `invitations:manage` plus admission and decision target restrictions where applicable | `decision` in `/api/v1/auth/me` and `/api/v1/admission` | `E_ADMISSION_REQUIRED`, `E_COMPANY_SETUP_REQUIRED`, `E_MEMBERSHIP_SUSPENDED` | `tests/functional/auth/admission.spec.ts` |
+| Admission | `/api/v1/admission*`; limited screens and Waiting for approval | Account Admission `AccountAdmission`; `app/services/admission/admission_decision_service.ts`, `app/services/account_kit/admission_rule_service.ts`, `app/services/membership/admission_membership_service.ts` | Account Admission transaction, which also records the company an approval is for. The membership is granted in a second transaction; if that fails, the approval stands and the person's next session read retries it. Explicit membership completion uses `withActor` | Applicant uses their raw verified session. Manager list (25 a page per status, email search) and decisions require admitted access and check live `invitations:manage` plus admission and decision target restrictions where applicable | `decision` in `/api/v1/auth/me` and `/api/v1/admission` | `E_ADMISSION_REQUIRED`, `E_COMPANY_SETUP_REQUIRED`, `E_MEMBERSHIP_SUSPENDED`, `E_MULTIPLE_COMPANIES` | `tests/functional/auth/admission.spec.ts`, `tests/functional/multi_company.spec.ts` |
 | Invitations | `/api/v1/invitations*`; Team & access, invite screen | Kit invitations; `app/controllers/invitations_controller.ts` and the other `invitation_*_controller.ts` files | Kit transactions; acceptance inserts the membership inside the Kit's; mail after commit when SMTP is configured, otherwise in-memory link capture returned once | `assertCompanyPermission` `invitations:manage`, re-checked by Kit callbacks; Owner never invitable | Controller `projection` (plus one-time `inviteUrl` when SMTP is unconfigured); `no-store` on token routes | `E_INVALID_TOKEN`, `E_IDENTITY_AUTHORIZATION_DENIED`, 202 committed | `tests/functional/auth/invitations.spec.ts` |
 | Team read | `GET /api/v1/companies/:companyId/team`; Team & access | `app/services/membership/team_service.ts` | `withActor` for the member directory | `assertCompanyPermission` `members:manage` and `invitations:manage`, `sensitive()` refuses View as member | `MemberDirectoryService.read` | `E_IDENTITY_AUTHORIZATION_DENIED`, `E_MASQUERADE_ACTION_BLOCKED` | `tests/functional/auth/team.spec.ts` |
 | Member list | `GET …/members?status=&search=&page=`; Team & access Members and Suspended members | `app/services/membership/member_directory_service.ts` `listManaged` | Read-only `withActor` | `assertCompanyPermission` `members:manage`, `sensitive()` refuses View as member | `MemberTransformer.paginate` with the paginator's metadata | `E_IDENTITY_AUTHORIZATION_DENIED`, `E_MASQUERADE_ACTION_BLOCKED`, 422 | `tests/functional/membership/member_list.spec.ts` |
@@ -312,10 +315,13 @@ Backend paths are relative to `apps/backend/`. Every product transaction is the 
 | Membership and roles | `PATCH …/members/:userId`, `…/members/:userId/status`, `DELETE …/members/:userId/sessions`; Team & access | `app/services/membership/member_mutation_service.ts` | `withActor` with `@kevinjohn/adonisjs-request-deduplication` receipts | `assertCompanyPermission` `members:manage`; Access Control management rules | `MemberMutationRequestService.run` result | `E_FORBIDDEN`, `E_OWNER_TRANSFER_REQUIRED`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/membership/member_administration.spec.ts`, `tests/functional/membership/member_access.spec.ts` |
 | Member↔resource links | `…/members/:userId/resource-link`; Team & access | `app/services/member_resources/member_resource_link_service.ts` | `withActor` with `@kevinjohn/adonisjs-request-deduplication` receipts | `members:manage`; active member; available person; occupancy | `{ resourceId, revision }` | `E_CONFLICT`, `E_FORBIDDEN`, 422 | `tests/functional/auth/admission_resource_links.spec.ts` |
 | First company | `POST /api/v1/installation/company`; setup screen | `app/services/first_company_setup_service.ts`, `app/services/initial_company_defaults_service.ts` | `withActor` plus `account_transaction_lock`; all rows in one transaction | Admitted sole user, no company or membership, checked under the lock | `companySetupRequired`; 201 `{ companyId }` | `E_COMPANY_SETUP_UNAVAILABLE`, `E_FIRST_COMPANY_PENDING`, `E_SIGN_UP_CLOSED` | `tests/functional/auth/first_company_setup.spec.ts` |
+| More companies | `GET /api/v1/companies`, `POST /api/v1/companies`; the sidebar switcher lists companies, and no screen creates one yet | `app/controllers/companies_controller.ts`, `app/services/company_directory_service.ts`, `app/services/initial_company_defaults_service.ts` | `withActor` | The list holds the caller's active memberships and refuses View as member. Creation needs an Owner of any company; with no company yet, the first-company rules apply | `CompanySummaryTransformer` | `E_FORBIDDEN`, `E_COMPANY_SETUP_UNAVAILABLE`, `E_MASQUERADE_ACTION_BLOCKED` | `tests/functional/multi_company.spec.ts` |
+| Company language | `PUT …/language`; settings | `app/services/company_language_service.ts` | `withActor` spends the password confirmation, then updates and audits | Live Owner and a single-use password confirmation bound to the company and language | 204 | `E_PASSWORD_CONFIRMATION_REQUIRED` | `tests/functional/company_language.spec.ts` |
 | Ownership transfer | `POST …/ownership-transfer`; Team & access | `app/services/membership/ownership_transfer_service.ts` | One `withActor` holds the receipt and, on fresh execution, password confirmation, Access Control ownership transfer, revision and audit | Both paths require active membership and refuse View as member. Fresh execution requires the sole active Owner, an active Admin target and single-use password confirmation. Replay matches the actor and target against the receipt. | Receipt `{ fromUserId, toUserId }` | `E_TARGET_INELIGIBLE`, `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/membership/ownership_transfer.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | View-as | `/api/v1/masquerade`, `…/masquerade`; Team & access | `@kevinjohn/adonisjs-masquerade`; `app/services/auth/masquerade_control_service.ts`, `app/services/auth/masquerade_mode_service.ts` | Package control-store transaction, outside product transactions | Package policy; middleware refuses writes; target role re-checked in each product transaction | `readCurrentMasquerade` | `E_MASQUERADE_ACTION_BLOCKED`, `E_MASQUERADE_CONTEXT_CHANGED`, `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/auth/masquerade.spec.ts` |
 | Export | `GET /api/v1/companies/:companyId/export`; import/export screen | `app/controllers/company_export_controller.ts` `show` | Read-only `withActor` | Effective member through `resolvePlanningAccess`; inactive rows require the capability of the effective stored role | Serialised export document, `full` only for the Owner | 400 `E_INVALID_IMPORT`, 401, 403 `E_ACCOUNT_MEMBERSHIP_LOST`, 409 `E_MASQUERADE_CONTEXT_CHANGED`, 428 `E_MASQUERADE_CONTEXT_REQUIRED` | `tests/functional/company_export.spec.ts` |
 | Import preview and apply | `POST /api/v1/import/preview`, `POST /api/v1/import`; import screen | `app/services/company_import_service.ts` | Parse outside; preview read-only `withActor`; apply spends the password confirmation, replaces rows, audits in one `withActor` | Live Owner, not viewing as; password confirmation bound to company, session and document | `{ baseRevision, imported, changed, companyName, counts }` (preview); `{ imported, changed, revision }` (apply) | `E_PASSWORD_CONFIRMATION_REQUIRED`, `E_IMPORT_SNAPSHOT_STALE`, `E_IMPORT_ID_COLLISION` | `tests/functional/import_apply.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
+| CSV import | `POST …/csv-imports/preview`, `POST …/csv-imports`; import screen | `app/services/csv_import_service.ts` | `withActor`; apply checks the previewed revision, then inserts the rows, audits and advances the revision together | `assertCompanyPermission` `planning:write` | Row outcomes and counts (preview); created and skipped counts with the revision (apply) | `E_INVALID_IMPORT`, `E_IMPORT_SNAPSHOT_STALE`, `E_IDENTITY_AUTHORIZATION_DENIED` | `tests/functional/csv_import.spec.ts` |
 | Anonymise resource | `POST …/resources/:id/anonymisation` | `app/services/anonymisation_service.ts` | `withActor`: scrub, audit, revision | Not viewing as; `resources:anonymise` ability (Owner or Admin) | 204 | 403, 404 | `tests/functional/anonymise.spec.ts`, `tests/functional/auth/native_authorization.spec.ts` |
 | Anonymise company | `POST …/anonymisation` | `app/services/anonymisation_service.ts` | `withActor`: password confirmation spend then scrub, audit, revision | Live Owner and a single-use password confirmation | 204 | `E_PASSWORD_CONFIRMATION_REQUIRED` | `tests/functional/anonymise.spec.ts`, `tests/functional/privacy/password_confirmation_bindings.spec.ts` |
 | Backup, restore, upgrade | `db:backup create/list/verify/prune/restore-prepare`, daily scheduler, `app:upgrade`; [Backups and restore](../self-hosting/backups-and-restore.md) | `@kevinjohn/adonisjs-sqlite-backup`, `providers/backup_provider.ts`, `commands/app_upgrade.ts` | Package one-step online copy and verification; reset borrows the exclusive operator handle; upgrade uses Lucid per-migration transactions; restore stages a verified copy before upgrade | Operator shell access; private local root outside the live database; stop the service for recovery | READY bundles; maximum manifest creation time as `newestBackupAt` | Non-zero `db:backup`/upgrade exit, scheduled errors logged | `tests/unit/backup_provider.spec.ts`, `tests/unit/backup_config.spec.ts`, `tests/unit/upgrade_command.spec.ts`, `tests/unit/app_reset_command.spec.ts` |
@@ -333,7 +339,9 @@ Backend test paths are relative to `apps/backend/`.
   `tests/functional/privacy/password_confirmation_bindings.spec.ts` (password confirmation bindings).
 - **Company isolation.** `tests/functional/planning/company_bulk.spec.ts` (bulk intents change only
   the caller's company), `tests/functional/data_routes.spec.ts` (export stays in one company),
-  `tests/functional/membership/control_data_isolation.spec.ts`, `tests/unit/company_isolation.spec.ts`.
+  `tests/functional/membership/control_data_isolation.spec.ts`, `tests/unit/company_isolation.spec.ts`,
+  `tests/functional/multi_company.spec.ts` (two companies side by side: invitations, admission
+  requests, export, import, diagnostics and view-as).
 - **Atomicity and rollback.** `tests/functional/planning/transactions.spec.ts` (audit failure
   rolls back rows, revision and marker; competing drafts commit once),
   `tests/functional/planning/availability.spec.ts` (group rollback),
@@ -351,8 +359,8 @@ Backend test paths are relative to `apps/backend/`.
   `tests/unit/upgrade_command.spec.ts`, `tests/unit/app_reset_command.spec.ts`,
   `tests/unit/owner_reset_command.spec.ts`, `tests/unit/company_initialize_command.spec.ts`.
 - **Browser coordinator.** The frontend files listed under
-  [Browser ownership](#browser-ownership), plus `e2e/scheduler-persistence.auth.spec.ts`, which
-  drives real typed routes against SQLite.
+  [Browser ownership](#browser-ownership), plus `e2e/persistence.db.spec.ts`, which
+  drives the real server and SQLite.
 
 ## Account-operation replay policy on dependency upgrades
 
@@ -379,9 +387,9 @@ leaves every other date-time column on Lucid's default `DateTime` type.
 
 The shared `buildActiveData` projection owns descendant hiding, using the complete parent state.
 The fresh baseline already declares `password_confirmations.account_session_id`, which
-Confirm Action with Password 0.8.0 requires. SQLite Backup 0.6.0 exposes `BackupArchive` and
-`OperatorDatabase` for programmatic use, and the [operator backup commands](../self-hosting/backups-and-restore.md)
-use `db:backup`. Masquerade 0.9.0 initializes its store when first resolved, after provider boot,
+Confirm Action with Password requires. SQLite Backup exposes `BackupArchive` and
+`OperatorDatabase`, which the reset and owner recovery services use, and the [operator backup commands](../self-hosting/backups-and-restore.md)
+use `db:backup`. Masquerade initializes its store when first resolved, after provider boot,
 so CapacityLens uses Lucid's database service in the Masquerade configuration.
 
 ## Beta import contract (implementation)

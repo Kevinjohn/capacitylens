@@ -59,6 +59,12 @@ Before you start:
 
 That's all most people need. If something looks wrong, tell whoever books the work.
 
+## If you belong to more than one company
+
+The name of the open company shows at the top of the sidebar. Select it to switch to another. This
+browser reopens the company you chose last. If a schedule change is still saving, wait for it to
+finish before switching.
+
 ## If you book the work
 
 With the **Editor** role you can also change the plan. Drag across empty days to book someone,

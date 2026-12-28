@@ -17,7 +17,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 <!-- generated:story-tables by `pnpm run docs:stories`; do not edit -->
 
-222 stories across 19 areas.
+223 stories across 19 areas.
 
 ## Accessibility
 
@@ -189,6 +189,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-NAV-20](navigation/US-NAV-20-company-load-recovery.md)    | Recover when the active company fails to load | Removed |
 | [US-NAV-22](navigation/US-NAV-22-desktop-sidebar-toggle.md)   | Collapse or expand desktop navigation         | Current |
 | [US-NAV-23](navigation/US-NAV-23-respect-reduced-motion.md)   | Respect reduced-motion preference             | Current |
+| [US-NAV-24](navigation/US-NAV-24-switch-company.md)           | Switch company                                | Current |
 
 ## Privacy
 
