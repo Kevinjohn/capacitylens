@@ -21,13 +21,7 @@ export type {
   StoreState,
   WeeksZoom,
 } from './types'
-export {
-  clearEntityLenses,
-  buildEmptyFilters,
-  hasActiveFilters,
-  hasLensFilter,
-  hasProjectClientLens,
-} from './types'
+export { buildEmptyFilters, hasActiveFilters, hasLensFilter } from './types'
 
 /**
  * The app store: active company projection, ephemeral UI/viewport state, and server-backed

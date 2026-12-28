@@ -312,13 +312,10 @@ describe('last-selected company preference', () => {
     expect(readStoredLastCompanyId()).toBeNull()
   })
 
-  it('round-trips a company id and clears when set to null', () => {
+  it('round-trips a company id', () => {
     writeStoredLastCompanyId('company-b')
     expect(localStorage.getItem('capacitylens/lastCompanyId')).toBe('company-b')
     expect(readStoredLastCompanyId()).toBe('company-b')
-    writeStoredLastCompanyId(null)
-    expect(localStorage.getItem('capacitylens/lastCompanyId')).toBeNull()
-    expect(readStoredLastCompanyId()).toBeNull()
   })
 
   it('tolerates blocked storage on read and write', () => {

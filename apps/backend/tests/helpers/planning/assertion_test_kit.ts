@@ -9,7 +9,6 @@ import type {
   Phase,
   Project,
   Resource,
-  TimeOff,
 } from '@capacitylens/shared/types/entities'
 import { DomainError } from '@capacitylens/shared/domain/errors'
 import type { DomainErrorCode } from '@capacitylens/shared/domain/errors'
@@ -125,15 +124,4 @@ export const makeAllocation = (
   hoursPerDay: 8,
   status: 'confirmed',
   ...fields,
-})
-
-/** Build a holiday for resourceId in A1 unless overridden. */
-export const makeTimeOff = (id: ID, resourceId: ID, overrides: Partial<TimeOff> = {}): TimeOff => ({
-  ...NULLABLE_FIELDS.timeOff,
-  ...makeMeta(id),
-  resourceId,
-  startDate: '2026-01-12',
-  endDate: '2026-01-13',
-  type: 'holiday',
-  ...overrides,
 })

@@ -1,29 +1,21 @@
-// Resolves the admitted read-only masquerade actor inside a single-connection product
-// transaction and exposes the shared Masquerade package service handle.
+// Resolves the admitted read-only masquerade actor inside a single-connection product transaction.
 
 import { inject } from '@adonisjs/core'
-import type { HttpContext } from '@adonisjs/core/http'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
-import masquerade from '@kevinjohn/adonisjs-masquerade/services/main'
-import type { MasqueradeService, ModeView } from '@kevinjohn/adonisjs-masquerade'
+import type { ModeView } from '@kevinjohn/adonisjs-masquerade'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
 
 export type { ModeView }
 
-/** The shared Masquerade package handle and the effective read actor inside a transaction. */
+/** The effective read actor inside a transaction. */
 @inject()
 export class MasqueradeModeService {
   #authorization: AuthorizationService
 
   constructor(authorization: AuthorizationService) {
     this.#authorization = authorization
-  }
-
-  /** The Masquerade service the package's provider builds and owns. */
-  async getMasqueradeService(): Promise<MasqueradeService<HttpContext>> {
-    return masquerade.service
   }
 
   /**

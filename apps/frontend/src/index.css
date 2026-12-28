@@ -52,10 +52,7 @@
   --color-ok-strong: var(--c-ok-strong);
   --color-ok-strong-hover: var(--c-ok-strong-hover);
   --color-ok-strong-ink: var(--c-ok-strong-ink);
-  /* Overview capacity fills have paired text-ink tokens when they contain labels; the saturated cell fill is reserved for graphical states. */
   --color-ok-soft: var(--c-ok-soft);
-  --color-ok-soft-ink: var(--c-ok-soft-ink);
-  --color-ok-cell: var(--c-ok-cell);
 
   /* Dense labels share one micro-text token. */
   --text-2xs: 0.6875rem;
@@ -70,8 +67,7 @@
 
   --shadow-pop: 0 10px 30px -10px rgb(0 0 0 / 0.3);
 
-  /* Named layer tiers keep sticky chrome below drags, dialogs, floating content, tooltips, and the focused skip link. */
-  --z-index-sticky: 40;
+  /* Named layer tiers order drags, dialogs, floating content, tooltips, and the focused skip link. */
   --z-index-drag: 50;
   --z-index-dialog: 55;
   --z-index-popover: 60;
@@ -131,15 +127,11 @@
   --c-ok-strong-hover: #065f46;
   --c-ok-strong-ink: #ffffff;
   --c-ok-soft: color-mix(in oklab, var(--c-ok) 13%, white);
-  /* Success ink is darker than the accent to preserve AA contrast on the soft fill. */
-  --c-ok-soft-ink: #065f46;
-  --c-ok-cell: color-mix(in oklab, var(--c-ok) 50%, white);
   /* Chrome depth, darkest → cleanest: sidebar, toolbar, filter bar, then the scheduler canvas.
      These neutral tokens stay separate from --c-base/--c-surface and shadcn's semantic family. */
   --chrome-sidebar: #192434;
   --chrome-sidebar-border: #354356;
   --chrome-sidebar-ink: #f1f5fb;
-  --chrome-sidebar-muted-ink: #b9c6d6;
   --chrome-toolbar: #e4e9f1;
   --chrome-toolbar-border: #c3cddb;
   --chrome-filterbar: #f0f3f8;
@@ -227,13 +219,9 @@
   --c-ok-strong-hover: #065f46;
   --c-ok-strong-ink: #ffffff;
   --c-ok-soft: color-mix(in oklab, var(--c-ok) 22%, #0e1016);
-  /* Success ink is lighter than the accent to preserve AA contrast on the dark soft fill. */
-  --c-ok-soft-ink: #6ee7b7;
-  --c-ok-cell: color-mix(in oklab, var(--c-ok) 60%, #0e1016);
   --chrome-sidebar: #0b1019;
   --chrome-sidebar-border: #293444;
   --chrome-sidebar-ink: #f5f5f5;
-  --chrome-sidebar-muted-ink: #bbbbbb;
   --chrome-toolbar: #171d28;
   --chrome-toolbar-border: #303030;
   --chrome-filterbar: #212631;

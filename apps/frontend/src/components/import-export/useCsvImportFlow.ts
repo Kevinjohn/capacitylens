@@ -37,35 +37,28 @@ async function readValidatedSpreadsheetFile(
 ): Promise<
   { kind: 'csv'; text: string } | { kind: 'xlsx'; file: File } | { kind: 'error'; message: string }
 > {
-  if (typeof file.arrayBuffer === 'function') {
-    const rawBuffer = await file.arrayBuffer()
-    const bytes = new Uint8Array(rawBuffer)
-    if (bytes.byteLength === 0) {
-      return { kind: 'error', message: m.data_csv_file_empty() }
-    }
-    if (isLegacyExcelSignature(bytes)) {
-      return { kind: 'error', message: m.data_csv_file_workbook() }
-    }
-    if (isZipWorkbookSignature(bytes)) {
-      return { kind: 'xlsx', file }
-    }
-    for (const byte of bytes) {
-      if (byte === 0) {
-        return { kind: 'error', message: m.data_csv_file_binary() }
-      }
-    }
-    try {
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-      return { kind: 'csv', text }
-    } catch {
-      return { kind: 'error', message: m.data_csv_file_invalid_utf8() }
+  const rawBuffer = await file.arrayBuffer()
+  const bytes = new Uint8Array(rawBuffer)
+  if (bytes.byteLength === 0) {
+    return { kind: 'error', message: m.data_csv_file_empty() }
+  }
+  if (isLegacyExcelSignature(bytes)) {
+    return { kind: 'error', message: m.data_csv_file_workbook() }
+  }
+  if (isZipWorkbookSignature(bytes)) {
+    return { kind: 'xlsx', file }
+  }
+  for (const byte of bytes) {
+    if (byte === 0) {
+      return { kind: 'error', message: m.data_csv_file_binary() }
     }
   }
-  const text = await file.text()
-  if (text.includes('\0')) {
-    return { kind: 'error', message: m.data_csv_file_binary() }
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    return { kind: 'csv', text }
+  } catch {
+    return { kind: 'error', message: m.data_csv_file_invalid_utf8() }
   }
-  return { kind: 'csv', text }
 }
 
 function buildSkippedSuffix(skipped: number): string {

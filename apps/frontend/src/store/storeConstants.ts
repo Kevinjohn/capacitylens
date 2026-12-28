@@ -23,7 +23,6 @@ export const resetSchedulerView = (
   ...schedulerUi,
   filters: buildEmptyFilters(),
   collapsedGroups: [],
-  selectedAllocationId: null,
   scrollToResource: null,
   ...anchor,
 })

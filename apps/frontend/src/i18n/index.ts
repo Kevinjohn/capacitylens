@@ -25,8 +25,6 @@ const i18nRuntime = createI18nRuntime({
 })
 
 export const {
-  getActiveLocale,
-  subscribeLocale,
   useLocale,
   listSupportedLanguages,
   resolveLanguageOptionLabel,

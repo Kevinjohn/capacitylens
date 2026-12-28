@@ -45,7 +45,6 @@ function chromeTokens(theme: Theme) {
   return {
     sidebar: token(theme, 'chrome-sidebar'),
     sidebarInk: token(theme, 'chrome-sidebar-ink'),
-    sidebarMutedInk: token(theme, 'chrome-sidebar-muted-ink'),
     toolbar: token(theme, 'chrome-toolbar'),
     toolbarInk: token(theme, 'c-ink'),
     filterbar: token(theme, 'chrome-filterbar'),
@@ -91,7 +90,6 @@ describe('chrome depth tokens', () => {
       const tokens = chromeTokens(theme)
       const pairs = [
         ['sidebar', tokens.sidebarInk, tokens.sidebar],
-        ['sidebar muted', tokens.sidebarMutedInk, tokens.sidebar],
         ['toolbar', tokens.toolbarInk, tokens.toolbar],
         ['filterbar', tokens.filterbarInk, tokens.filterbar],
         ['scheduler canvas', tokens.canvasInk, tokens.canvas],

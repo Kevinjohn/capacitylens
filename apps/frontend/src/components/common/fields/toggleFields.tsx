@@ -11,7 +11,6 @@ import type { ProductFieldLayout } from './fieldTypes'
 export function SwitchField({
   label,
   description,
-  descriptionPlacement = 'label',
   checked,
   onChange,
   disabled = false,
@@ -19,8 +18,6 @@ export function SwitchField({
 }: {
   label: string
   description?: string
-  /** Keep the default beside the label, or group it below the control in compact rows. */
-  descriptionPlacement?: 'label' | 'control'
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
@@ -30,7 +27,6 @@ export function SwitchField({
   const markDirty = useMarkFormDirty()
   const descriptionId = useId()
   const controlId = useId()
-  const descriptionInControl = description && descriptionPlacement === 'control'
   const control = (
     <Switch
       id={controlId}
@@ -48,14 +44,6 @@ export function SwitchField({
   if (layout === 'label-control') {
     fieldContent = <div className="flex min-h-9 items-center">{control}</div>
   }
-  if (descriptionInControl) {
-    fieldContent = (
-      <FieldContent className="min-h-9 justify-center">
-        {control}
-        <FieldDescription id={descriptionId}>{description}</FieldDescription>
-      </FieldContent>
-    )
-  }
   return (
     <Field
       orientation={layout === 'label-control' ? 'vertical' : 'horizontal'}
@@ -64,9 +52,7 @@ export function SwitchField({
     >
       <FieldContent>
         <FieldLabel htmlFor={controlId}>{label}</FieldLabel>
-        {description && !descriptionInControl && (
-          <FieldDescription id={descriptionId}>{description}</FieldDescription>
-        )}
+        {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
       </FieldContent>
       {fieldContent}
     </Field>

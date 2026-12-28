@@ -20,13 +20,6 @@ import { m } from '@/i18n'
 import { MembersSection } from '@/components/team/MembersSection'
 import { pageInvitationList, withMemberLists, withTeamPageFields } from '@/test/teamPageFields'
 
-interface ConfirmMemberActionInput {
-  user: User
-  row: HTMLElement
-  testId: string
-  confirmationName: RegExp | string
-}
-
 /** A member response as the access tests send it: the registry's member, any field but the id and role optional. */
 export type RawMember = Partial<TeamMember> & Pick<TeamMember, 'userId' | 'role'>
 
@@ -191,18 +184,5 @@ export async function waitForMemberRow(email: RegExp): Promise<HTMLElement> {
   return requireValue(
     rows.find((candidate) => within(candidate).queryByText(email)),
     `a member row matching ${email}`
-  )
-}
-
-/** Confirms the selected member action in the alert dialog. */
-export async function confirmMemberAction({
-  user,
-  row,
-  testId,
-  confirmationName,
-}: ConfirmMemberActionInput): Promise<void> {
-  await chooseMemberAction(user, row, testId)
-  await user.click(
-    within(screen.getByRole('alertdialog')).getByRole('button', { name: confirmationName })
   )
 }

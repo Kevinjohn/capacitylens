@@ -18,7 +18,6 @@ export function SegmentedField<T extends string | number>({
   onChange,
   options,
   ariaLabel,
-  controlClassName,
   geometry = 'gapped',
   fullWidth = false,
   size = 'md',
@@ -33,8 +32,6 @@ export function SegmentedField<T extends string | number>({
   options: SegmentedOption<T>[]
   /** Optional accessible name when it intentionally differs from the visible label. */
   ariaLabel?: string
-  /** Optional layout classes for this field's segmented control. */
-  controlClassName?: string
   /** Visual relationship between items. */
   geometry?: SegmentedGeometry
   /** Give every option an equal-width cell across the available track width. */
@@ -59,7 +56,6 @@ export function SegmentedField<T extends string | number>({
         onChange={onChange}
         options={options}
         {...(ariaLabel ? { ariaLabel } : { ariaLabelledby: labelId })}
-        {...(controlClassName ? { className: controlClassName } : {})}
         geometry={geometry}
         fullWidth={fullWidth}
         size={size}

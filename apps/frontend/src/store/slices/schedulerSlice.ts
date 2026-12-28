@@ -20,7 +20,6 @@ type SchedulerSliceKeys =
   | 'goToToday'
   | 'goToDate'
   | 'setDrawMode'
-  | 'selectAllocation'
   | 'setFilters'
   | 'clearFilters'
   | 'toggleGroup'
@@ -55,7 +54,6 @@ function createDefaultSchedulerUi(emptyFilters: () => Filters): SchedulerUI {
     rangeDays: PAST_BUFFER_DAYS + DEFAULT_RANGE_DAYS,
     focusDate: weekStart,
     drawMode: 'work',
-    selectedAllocationId: null,
     filters: emptyFilters(),
     collapsedGroups: [],
     recenterToken: 0,
@@ -158,8 +156,6 @@ export function createSchedulerSlice(
         recenterOn(state, startOfWeekISO(date, resolveWeekStart(state.data, state.activeCompanyId)))
       ),
     setDrawMode: (drawMode) => set((state) => ({ ui: { ...state.ui, drawMode } })),
-    selectAllocation: (selectedAllocationId) =>
-      set((state) => ({ ui: { ...state.ui, selectedAllocationId } })),
     ...createFilterActions(set, emptyFilters),
     toggleGroup: (key) =>
       set((state) => ({
