@@ -1,7 +1,13 @@
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
-import { CSV_MAX_ROWS, type CsvImportEntity } from '@capacitylens/shared/data/csvImport'
+import { SimpleSpreadsheetWriter } from '@kevinjohn/adonisjs-simple-spreadsheet'
+import { xlsxDriver } from '@kevinjohn/adonisjs-simple-spreadsheet/xlsx'
+import {
+  CSV_MAX_BYTES,
+  CSV_MAX_ROWS,
+  type CsvImportEntity,
+} from '@capacitylens/shared/data/csvImport'
 import {
   createFixtureCompanyForOwner,
   seedDataOwner,
@@ -486,5 +492,282 @@ test.group('csv import', (group) => {
       people.rows.map((row: { reason: string | null }) => row.reason),
       ['More than one discipline is called "Design". Rename one before importing.', null, null]
     )
+  })
+
+  test('refuses a file when an unquoted comma pushed a row past the header', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('editor')
+    // The extra cell is empty, but the unquoted comma still shifted the discipline.
+    const csv = 'name,job_title,discipline\nAlex Smith,Director, Operations,'
+    const visit = () =>
+      signedInAs(client.visit('api.csv_import_previews.store', { companyId }), user)
+    const responses = [
+      await visit().json({ entity: 'people', csv }).send(),
+      await visit()
+        .field('entity', 'people')
+        .file('file', Buffer.from(csv), { filename: 'people.csv', contentType: 'text/csv' })
+        .send(),
+    ]
+    for (const response of responses) {
+      response.assertStatus(400)
+      assert.equal(firstError(response).code, 'E_INVALID_IMPORT')
+      assert.include(firstError(response).message, 'Row 2 has more columns than the header row')
+    }
+  })
+
+  test('ignores blank rows with quoted cells and keeps the line numbers of the rest', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('editor')
+    const csv = '"name","notes"\n"","",""\n"Kara Zor-El","two\nlines"\n"",""\n"Lois, Lane","="\n'
+    const data = await previewCsv(client, user, 'people', csv)
+    assert.deepEqual(
+      data.rows.map((row: { rowNumber: number; outcome: string }) => [row.rowNumber, row.outcome]),
+      [
+        [3, 'create'],
+        [6, 'create'],
+      ]
+    )
+  })
+
+  test('skips existing people and clients before checking their other columns', async ({
+    client,
+    assert,
+  }) => {
+    const user = await setupCompany('editor')
+    const existing = { people: 'name\nAda Lovelace', clients: 'name\nWayne Enterprises' } as const
+    for (const entity of ['people', 'clients'] as const) {
+      const { baseRevision } = await previewCsv(client, user, entity, existing[entity])
+      const applied = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+        .json({ entity, csv: existing[entity], baseRevision })
+        .send()
+      applied.assertStatus(200)
+    }
+
+    const people = await previewCsv(
+      client,
+      user,
+      'people',
+      [
+        'name,job_title,employment_type,engagement,working_days,discipline,colour',
+        'Ada Lovelace,-,-,-,-,-,-',
+        'Bob Kane,-,,,,,',
+        'Cat Grant,,,,,=1+1,',
+        'Dan Turpin,Officer,,,,,',
+      ].join('\n')
+    )
+    assert.deepEqual(
+      people.rows.map((row: { outcome: string }) => row.outcome),
+      ['skip', 'error', 'error', 'create']
+    )
+    assert.include(people.rows[1].reason, '"job_title" looks like a spreadsheet formula')
+    assert.include(people.rows[2].reason, '"discipline" looks like a spreadsheet formula')
+
+    const clients = await previewCsv(
+      client,
+      user,
+      'clients',
+      'name,colour\nWayne Enterprises,-\nDaily Planet,-'
+    )
+    assert.deepEqual(
+      clients.rows.map((row: { outcome: string }) => row.outcome),
+      ['skip', 'error']
+    )
+  })
+
+  test('previews and atomically imports .xlsx workbooks via guarded multipart uploads', async ({
+    client,
+    assert,
+    db: rows,
+  }) => {
+    const user = await setupCompany('editor')
+    const buildWorkbook = async (headers: string[], dataRows: Array<Record<string, string>>) => {
+      const writer = SimpleSpreadsheetWriter.toMemory({
+        driver: xlsxDriver(),
+        formulaHandling: 'allow',
+      })
+      await writer.addHeader(headers)
+      for (const row of dataRows) {
+        await writer.addRow(row)
+      }
+      await writer.close()
+      return writer.toBuffer()
+    }
+
+    // Workbook with a formula cell blocks apply atomically.
+    const formulaWorkbook = await buildWorkbook(
+      ['name', 'job_title'],
+      [{ name: '=SUM(1,2)', job_title: 'Analyst' }]
+    )
+    const formulaPreview = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .field('entity', 'people')
+      .file('file', formulaWorkbook, {
+        filename: 'formula.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      .send()
+    formulaPreview.assertStatus(200)
+    assert.deepEqual(formulaPreview.body().data.counts, {
+      create: 0,
+      skip: 0,
+      error: 1,
+      disciplines: 0,
+    })
+    assert.include(formulaPreview.body().data.rows[0].reason, 'spreadsheet formula')
+
+    // Valid people .xlsx workbook previews and commits cleanly.
+    const peopleWorkbook = await buildWorkbook(
+      ['Full Name', 'Role', 'Days', 'Team', 'Color'],
+      [
+        {
+          'Full Name': 'Kara Zor-El',
+          'Role': 'Staff Engineer',
+          'Days': 'Mon;Tue;Wed;Thu;Fri',
+          'Team': 'Platform',
+          'Color': '#2d75da',
+        },
+      ]
+    )
+    const preview = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      user
+    )
+      .field('entity', 'people')
+      .file('file', peopleWorkbook, {
+        filename: 'people.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      .send()
+    preview.assertStatus(200)
+    assert.deepEqual(preview.body().data.counts, {
+      create: 1,
+      skip: 0,
+      error: 0,
+      disciplines: 1,
+    })
+
+    const apply = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+      .field('entity', 'people')
+      .field('baseRevision', String(preview.body().data.baseRevision))
+      .file('file', peopleWorkbook, {
+        filename: 'people.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      .send()
+    apply.assertStatus(200)
+    assert.equal(apply.body().data.created, 1)
+    assert.equal(apply.body().data.disciplinesCreated, 1)
+    assert.equal(apply.body().data.changed, true)
+
+    const state = await readState(companyId, true)
+    assert.exists(state.resources.find((row) => row.name === 'Kara Zor-El'))
+    assert.exists(state.disciplines.find((row) => row.name === 'Platform'))
+    await rows.assertHas('audit_entries', { company_id: companyId, operation: 'csvImport' })
+  })
+
+  test('enforces UploadGuard format, size, permission and field rules on multipart uploads plus CSV semicolon/shifted hints', async ({
+    client,
+    assert,
+  }) => {
+    // Viewers are refused with 403 before multipart bytes are accepted.
+    const viewer = await setupCompany('viewer')
+    const viewerUpload = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .field('entity', 'clients')
+      .file('file', Buffer.from('name\nLexCorp\n'), {
+        filename: 'clients.csv',
+        contentType: 'text/csv',
+      })
+      .send()
+    viewerUpload.assertStatus(403)
+
+    // Promote to editor for UploadGuard format/size/field checks.
+    await db
+      .from('memberships')
+      .where({ user_id: viewer.id, scope_id: companyId })
+      .update({ role: 'editor' })
+
+    // Legacy OLE2 .xls masquerading as .xlsx is refused with 415 E_UPLOAD_UNSUPPORTED_FORMAT.
+    const ole2 = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
+    const legacyXls = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .field('entity', 'clients')
+      .file('file', ole2, {
+        filename: 'legacy.xlsx',
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      .send()
+    legacyXls.assertStatus(415)
+    assert.equal(firstError(legacyXls).code, 'E_UPLOAD_UNSUPPORTED_FORMAT')
+
+    // Oversized upload is refused with 413 E_UPLOAD_TOO_LARGE.
+    const oversized = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .field('entity', 'clients')
+      .file('file', Buffer.from(`name\n${'a'.repeat(CSV_MAX_BYTES + 16)}`), {
+        filename: 'huge.csv',
+        contentType: 'text/csv',
+      })
+      .send()
+    oversized.assertStatus(413)
+    assert.equal(firstError(oversized).code, 'E_UPLOAD_TOO_LARGE')
+
+    // Unknown scalar field or non-integer baseRevision on multipart is refused with 422.
+    const unknownField = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .field('entity', 'clients')
+      .field('extra', 'nope')
+      .file('file', Buffer.from('name\nAcme\n'), {
+        filename: 'clients.csv',
+        contentType: 'text/csv',
+      })
+      .send()
+    unknownField.assertStatus(422)
+
+    const badRevision = await signedInAs(
+      client.visit('api.csv_imports.store', { companyId }),
+      viewer
+    )
+      .field('entity', 'clients')
+      .field('baseRevision', '1.5')
+      .file('file', Buffer.from('name\nAcme\n'), {
+        filename: 'clients.csv',
+        contentType: 'text/csv',
+      })
+      .send()
+    badRevision.assertStatus(422)
+
+    // Semicolon-delimited CSV gets a clear delimiter hint, and shifted ragged rows are refused.
+    const semicolon = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'people', csv: 'name;job_title\nAda;Designer\n' })
+      .send()
+    semicolon.assertStatus(400)
+    assert.include(firstError(semicolon).message, 'semicolons (;)')
+
+    const shifted = await signedInAs(
+      client.visit('api.csv_import_previews.store', { companyId }),
+      viewer
+    )
+      .json({ entity: 'people', csv: 'name,job_title\nDoe,Jane,Designer\n' })
+      .send()
+    shifted.assertStatus(400)
+    assert.equal(firstError(shifted).code, 'E_INVALID_IMPORT')
   })
 })

@@ -18,3 +18,4 @@
 /// <reference path="../../config/origin_guard.ts" />
 /// <reference path="../../config/password_confirmations.ts" />
 /// <reference path="../../config/public_origin.ts" />
+/// <reference path="../../config/upload_guard.ts" />
