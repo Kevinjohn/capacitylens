@@ -80,11 +80,6 @@ export interface HttpErrorEntry {
   committed?: boolean
 }
 
-/** Every API error response body, whatever answered it. */
-export interface HttpErrorBody {
-  errors: HttpErrorEntry[]
-}
-
 /** Known product entries expose only their own metadata. */
 export type ProductHttpErrorEntry =
   | {

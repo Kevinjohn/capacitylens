@@ -6,7 +6,7 @@ import type { RepeatingAllocationAdvisory } from '#services/planning/repeat_advi
 import type { AppData, AppDataKey } from '@capacitylens/shared/types/entities'
 import type { planningMutationValidator } from '#validators/planning'
 
-// Planning wire contracts: inferred input types, receipts, refusal codes and the failure body.
+// Planning wire contracts: inferred input types, receipts and refusal codes.
 
 /** The validated mutation body; the controller takes the route's company from `params`. */
 export type PlanningMutationInput = Omit<Infer<typeof planningMutationValidator>, 'params'>

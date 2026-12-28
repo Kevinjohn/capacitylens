@@ -2,12 +2,9 @@
 
 import { inject } from '@adonisjs/core'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
-import type { ModeView } from '@kevinjohn/adonisjs-masquerade'
 import IdentityAuthorizationException from '#exceptions/identity_authorization_exception'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import type { ActorTransactionContext } from '#services/auth/current_actor_service'
-
-export type { ModeView }
 
 /** The effective read actor inside a transaction. */
 @inject()

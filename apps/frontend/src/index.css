@@ -52,7 +52,6 @@
   --color-ok-strong: var(--c-ok-strong);
   --color-ok-strong-hover: var(--c-ok-strong-hover);
   --color-ok-strong-ink: var(--c-ok-strong-ink);
-  --color-ok-soft: var(--c-ok-soft);
 
   /* Dense labels share one micro-text token. */
   --text-2xs: 0.6875rem;
@@ -126,7 +125,6 @@
   /* An opaque hover fill preserves contrast with white action text. */
   --c-ok-strong-hover: #065f46;
   --c-ok-strong-ink: #ffffff;
-  --c-ok-soft: color-mix(in oklab, var(--c-ok) 13%, white);
   /* Chrome depth, darkest → cleanest: sidebar, toolbar, filter bar, then the scheduler canvas.
      These neutral tokens stay separate from --c-base/--c-surface and shadcn's semantic family. */
   --chrome-sidebar: #192434;
@@ -218,7 +216,6 @@
   --c-ok-strong: #047857;
   --c-ok-strong-hover: #065f46;
   --c-ok-strong-ink: #ffffff;
-  --c-ok-soft: color-mix(in oklab, var(--c-ok) 22%, #0e1016);
   --chrome-sidebar: #0b1019;
   --chrome-sidebar-border: #293444;
   --chrome-sidebar-ink: #f5f5f5;
