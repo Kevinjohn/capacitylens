@@ -6,7 +6,7 @@ As a hosting operator, I want to prune expired View as member modes and old mode
 **Access:** Hosting operator or maintainer with the CapacityLens application environment and database access; command access is not checked against an in-app role.
 **Entry:** From `apps/backend`, run `node ace masquerade:prune [--batch-size <count>]`.
 **Documentation:** [Reviews and compliance](../../docs/security/reviews.md) (no separate operator guide for this command exists yet).
-**Source:** [Masquerade prune command v0.13.7](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.7/commands/prune.ts), [prune transitions v0.13.7](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.7/src/prune.ts)
+**Source:** [Masquerade prune command v0.14.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.14.0/commands/prune.ts), [prune transitions v0.14.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.14.0/src/prune.ts)
 
 ## Acceptance criteria
 
