@@ -1,9 +1,7 @@
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import { randomUUID } from 'node:crypto'
-import { mock } from 'node:test'
 import app from '@adonisjs/core/services/app'
-import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
@@ -31,7 +29,6 @@ import {
 } from '#tests/helpers/authenticated_data_fixture'
 import { FALLBACK_PRESET_COLOR } from '@capacitylens/shared/lib/color'
 import { buildCompanyExport } from '#services/export/company_export'
-import { AuditService } from '#services/audit_service'
 import { StateRepositoryService } from '#services/state_repository_service'
 
 const stateRepository = new StateRepositoryService()
@@ -647,97 +644,31 @@ test.group('multi-company creation and isolation', (group) => {
     await dbAssert.assertMissing('memberships', { user_id: openUserId, scope_id: companyB })
   })
 
-  test('a grant missed on approval is made later for the company the approver chose', async ({
+  test('approval joins the approving company even while admission still refuses the person', async ({
     client,
-    assert,
-    swap,
     cleanup,
     db: dbAssert,
   }) => {
     await resetState(false)
     await clearIdentities()
     const approverId = await createIdentity('alice@alpha.example')
-    const ownerId = await createIdentity('bob@beta.example')
-    const chosen = await createFixtureCompanyForOwner(ownerId, 'Alpha Studio')
-    await MembershipFactory.merge({ scopeId: chosen, userId: approverId, role: 'admin' }).create()
+    const chosen = await createFixtureCompanyForOwner(approverId, 'Alpha Studio')
     const other = await createFixtureCompanyForOwner(approverId, 'Beta Agency')
-    const failedId = await createIdentity('failed@example.com', { admitted: false })
-    const refusedId = await createIdentity('refused@example.com', { admitted: false })
-    const approver = await User.findOrFail(approverId)
-    const approve = async (userId: string) => {
-      const approved = await signedInAs(
-        client.visit('api.admission_decisions.store', { userId }),
-        approver
-      )
-        .json({ decision: 'approve', companyId: chosen })
-        .send()
-      approved.assertStatus(200)
-      await dbAssert.assertMissing('memberships', { user_id: userId })
-    }
-    let failures = 1
-    class FailingAudit extends AuditService {
-      async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
-        if (args[1].action === 'admission.completed' && failures-- > 0) {
-          throw new Error('audit unavailable')
-        }
-        return super.writeAudit(...args)
-      }
-    }
-    swap(AuditService, new FailingAudit())
-    await approve(failedId)
-    // The other person is not admitted at approval, as when their domain is not allowed yet.
+    const userId = await createIdentity('refused@example.com', { admitted: false })
+    // As when the installation does not allow the person's email domain yet.
     const fake = await fakeAdmission(app, { isAdmitted: async () => false })
     cleanup(() => fake.restore())
-    await approve(refusedId)
-    fake.restore()
-    // The approver then manages only the other company.
-    await db.from('memberships').where({ scope_id: chosen, user_id: approverId }).delete()
 
-    for (const userId of [failedId, refusedId]) {
-      const session = await signedInAs(
-        client.visit('api.session.show'),
-        await User.findOrFail(userId)
-      ).send()
-      session.assertStatus(200)
-      assert.isFalse(session.body().data.membershipRequired)
-      await dbAssert.assertHas('memberships', { user_id: userId, scope_id: chosen })
-      await dbAssert.assertMissing('memberships', { user_id: userId, scope_id: other })
-    }
-  })
-
-  test('a missed approval grant never joins another company the approver manages', async ({
-    client,
-    assert,
-    cleanup,
-    db: dbAssert,
-  }) => {
-    await resetState(false)
-    await clearIdentities()
-    const approverId = await createIdentity('alice@alpha.example')
-    const otherOwnerId = await createIdentity('bob@beta.example')
-    const companyA = await createFixtureCompanyForOwner(approverId, 'Alpha Studio')
-    const companyB = await createFixtureCompanyForOwner(otherOwnerId, 'Beta Agency')
-    const personId = await createIdentity('open@example.com', { admitted: false })
-    // An approval that recorded no company.
-    await admission.approve({ actorId: approverId, userId: personId, credential: 'trusted' })
-    // The approver then loses Alpha Studio and manages only Beta Agency.
-    await db.from('memberships').where({ scope_id: companyA, user_id: approverId }).delete()
-    await MembershipFactory.merge({ scopeId: companyB, userId: approverId, role: 'admin' }).create()
-    const warn = mock.method(logger, 'warn')
-    cleanup(() => warn.mock.restore())
-
-    const session = await signedInAs(
-      client.visit('api.session.show'),
-      await User.findOrFail(personId)
-    ).send()
-
-    session.assertStatus(200)
-    assert.isTrue(session.body().data.membershipRequired)
-    await dbAssert.assertMissing('memberships', { user_id: personId })
-    assert.deepEqual(
-      warn.mock.calls.map((call) => (call.arguments[0] as { code?: string }).code),
-      ['ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN']
+    const approved = await signedInAs(
+      client.visit('api.admission_decisions.store', { userId }),
+      await User.findOrFail(approverId)
     )
+      .json({ decision: 'approve', companyId: chosen })
+      .send()
+
+    approved.assertStatus(200)
+    await dbAssert.assertHas('memberships', { user_id: userId, scope_id: chosen, role: 'viewer' })
+    await dbAssert.assertMissing('memberships', { user_id: userId, scope_id: other })
   })
 
   test('a company-scoped request list pages by 25 and skips other companies people', async ({

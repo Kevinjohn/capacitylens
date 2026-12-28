@@ -62,8 +62,8 @@ where an Owner or Admin of the right company can approve them. The command refus
 already a member; suspend them instead.
 
 When an Owner or Admin approves someone before `CAPACITYLENS_ALLOWED_EMAIL_DOMAINS` allows their
-address, the person joins the approving company at their next access check after the address is
-allowed.
+address, the person joins the approving company at once and appears in **Members**, but cannot open
+the company until the address is allowed.
 
 SQL audit records remain active for every installation; no setting disables them.
 

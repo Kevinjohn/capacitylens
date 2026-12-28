@@ -1,7 +1,6 @@
 import { test } from '@japa/runner'
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import app from '@adonisjs/core/services/app'
-import logger from '@adonisjs/core/services/logger'
 import { errors as admissionErrors } from '@kevinjohn/adonisjs-account-admission'
 import { fakeAdmission } from '@kevinjohn/adonisjs-account-admission/testing'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
@@ -51,8 +50,7 @@ test.group('admission decision service', (group) => {
       }
       assert.fail('expected a failure')
     }
-    const decide = () =>
-      service.decide({ actorId: 1, current, userId: '2', decision: 'approve', logger })
+    const decide = () => service.decide({ actorId: 1, current, userId: '2', decision: 'approve' })
     const list = () => service.listRequests({ actorId: 1, current })
 
     raised = new admissionErrors.E_ADMISSION_USER_NOT_FOUND()
@@ -88,7 +86,7 @@ test.group('admission decision service', (group) => {
     cleanup(() => fake.restore())
     const service = await app.container.make(AdmissionDecisionService)
 
-    await service.decide({ actorId: 1, current, userId: '2', decision: 'reject', logger })
+    await service.decide({ actorId: 1, current, userId: '2', decision: 'reject' })
     await service.listRequests({ actorId: 1, current })
 
     for (const input of inputs) {

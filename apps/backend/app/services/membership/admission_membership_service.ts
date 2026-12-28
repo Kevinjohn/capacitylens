@@ -1,5 +1,4 @@
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { AdmissionRuleService } from '#services/account_kit/admission_rule_service'
@@ -56,10 +55,9 @@ export class AdmissionMembershipService {
   /**
    * Gives a person an Owner or Admin has just approved their membership, so they enter the
    * application without a separate join step and appear in Members at once. Does nothing before
-   * any company exists, when several exist and none is named, while Account Admission still refuses
-   * the person (for example an address outside the allowed domains), or when any membership row
-   * exists: a suspended one is never restored by approval. The address confirmation is not checked
-   * here; sign-in still requires it.
+   * any company exists, when several exist and none is named, or when any membership row exists: a
+   * suspended one is never restored by approval. The membership alone lets nobody in: the address
+   * confirmation and any allowed domain are still checked when the person opens the application.
    */
   async grantMembershipOnApproval(
     userId: string,
@@ -71,41 +69,8 @@ export class AdmissionMembershipService {
     if (existingMemberships.length > 0) return null
     const targetCompanyId = companyId ?? (await this.#installationCompany.getSoleCompanyId(trx))
     if (!targetCompanyId) return null
-    if (!(await admission.isAdmitted(userId, trx))) return null
     const role = await this.#grant(targetCompanyId, userId, actorId, trx)
     return { companyId: targetCompanyId, role }
-  }
-
-  /**
-   * Retries the grant an Owner or Admin's approval makes, for a person who was approved but got no
-   * membership, because the grant failed or admission still refused them. The approver recorded with
-   * the approval is the grant's actor again, and every rule of `grantMembershipOnApproval` applies.
-   * An operator approval records no approver and never granted, so it is left to the membership
-   * step, as is an approval whose approver has since been deleted, which is logged because a grant
-   * was missed. The grant is for the company recorded with the approval. An approval that recorded
-   * none is granted only while one company exists; with several, that is logged too.
-   */
-  async grantMembershipMissedOnApproval(userId: string, trx: TransactionClientContract) {
-    const record = await admission.record(userId, trx)
-    const approval = record?.approval
-    if (approval?.status !== 'approved' || approval.actorKind === 'operator') return null
-    const user = await trx.from('users').where('id', userId).select('approved_company_id').first()
-    const companyId: string | undefined = user?.approved_company_id ?? undefined
-    if (!companyId && (await this.#installationCompany.hasMultipleCompanies(trx))) {
-      logger.warn(
-        { code: 'ADMISSION_MEMBERSHIP_RETRY_COMPANY_UNKNOWN', userId },
-        'Membership grant retry cannot tell which company approved the person; nothing is granted'
-      )
-      return null
-    }
-    if (approval.actorId === null) {
-      logger.warn(
-        { code: 'ADMISSION_MEMBERSHIP_RETRY_APPROVER_DELETED', userId },
-        'Membership grant retry has no approver; the person completes membership themselves'
-      )
-      return null
-    }
-    return this.grantMembershipOnApproval(userId, String(approval.actorId), trx, companyId)
   }
 
   /** Grants the evidence role, or Viewer, and records who completed the admission. */
