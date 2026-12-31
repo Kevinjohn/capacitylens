@@ -6,7 +6,7 @@ As a hosting operator, I want to list active View as member modes so that I can 
 **Access:** Hosting operator or maintainer with the CapacityLens application environment and database access; command access is not checked against an in-app role.
 **Entry:** From `apps/backend`, run `node ace masquerade:status [--limit <count>]`.
 **Documentation:** [Roles and permissions](../../docs/getting-started/roles-and-permissions.md#view-the-company-as-a-member) describes the product context; no separate operator guide for this command exists.
-**Source:** [Masquerade status command v0.14.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.14.0/commands/status.ts), [active-mode reader v0.14.0](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.14.0/src/active_modes.ts)
+**Source:** [Masquerade status command v0.15.2](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.2/commands/status.ts), [active-mode reader v0.15.2](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.2/src/active_modes.ts)
 
 ## Acceptance criteria
 
