@@ -13,19 +13,15 @@ import { waitForAppLanding } from './browserTestKit'
 
 test.use({ authenticated: false, contextOptions: { reducedMotion: 'reduce' } })
 
-const STAMP = Date.now()
-const OWNER = `ot-owner-${STAMP}@capacitylens.dev`
-const ADMIN = `ot-admin-${STAMP}@capacitylens.dev`
-const EDITOR = `ot-editor-${STAMP}@capacitylens.dev`
-const COMPANY = `Ownership Studio ${STAMP}`
-
 async function setupMembers(request: APIRequestContext) {
+  // The worker mailbox retains confirmation links across database resets.
+  const suffix = crypto.randomUUID()
   const [owner, admin, editor] = await Promise.all([
-    signUpUserWithId(OWNER, 'Bruce Wayne'),
-    signUpUserWithId(ADMIN, 'Clark Kent'),
-    signUpUserWithId(EDITOR, 'Diana Prince'),
+    signUpUserWithId(`ot-owner-${suffix}@capacitylens.dev`, 'Bruce Wayne'),
+    signUpUserWithId(`ot-admin-${suffix}@capacitylens.dev`, 'Clark Kent'),
+    signUpUserWithId(`ot-editor-${suffix}@capacitylens.dev`, 'Diana Prince'),
   ])
-  const companyId = await bootstrapOrg(request, owner.cookie, COMPANY)
+  const companyId = await bootstrapOrg(request, owner.cookie, 'Ownership Studio')
   createTestMember(companyId, admin.email, 'admin')
   createTestMember(companyId, editor.email, 'editor')
   return { owner, admin, editor, companyId }
@@ -87,8 +83,8 @@ test('the Owner confirms one immediate handover and both memberships refresh', a
   const ownerContext = await newObservedContext({ reducedMotion: 'reduce' })
   const adminContext = await newObservedContext({ reducedMotion: 'reduce' })
   try {
-    const ownerPage = await openTeamAccess(ownerContext, OWNER)
-    const adminPage = await openTeamAccess(adminContext, ADMIN)
+    const ownerPage = await openTeamAccess(ownerContext, owner.email)
+    const adminPage = await openTeamAccess(adminContext, admin.email)
     const ownerTab = ownerPage.getByRole('tab', { name: 'Transfer ownership' })
     const adminTab = adminPage.getByRole('tab', { name: 'Transfer ownership' })
     await expect(ownerTab).toBeVisible()
@@ -131,7 +127,7 @@ test('an interrupted transfer keeps its warning after the former Owner loses the
   const { owner, admin, editor, companyId } = await setupMembers(request)
   const context = await newObservedContext({ reducedMotion: 'reduce' })
   try {
-    const page = await openTeamAccess(context, OWNER)
+    const page = await openTeamAccess(context, owner.email)
     await page.route('**/ownership-transfer', async (route) => {
       const response = await route.fetch()
       expect(response.status()).toBe(200)
