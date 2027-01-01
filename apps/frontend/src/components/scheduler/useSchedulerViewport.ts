@@ -313,6 +313,8 @@ function useViewportScrolling(input: ViewportScrollingInput) {
       snapTimerRef.current = window.setTimeout(() => {
         const node = scrollRef.current
         if (!node || useStore.getState().draggingAllocationId !== null) return
+        // A resize can clamp scrollLeft before the new column widths are measured.
+        if (node.clientWidth !== timelineWidth) return
         const target = resolveWeekStartSnapTarget({
           geom: geometry,
           days,
