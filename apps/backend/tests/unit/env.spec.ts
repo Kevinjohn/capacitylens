@@ -111,8 +111,8 @@ test.group('environment', () => {
       '10.20.0.5/255.255.0.0',
       'fe80::1%eth0',
       'fe80::1%eth0/64',
-      // Reaches past the IPv4 network it names, to every IPv6 address starting 00.
-      '::ffff:10.0.0.0/8',
+      // Names one IPv4 network but covers every IPv4 address.
+      '::ffff:10.0.0.0/96',
     ])
       assert.throws(() => validate(key, value), `${key} must be true, false, 1, 0, private or a`)
   })
