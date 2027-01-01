@@ -10,7 +10,7 @@ As a hosting operator, I want to inspect account and membership checks so that I
 
 **Documentation:** [Reviews and compliance](../../docs/security/reviews.md) (no separate operator guide for these commands exists yet).
 
-**Source:** [Account Kit doctor v0.18.1](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.1/commands/doctor.ts) · [Access Control doctor v0.11.1](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.11.1/commands/doctor.ts)
+**Source:** [Account Kit doctor v0.18.3](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.3/commands/doctor.ts) · [Access Control doctor v0.11.3](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.11.3/commands/doctor.ts)
 
 ## Acceptance criteria
 

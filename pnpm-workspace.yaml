@@ -22,7 +22,7 @@ dedupePeerDependents: false
 
 # Remove when the published mixin adds only one scope filter alongside the primary key.
 patchedDependencies:
-  '@kevinjohn/adonisjs-lucid-scoped-models@0.1.2': patches/lucid-scoped-models-0.1.2.patch
+  '@kevinjohn/adonisjs-lucid-scoped-models@0.1.3': patches/lucid-scoped-models-0.1.3.patch
 
 overrides:
   # Temporary paired override until test-exclude > 8.0.0 adopts glob 15 + minimatch 11 (#2686).
