@@ -1,10 +1,13 @@
 import { AllocationSchema } from '#database/schema'
 import { compose } from '@adonisjs/core/helpers'
-import { booleanColumn } from '#services/models/scalar_column'
 import { column } from '@adonisjs/lucid/orm'
 import type { ISODate, ISOTimestamp } from '@capacitylens/shared/types/entities'
 import { withCompanyScope } from '#services/models/scoped_model'
-import { isoDateColumn, isoTimestampColumn } from '@kevinjohn/adonisjs-lucid-checked-columns'
+import {
+  booleanColumn,
+  isoDateColumn,
+  isoTimestampColumn,
+} from '@kevinjohn/adonisjs-lucid-checked-columns'
 
 /** A company-scoped allocation. */
 export default class Allocation extends compose(AllocationSchema, withCompanyScope) {

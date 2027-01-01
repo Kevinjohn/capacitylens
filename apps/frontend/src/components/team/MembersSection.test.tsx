@@ -53,6 +53,55 @@ describe('MembersSection', () => {
     expect(start).toHaveBeenCalledExactlyOnceWith(DEFAULT_COMPANY_ID, 'ed')
   })
 
+  async function signOutMember(respond: () => Response) {
+    const user = userEvent.setup()
+    const server = mockApi(members, {
+      'DELETE /members/ed/sessions': respond,
+    })
+    vi.stubGlobal('fetch', server)
+    renderSection()
+    await chooseMemberAction(user, await waitForMemberRow(/ed@x\.io/), 'member-revoke-sessions')
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sign out everywhere' })
+    )
+
+    return server.requests
+  }
+
+  it('shows a refused sign-out as a failure without suggesting it might have succeeded', async () => {
+    const requests = await signOutMember(() => new Response(null, { status: 403 }))
+    expect(
+      await screen.findByText(m.settings_members_err_revoke_sessions({ status: 403 }))
+    ).toBeVisible()
+    expect(useStore.getState().notice).toBeNull()
+    expect(requests.filter(({ path }) => path.endsWith('/team'))).toHaveLength(1)
+  })
+
+  it.each([
+    { failure: 'gateway error', respond: () => new Response(null, { status: 502 }) },
+    {
+      failure: 'lost reply',
+      respond: () => {
+        throw new TypeError('Failed to fetch')
+      },
+    },
+  ])(
+    'refreshes access after a sign-out $failure without asking the admin to verify sessions',
+    async ({ respond }) => {
+      const requests = await signOutMember(respond)
+      await waitFor(() =>
+        expect(useStore.getState().notice).toMatchObject({
+          message: m.settings_members_unknown_revoke_sessions(),
+          tone: 'warning',
+        })
+      )
+      const calls = requests.filter(
+        ({ method, path }) => method === 'DELETE' || path.endsWith('/team')
+      )
+      expect(calls.map(({ method }) => method)).toEqual(['GET', 'DELETE', 'GET'])
+    }
+  )
+
   it('confirms Suspend before patching member status', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi(members)

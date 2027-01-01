@@ -7,12 +7,13 @@ import type {
 } from '@capacitylens/shared/types/entities'
 import { CompanySchema } from '#database/schema'
 import {
+  booleanColumn,
   isArrayOf,
   isOneOf,
   isoTimestampColumn,
   jsonColumn,
 } from '@kevinjohn/adonisjs-lucid-checked-columns'
-import { booleanColumn, isWeekday } from '#services/models/scalar_column'
+import { isWeekday } from '#services/models/scalar_column'
 
 export default class Company extends CompanySchema {
   // Product ids are UUIDs; without this Lucid replaces the id with SQLite's row id after insert.

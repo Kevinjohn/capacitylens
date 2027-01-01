@@ -3,8 +3,9 @@ import { compose } from '@adonisjs/core/helpers'
 import { column } from '@adonisjs/lucid/orm'
 import type { ISODate, Weekday, ISOTimestamp } from '@capacitylens/shared/types/entities'
 import { withCompanyScope } from '#services/models/scoped_model'
-import { booleanColumn, isWeekday } from '#services/models/scalar_column'
+import { isWeekday } from '#services/models/scalar_column'
 import {
+  booleanColumn,
   isArrayOf,
   isoDateColumn,
   isoTimestampColumn,

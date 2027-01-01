@@ -182,7 +182,10 @@ use the existing tests and [testing guide](../docs/reference/how-it-is-tested.md
   The [member mutation](../../apps/backend/app/services/membership/member_mutation_service.ts)
   checks live management authority and revokes the target's sessions with its audit entry in one
   transaction. The menu offers it for another manageable active or suspended member. The caller
-  and Owner are ineligible, and View as member cannot perform the action.
+  and Owner are ineligible, and View as member cannot perform the action. The directory cannot
+  confirm session state, so an interrupted response warns that a second sign-out ends new sessions too.
+- After an interrupted [ownership transfer](settings/US-SET-18-ownership-transfer.md), the caller
+  can check the roles in **Members** even if the transfer tab disappears after access refreshes.
 
 ### Account admission
 

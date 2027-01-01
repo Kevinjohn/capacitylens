@@ -4,6 +4,8 @@ import db from '@adonisjs/lucid/services/db'
 import { SimpleSpreadsheetWriter } from '@kevinjohn/adonisjs-simple-spreadsheet'
 import { xlsxDriver } from '@kevinjohn/adonisjs-simple-spreadsheet/xlsx'
 import {
+  buildCsvTemplate,
+  CSV_IMPORT_ENTITIES,
   CSV_MAX_BYTES,
   CSV_MAX_ROWS,
   type CsvImportEntity,
@@ -49,6 +51,42 @@ test.group('csv import', (group) => {
     response.assertStatus(200)
     return response.body().data
   }
+
+  test('imports the downloadable starter templates in order', async ({ client, assert }) => {
+    const user = await setupCompany()
+    for (const entity of CSV_IMPORT_ENTITIES) {
+      const csv = buildCsvTemplate(entity).content
+      const preview = await previewCsv(client, user, entity, csv)
+      assert.deepEqual(preview.ignoredHeaders, [], entity)
+      assert.deepEqual(
+        preview.counts,
+        {
+          create: 2,
+          skip: 0,
+          error: 0,
+          disciplines: entity === 'people' ? 2 : 0,
+        },
+        entity
+      )
+
+      const applied = await signedInAs(client.visit('api.csv_imports.store', { companyId }), user)
+        .json({ entity, csv, baseRevision: preview.baseRevision })
+        .send()
+      applied.assertStatus(200)
+      assert.include(applied.body().data, { created: 2, skipped: 0, changed: true }, entity)
+    }
+
+    const state = await readState(companyId, true)
+    assert.sameMembers(
+      state.resources.map((person) => person.name),
+      ['Clark Kent', 'Diana Prince']
+    )
+    const clients = new Map(state.clients.map((row) => [row.id, row.name]))
+    assert.deepEqual(
+      Object.fromEntries(state.projects.map((row) => [row.name, clients.get(row.clientId)])),
+      { 'Gotham Portal': 'Wayne Enterprises', 'Metropolis Rebrand': 'Daily Planet' }
+    )
+  })
 
   test('previews and atomically imports people with defaults, aliases and disciplines', async ({
     client,

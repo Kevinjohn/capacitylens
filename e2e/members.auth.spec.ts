@@ -231,7 +231,8 @@ async function assertOwnershipIsNotAMemberRowAction(
 async function signEditorOutEverywhere(
   ownerPage: Page,
   request: APIRequestContext,
-  editor: { cookie: string }
+  editor: { cookie: string },
+  expectedNotice = 'Member signed out everywhere.'
 ) {
   const readEditorSession = async () =>
     (
@@ -246,7 +247,7 @@ async function signEditorOutEverywhere(
   const confirmation = ownerPage.getByRole('alertdialog')
   await expect(confirmation).toContainText(EDITOR)
   await confirmation.getByRole('button', { name: 'Sign out everywhere' }).click()
-  await expect(ownerPage.getByText('Member signed out everywhere.')).toBeVisible()
+  await expect(ownerPage.getByText(expectedNotice, { exact: true })).toBeVisible()
   expect(await readEditorSession()).toBe(401)
   await expect(ownerPage.getByRole('tab', { name: 'Transfer ownership' })).toBeVisible()
 }
@@ -319,6 +320,20 @@ async function manageOwnerMembers(
   // Restoring does not bring sessions back; the member signs in again.
   const restoredEditor = { ...editor, cookie: await signInUser(request, EDITOR) }
   await signEditorOutEverywhere(ownerPage, request, restoredEditor)
+
+  // Lose only the reply. The member directory has no session state to verify.
+  const newSession = await signInUser(request, EDITOR)
+  await ownerPage.route('**/members/*/sessions', async (route) => {
+    const response = await route.fetch()
+    expect(response.status()).toBe(200)
+    await route.abort()
+  })
+  await signEditorOutEverywhere(
+    ownerPage,
+    request,
+    { cookie: newSession },
+    'We could not confirm whether the member was signed out. Signing them out again will also end any new sessions.'
+  )
   await assertOwnershipIsNotAMemberRowAction(
     ownerContext,
     ownerPage,
