@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthContext } from '@/auth/authContext'
 import type { AuthContextValue } from '@/auth/authContext'
 import { PermissionContext } from '@/auth/permissionContext'
 import type { TeamMember } from '@/account/teamAccessTypes'
-import { resetStoreWithCompany } from '@/test/fixtures'
+import { m } from '@/i18n'
+import { useStore } from '@/store/useStore'
+import { mockApi } from '@/test/MembersSectionTestKit'
+import { DEFAULT_COMPANY_ID, resetStoreWithCompany } from '@/test/fixtures'
 import { OwnershipTransferCard } from './OwnershipTransferCard'
 import { permissionValue } from '@/test/permissionGrants'
-import { makeTeamPageFields } from '@/test/teamPageFields'
 
 const reproject = vi.hoisted(() => vi.fn(async () => true))
 
@@ -46,25 +48,6 @@ function member({
 const OWNER = member({ userId: 'bruce', role: 'owner', name: 'Bruce Wayne' })
 const ADMIN = member({ userId: 'selina', role: 'admin', name: 'Selina Kyle' })
 
-function stubTeamServer(members: TeamMember[]) {
-  const teamCalls: string[] = []
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
-      const method = (
-        init?.method ?? (input instanceof Request ? input.method : 'GET')
-      ).toUpperCase()
-      if (method === 'GET' && url.pathname.endsWith('/team')) {
-        teamCalls.push(url.pathname)
-        return Response.json({ data: { ...makeTeamPageFields(members), resourceCandidates: [] } })
-      }
-      return new Response(null, { status: 404 })
-    })
-  )
-  return { teamCalls }
-}
-
 function renderAs(role: 'owner' | 'admin' = 'owner') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const auth: AuthContextValue = {
@@ -94,14 +77,50 @@ afterEach(() => {
 
 describe('OwnershipTransferCard', () => {
   it('renders nothing for non-owners', () => {
-    const server = stubTeamServer([OWNER, ADMIN])
+    const server = mockApi([OWNER, ADMIN])
+    vi.stubGlobal('fetch', server)
     const { container } = renderAs('admin')
     expect(container).toBeEmptyDOMElement()
-    expect(server.teamCalls).toHaveLength(0)
+    expect(server).not.toHaveBeenCalled()
   })
 
+  it.each([
+    { refreshed: true, tone: 'warning', message: m.ownership_transfer_uncertain },
+    { refreshed: false, tone: 'error', message: m.settings_members_access_refresh_failed },
+  ])(
+    'shows the $tone after an interrupted transfer when access refresh returns $refreshed',
+    async ({ refreshed, tone, message }) => {
+      const transfer = vi.fn(() => new Response(null, { status: 502 }))
+      vi.stubGlobal(
+        'fetch',
+        mockApi([OWNER, ADMIN], {
+          'POST /password-confirmation': () =>
+            Response.json({ data: { confirmationId: 'confirmation-1' } }),
+          'POST /ownership-transfer': transfer,
+        })
+      )
+      reproject.mockResolvedValueOnce(refreshed)
+      renderAs()
+      fireEvent.click(await screen.findByTestId('ownership-transfer-open'))
+      fireEvent.keyDown(await screen.findByRole('combobox'), { key: 'ArrowDown' })
+      fireEvent.click(await screen.findByRole('option', { name: /Selina Kyle/ }))
+      fireEvent.click(screen.getByTestId('ownership-transfer-complete'))
+      fireEvent.change(await screen.findByLabelText(m.sign_in_password()), {
+        target: { value: 'current-password' },
+      })
+      fireEvent.click(screen.getByTestId('password-confirmation-submit'))
+
+      await waitFor(() =>
+        expect(useStore.getState().notice).toMatchObject({ tone, message: message() })
+      )
+      expect(transfer).toHaveBeenCalledOnce()
+      expect(reproject).toHaveBeenCalledExactlyOnceWith(DEFAULT_COMPANY_ID)
+      expect(useStore.getState().activeCompanyId).toBe(refreshed ? DEFAULT_COMPANY_ID : null)
+    }
+  )
+
   it('opens transfer dialog for the owner with eligible active admins', async () => {
-    stubTeamServer([OWNER, ADMIN])
+    vi.stubGlobal('fetch', mockApi([OWNER, ADMIN]))
 
     renderAs('owner')
     fireEvent.click(await screen.findByTestId('ownership-transfer-open'))
