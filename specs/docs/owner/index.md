@@ -50,7 +50,7 @@ Running the company yourself as well? Skip step 3 and go straight to
 
 Appointing an Admin does not make them the Owner. Transferring ownership and replacing the
 schedule with **Import JSON** stay with you. Editors and Admins can add people, clients and projects
-with **Import CSV**.
+with **Import CSV / Excel**.
 [Owner responsibilities](/owner/responsibilities) covers each of them.
 
 <span id="in-more-detail"></span>

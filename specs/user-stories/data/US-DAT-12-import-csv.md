@@ -22,8 +22,8 @@ record by hand.
   that lists every row as **Add**, **Skip** (already present or duplicated in the file) or **Error**
   (formula prefix, unsupported character, a name with fewer than 2 letters or digits, invalid
   colour/working days, unknown/archived client, or a client or discipline name that several records
-  share). Legacy `.xls` files are refused with guidance to save as `.xlsx` or CSV UTF-8. A
-  password-protected workbook gets the same message.
+  share). Legacy `.xls` files and password-protected workbooks are refused with one message, which
+  asks for a copy without a password as `.xlsx` or CSV UTF-8.
 - While any row has an error, committing is disabled in the UI and refused by the server so partial
   corrupt data is never written.
 - Clients and projects match by the name the importer sees: Owners match private real names, and

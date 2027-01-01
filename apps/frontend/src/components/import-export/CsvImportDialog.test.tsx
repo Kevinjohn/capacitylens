@@ -381,7 +381,7 @@ describe('CSV import flow', () => {
     expect(screen.getByText('Valid Client 1')).toBeInTheDocument()
   })
 
-  it('uploads .xlsx workbooks via multipart FormData and rejects legacy .xls and binary files client-side', async () => {
+  it('uploads .xlsx workbooks via multipart FormData and rejects legacy, password-protected and binary files client-side', async () => {
     const multipartRequests: Array<{ url: string; body: FormData }> = []
     const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input)
@@ -425,13 +425,15 @@ describe('CSV import flow', () => {
     fireEvent.click(screen.getByTestId('import-csv'))
     const input = screen.getByTestId('csv-import-input')
 
-    // Legacy OLE2 .xls is rejected client-side without calling fetch.
-    const xlsFile = new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1])], 'legacy.xls', {
-      type: 'application/vnd.ms-excel',
+    // Legacy .xls and password-protected .xlsx files share the OLE2 signature, and neither is sent.
+    const ole2File = new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1])], 'team.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     })
-    Object.defineProperty(input, 'files', { value: [xlsFile], configurable: true })
+    Object.defineProperty(input, 'files', { value: [ole2File], configurable: true })
     fireEvent.change(input)
-    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent('Legacy Excel (.xls)')
+    expect(await screen.findByTestId('csv-import-error')).toHaveTextContent(
+      'This is a legacy Excel (.xls) or password-protected workbook. Save it without a password'
+    )
     expect(fetchSpy).not.toHaveBeenCalled()
 
     // Binary file containing a NUL byte is rejected client-side without calling fetch.

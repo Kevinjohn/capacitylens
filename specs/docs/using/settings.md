@@ -171,9 +171,8 @@ Select **Import CSV / Excel** to choose **People**, **Clients** or **Projects**,
 **Columns & format guide**, optionally download a starter CSV template and upload either an Excel
 workbook (`.xlsx`, first sheet) or a comma-separated UTF-8 `.csv` file (up to 512 KiB and 500 data
 rows). Legacy `.xls` files, password-protected workbooks and files that are not UTF-8 text are
-refused before anything is written. A password-protected workbook is reported as a legacy `.xls`
-file: remove its password and save it again. Valid `.csv` and `.xlsx` files run a stateless
-server-side dry-run preview first:
+refused before anything is written. Save a workbook without its password before importing it.
+Valid `.csv` and `.xlsx` files run a stateless server-side dry-run preview first:
 
 - **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
   `working_days`, `discipline` and `colour` (common header aliases such as `Full Name`, `Role`,

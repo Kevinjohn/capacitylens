@@ -22,7 +22,8 @@ function isZipWorkbookSignature(bytes: Uint8Array): boolean {
   )
 }
 
-function isLegacyExcelSignature(bytes: Uint8Array): boolean {
+/** Matches the OLE2 container, used by legacy `.xls` files and password-protected workbooks. */
+function isOle2Signature(bytes: Uint8Array): boolean {
   return (
     bytes.byteLength >= 4 &&
     bytes[0] === 0xd0 &&
@@ -42,7 +43,7 @@ async function readValidatedSpreadsheetFile(
   if (bytes.byteLength === 0) {
     return { kind: 'error', message: m.data_csv_file_empty() }
   }
-  if (isLegacyExcelSignature(bytes)) {
+  if (isOle2Signature(bytes)) {
     return { kind: 'error', message: m.data_csv_file_workbook() }
   }
   if (isZipWorkbookSignature(bytes)) {
