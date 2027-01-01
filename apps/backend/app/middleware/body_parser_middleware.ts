@@ -2,13 +2,13 @@ import app from '@adonisjs/core/services/app'
 import FrameworkBodyParser from '@adonisjs/core/bodyparser_middleware'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import type { BodyParserConfig } from '@adonisjs/bodyparser/types'
 import { importJsonLimit } from '#config/bodyparser'
+import type parserConfig from '#config/bodyparser'
 
 /** The routes that read a whole company export. */
 const IMPORT_ROUTES = new Set(['api.import_previews.store', 'api.imports.store'])
 
-const config = app.config.get<BodyParserConfig>('bodyparser')
+const config = app.config.get<typeof parserConfig>('bodyparser')
 const defaultParser = new FrameworkBodyParser(config)
 const importParser = new FrameworkBodyParser({
   ...config,

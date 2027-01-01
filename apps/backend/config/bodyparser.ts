@@ -1,7 +1,6 @@
 import { defineConfig } from '@adonisjs/core/bodyparser'
-import type { BodyParserConfig } from '@adonisjs/bodyparser/types'
 
-const bodyParserConfig: BodyParserConfig = defineConfig({
+const bodyParserConfig: ReturnType<typeof defineConfig> = defineConfig({
   allowedMethods: ['POST', 'PUT', 'PATCH', 'DELETE'],
 
   form: {
