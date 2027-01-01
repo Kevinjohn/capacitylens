@@ -7,7 +7,7 @@ next: false
 
 Keep the team's plan up to date: bookings, resources, time off, clients, projects, activities and
 ordinary company settings. Admins and Owners manage membership and decide who can join. You can
-add people, clients and projects with [Import CSV](/using/settings#import-and-export). Only the Owner
+add people, clients and projects with [Import CSV / Excel](/using/settings#import-and-export). Only the Owner
 replaces the schedule with **Import JSON**, transfers ownership or anonymises all people.
 
 ![Schedule showing existing bookings, time off, utilisation and the controls for adding work](../screenshots/flows/editor_schedule_current.jpg)

@@ -957,7 +957,7 @@
   "data_csv_selected_file": "Selected file: {fileName}",
   "data_csv_file_too_large": "Spreadsheet file exceeds the {limitKiB} KiB limit.",
   "data_csv_file_empty": "Spreadsheet file is empty.",
-  "data_csv_file_workbook": "Legacy Excel (.xls) files are not supported. Save the file as Excel (.xlsx) or CSV UTF-8 (.csv) and try again.",
+  "data_csv_file_workbook": "This is a legacy Excel (.xls) or password-protected workbook. Save it without a password as Excel (.xlsx) or CSV UTF-8 (.csv) and try again.",
   "data_csv_file_binary": "This file appears to be binary or not valid UTF-8 text. Save it as Excel (.xlsx) or CSV UTF-8 (.csv) and try again.",
   "data_csv_file_invalid_utf8": "This file is not valid UTF-8 text. In Excel or Google Sheets, save it as Excel (.xlsx) or CSV UTF-8 (.csv) and try again.",
   "data_csv_preview_loading": "Checking file…",

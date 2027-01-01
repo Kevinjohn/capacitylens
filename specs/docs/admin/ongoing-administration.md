@@ -67,7 +67,7 @@ For one person away, [record time off](/using/time-off#record-time-off).
 
 Ask the Owner to transfer ownership, anonymise the company or replace its schedule with
 **Import JSON**. You can add people, clients and projects yourself with
-[Import CSV](/using/settings#import-and-export). Ask the installer about backups, upgrades and sign-in setup. When something goes wrong, copy a report
+[Import CSV / Excel](/using/settings#import-and-export). Ask the installer about backups, upgrades and sign-in setup. When something goes wrong, copy a report
 from [Diagnostics](/admin/diagnostics), linked from **Help**.
 
 Next: [Admin FAQ](/admin/faq) — common access problems.

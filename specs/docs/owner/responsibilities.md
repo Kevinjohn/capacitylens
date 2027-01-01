@@ -38,7 +38,7 @@ no second email, and a failed email does not undo the transfer.
 ## Replace the schedule with an import
 
 **Import JSON** replaces the active company's planning records and supported settings; it does
-not add to them. To add people, clients or projects instead, use **Import CSV**, which Editors and
+not add to them. To add people, clients or projects instead, use **Import CSV / Excel**, which Editors and
 Admins can use too. Check the destination and file before you confirm.
 In a signed-in installation, confirm the exact file and destination with your password. The
 confirmation cannot be reused for a different import.

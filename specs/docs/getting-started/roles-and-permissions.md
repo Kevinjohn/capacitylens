@@ -22,7 +22,7 @@ the page directly.
 | List members and manage invites                       |     —      |     —      |    Yes     |    Yes     |
 | Suspend or restore a member                           |     —      |     —      |    Yes     |    Yes     |
 | Export the schedule                                   | Code names | Code names | Code names | Real names |
-| Add records with Import CSV                           |     —      |    Yes     |    Yes     |    Yes     |
+| Add records with Import CSV / Excel                   |     —      |    Yes     |    Yes     |    Yes     |
 | Replace the schedule with Import JSON                 |     —      |     —      |     —      |    Yes     |
 | Change company language; anonymise; transfer ownership |     —      |     —      |     —      |    Yes     |
 
