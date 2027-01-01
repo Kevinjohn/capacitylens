@@ -15,7 +15,7 @@ export interface MemberMutationDependencies {
   withMemberAction: (body: (companyId: string) => Promise<void>) => Promise<void>
   fail: FieldError['fail']
   setNotice: StoreState['setNotice']
-  reconcileUnknownMutation: (message: string, errorField?: string | null) => Promise<void>
+  reconcileUnknownMutation: (message: string, afterReload?: string) => Promise<void>
   reload: () => void
   revokeMemberSessions: RouteMutation<'api.member_sessions.destroy'>
   changeMemberRole: RouteMutation<'api.members.update'>
@@ -29,25 +29,26 @@ async function handleMemberMutationError(
   error: unknown,
   messages: {
     unknown: string
+    directoryShowsResult?: boolean
     fallback: (status: number) => string
   }
 ): Promise<void> {
   if (!dependencies.isActiveCompany(companyId)) return
   const failure = readApiFailure(error)
-  if (!failure) {
-    await dependencies.reconcileUnknownMutation(
-      m.settings_members_error_detail({
+  if (failure && !isUnknownTeamMutationError(error)) {
+    dependencies.fail(null, failure.message ?? messages.fallback(failure.status))
+    return
+  }
+  const message = failure
+    ? messages.unknown
+    : m.settings_members_error_detail({
         message: messages.unknown,
         error: resolveErrorMessage(unwrapTeamError(error)),
       })
-    )
-    return
-  }
-  if (isUnknownTeamMutationError(error)) {
-    await dependencies.reconcileUnknownMutation(messages.unknown)
-    return
-  }
-  dependencies.fail(null, failure.message ?? messages.fallback(failure.status))
+  await dependencies.reconcileUnknownMutation(
+    message,
+    messages.directoryShowsResult === false ? messages.unknown : undefined
+  )
 }
 
 /** Builds role, status, session revocation, and approval actions for members. */
@@ -104,6 +105,7 @@ export function createMemberMutations(dependencies: MemberMutationDependencies) 
         } catch (error) {
           await handleMemberMutationError(dependencies, companyId, error, {
             unknown: m.settings_members_unknown_revoke_sessions(),
+            directoryShowsResult: false,
             fallback: (status) => m.settings_members_err_revoke_sessions({ status }),
           })
         }

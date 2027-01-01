@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { DateTime, Settings } from 'luxon'
-import { booleanColumn, isWeekday } from '#services/models/scalar_column'
+import { isWeekday } from '#services/models/scalar_column'
 import { productModels } from '#services/models/product_models'
 import AccountMemberResource from '#models/account_member_resource'
 import AuditEntry from '#models/audit_entry'
@@ -10,28 +10,35 @@ import Membership from '#models/membership'
 import PlanningMutation from '#models/planning_mutation'
 
 test.group('booleanColumn', () => {
-  const column = booleanColumn('clients', 'is_private')
+  const column = Client.$getColumn('isPrivate')!
+  const consume = (value: unknown) => column.consume!(value, 'isPrivate', new Client())
+  const prepare = (value: unknown) => column.prepare!(value, 'isPrivate', new Client())
 
   test('consumes 1, 0 and null', ({ assert }) => {
-    assert.isTrue(column.consume(1))
-    assert.isFalse(column.consume(0))
-    assert.isNull(column.consume(null))
+    assert.isTrue(consume(1))
+    assert.isFalse(consume(0))
+    assert.isNull(consume(null))
   })
 
-  test('refuses any other stored value', ({ assert }) => {
+  test('keeps native booleans on read', ({ assert }) => {
+    assert.isTrue(consume(true))
+    assert.isFalse(consume(false))
+  })
+
+  test('refuses invalid stored values', ({ assert }) => {
     for (const value of ['true', 2]) {
-      assert.throws(() => column.consume(value), /Invalid persisted boolean in clients\.is_private/)
+      assert.throws(() => consume(value), /Invalid persisted boolean in clients\.is_private/)
     }
   })
 
   test('prepares true, false and null', ({ assert }) => {
-    assert.isTrue(column.prepare(true))
-    assert.isFalse(column.prepare(false))
-    assert.isNull(column.prepare(null))
+    assert.isTrue(prepare(true))
+    assert.isFalse(prepare(false))
+    assert.isNull(prepare(null))
   })
 
   test('refuses to prepare a value that is not a boolean', ({ assert }) => {
-    assert.throws(() => column.prepare('true'), /Invalid persisted boolean in clients\.is_private/)
+    assert.throws(() => prepare('true'), /Invalid boolean value for clients\.is_private/)
   })
 })
 

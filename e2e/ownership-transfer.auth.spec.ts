@@ -66,6 +66,19 @@ async function readRoles(
   return userIds.map((userId) => members.find((member) => member.userId === userId)?.role)
 }
 
+async function submitTransfer(ownerPage: Page, adminId: string, editorId: string) {
+  await ownerPage.getByRole('tab', { name: 'Transfer ownership' }).click()
+  await ownerPage.getByTestId('ownership-transfer-open').click()
+  const dialog = ownerPage.getByRole('dialog', { name: 'Company ownership' })
+  await expect(dialog).toBeVisible()
+  await selectAdmin(ownerPage, adminId, editorId)
+  await expect(dialog).toContainText('Clark Kent')
+  await expect(dialog).toContainText('Admin')
+  await ownerPage.getByTestId('ownership-transfer-complete').click()
+  await ownerPage.getByLabel('Password').fill(PASSWORD)
+  await ownerPage.getByTestId('password-confirmation-submit').click()
+}
+
 test('the Owner confirms one immediate handover and both memberships refresh', async ({
   request,
   newObservedContext,
@@ -89,16 +102,7 @@ test('the Owner confirms one immediate handover and both memberships refresh', a
     })
     expect(refused.status()).toBe(403)
 
-    await ownerTab.click()
-    await ownerPage.getByTestId('ownership-transfer-open').click()
-    const dialog = ownerPage.getByRole('dialog', { name: 'Company ownership' })
-    await expect(dialog).toBeVisible()
-    await selectAdmin(ownerPage, admin.userId, editor.userId)
-    await expect(dialog).toContainText('Clark Kent')
-    await expect(dialog).toContainText('Admin')
-    await ownerPage.getByTestId('ownership-transfer-complete').click()
-    await ownerPage.getByLabel('Password').fill(PASSWORD)
-    await ownerPage.getByTestId('password-confirmation-submit').click()
+    await submitTransfer(ownerPage, admin.userId, editor.userId)
 
     await expect
       .poll(() => readRoles(request, owner.cookie, companyId, [admin.userId, owner.userId]))
@@ -117,5 +121,33 @@ test('the Owner confirms one immediate handover and both memberships refresh', a
   } finally {
     await adminContext.close()
     await ownerContext.close()
+  }
+})
+
+test('an interrupted transfer keeps its warning after the former Owner loses the transfer tab', async ({
+  request,
+  newObservedContext,
+}) => {
+  const { owner, admin, editor, companyId } = await setupMembers(request)
+  const context = await newObservedContext({ reducedMotion: 'reduce' })
+  try {
+    const page = await openTeamAccess(context, OWNER)
+    await page.route('**/ownership-transfer', async (route) => {
+      const response = await route.fetch()
+      expect(response.status()).toBe(200)
+      await route.abort()
+    })
+    await submitTransfer(page, admin.userId, editor.userId)
+    await expect(page.getByRole('tab', { name: 'Transfer ownership' })).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: 'Members' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    )
+    expect(await readRoles(request, owner.cookie, companyId, [admin.userId, owner.userId])).toEqual(
+      ['owner', 'admin']
+    )
+    await expect(page.getByText(/The transfer response was interrupted/)).toBeVisible()
+  } finally {
+    await context.close()
   }
 })

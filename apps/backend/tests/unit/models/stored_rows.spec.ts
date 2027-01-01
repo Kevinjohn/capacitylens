@@ -3,7 +3,7 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { FIXTURE_TIME_OFF } from '#tests/helpers/fixtures'
 import TimeOff from '#models/time_off'
 import { serializeStoredRows } from '#services/models/stored_rows'
-import { booleanColumn } from '#services/models/scalar_column'
+import { booleanColumn } from '@kevinjohn/adonisjs-lucid-checked-columns'
 
 test.group('stored row serialisation', () => {
   /** A model with a renamed, a hidden and a converted column, which no product model has together. */

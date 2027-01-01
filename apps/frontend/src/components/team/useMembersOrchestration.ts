@@ -190,7 +190,8 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
 
   const reconcileUnknownMutation = async (
     message: string,
-    field: string | null = null
+    field: string | null = null,
+    afterReload?: string
   ): Promise<void> => {
     const companyId = requestCompanyId()
     if (!isActiveCompany(companyId)) return
@@ -207,7 +208,7 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
         )
         return
       }
-      setNotice(m.settings_members_reconcile_directory({ message }), 'warning')
+      setNotice(afterReload ?? m.settings_members_reconcile_directory({ message }), 'warning')
     } catch (cause) {
       if (!isActiveCompany(companyId)) return
       fail(
@@ -230,7 +231,8 @@ export function useMembersOrchestration(activeCompanyId: string | null) {
     withMemberAction,
     fail,
     setNotice,
-    reconcileUnknownMutation,
+    reconcileUnknownMutation: (message, afterReload) =>
+      reconcileUnknownMutation(message, null, afterReload),
     reload: () => void directoryState.reload(),
     revokeMemberSessions: sessionRevocation.mutateAsync,
     changeMemberRole: roleChange.mutateAsync,

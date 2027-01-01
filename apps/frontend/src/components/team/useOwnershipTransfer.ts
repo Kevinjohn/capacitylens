@@ -110,8 +110,13 @@ export function useOwnershipTransfer(
           console.error('OwnershipTransferCard: transfer response was not received', error)
         }
         if (isUnknownTeamMutationError(error)) {
-          setTransferError(m.ownership_transfer_uncertain())
-          await reconcileCallerAccess(queryClient, companyId, refreshAuth)
+          // A completed transfer removes this card when access refreshes.
+          if (
+            (await reconcileCallerAccess(queryClient, companyId, refreshAuth)) &&
+            useStore.getState().activeCompanyId === companyId
+          ) {
+            useStore.getState().setNotice(m.ownership_transfer_uncertain(), 'warning')
+          }
         } else {
           setTransferError(failure?.message ?? m.ownership_transfer_operation_failed())
         }

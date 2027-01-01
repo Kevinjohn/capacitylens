@@ -53,6 +53,30 @@ describe('MembersSection', () => {
     expect(start).toHaveBeenCalledExactlyOnceWith(DEFAULT_COMPANY_ID, 'ed')
   })
 
+  it('refreshes access after a sign-out gateway error without asking the admin to verify sessions', async () => {
+    const user = userEvent.setup()
+    const server = mockApi(members, {
+      'DELETE /members/ed/sessions': () => new Response(null, { status: 502 }),
+    })
+    vi.stubGlobal('fetch', server)
+    renderSection()
+    await chooseMemberAction(user, await waitForMemberRow(/ed@x\.io/), 'member-revoke-sessions')
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sign out everywhere' })
+    )
+
+    await waitFor(() =>
+      expect(useStore.getState().notice).toMatchObject({
+        message: m.settings_members_unknown_revoke_sessions(),
+        tone: 'warning',
+      })
+    )
+    const calls = server.requests.filter(
+      ({ method, path }) => method === 'DELETE' || path.endsWith('/team')
+    )
+    expect(calls.map(({ method }) => method)).toEqual(['GET', 'DELETE', 'GET'])
+  })
+
   it('confirms Suspend before patching member status', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi(members)
