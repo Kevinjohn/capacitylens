@@ -124,6 +124,10 @@ To end a member's sessions without changing their access, select **Sign out ever
 its next request; they keep their membership and sign in with their password. You cannot sign out
 yourself or the Owner this way.
 
+If the connection drops before the reply arrives, a warning says the sign-out could not be confirmed.
+The member list does not show sessions, so it cannot tell you either. You can select **Sign out
+everywhere** again, which also ends any session they have started since.
+
 A member whose approval is not granted (still waiting, declined or withdrawn) cannot open the
 company, even with an active membership. That happens, for example, when someone accepts an
 invitation after the Admin who sent it lost the right to invite. Their row in **Members** shows **Blocked — needs approval**. On the row of a member you

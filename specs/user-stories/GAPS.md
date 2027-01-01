@@ -26,6 +26,13 @@ of every implementation guarantee.
   timestamp and still requires the row to be archived on Restore. Decide whether the archive read
   must carry a version for the operator's original selection.
 
+- **A password-protected workbook is reported as a legacy file.** The
+  [import file check](../../apps/frontend/src/components/import-export/useCsvImportFlow.ts#L45)
+  treats the shared container signature as a legacy `.xls` file and asks for an `.xlsx` or CSV copy.
+  A password-protected `.xlsx` has the same signature, so the message does not mention its password.
+  Simple Spreadsheet's own message covers both cases, but the browser refuses the file first. See
+  [Import people, clients and projects](data/US-DAT-12-import-csv.md).
+
 - **The empty admission card hides search.** The [management list decision](../decisions.md#product)
   says server-paged queues always show search. [Waiting for approval](../../apps/frontend/src/components/team/AdmissionRequestsPanel.tsx)
   leaves the card visible when all queues are empty and hides its search. Clarify whether the
@@ -135,7 +142,7 @@ of every implementation guarantee.
 - **Password-context wording — clarified.** The
   [account decision](../decisions.md#accounts-admission-and-security) now specifies a local part
   of at least four characters, matching the
-  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.1/src/password_screening.ts#L43-L75)
+  [pinned package policy](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.3/src/password_screening.ts#L43-L75)
   and the password stories. Product behaviour is unchanged.
 
 - **Company rename — fixed by [#2675](https://github.com/Kevinjohn/capacitylens/pull/2675).**

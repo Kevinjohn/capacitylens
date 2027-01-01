@@ -383,7 +383,8 @@ child references on phase or discipline deletion and bumping their `updatedAt` t
 `isoTimestampColumn` from `@kevinjohn/adonisjs-lucid-checked-columns`, which checks the string on
 every read and write and passes it through unchanged. `database/schema_rules.ts` types those
 product columns, and `users.created_at` and `users.updated_at`, as `ISOTimestamp` strings, and
-leaves every other date-time column on Lucid's default `DateTime` type.
+leaves every other date-time column on Lucid's default `DateTime` type. Boolean flags use
+`booleanColumn` from the same package, which reads SQLite's `0` and `1` as booleans.
 
 The shared `buildActiveData` projection owns descendant hiding, using the complete parent state.
 The fresh baseline already declares `password_confirmations.account_session_id`, which

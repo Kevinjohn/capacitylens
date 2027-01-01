@@ -8,7 +8,8 @@ record by hand.
 **Access:** Editor, Admin, Owner (`planning:write`)
 **Entry:** Settings → Data and support → Import and export → Import CSV / Excel
 **Documentation:** [Settings](../../docs/using/settings.md#import-and-export)
-**Source:** [CsvImportDialog.tsx](../../../apps/frontend/src/components/import-export/CsvImportDialog.tsx)
+**Source:** [CsvImportDialog.tsx](../../../apps/frontend/src/components/import-export/CsvImportDialog.tsx); [useCsvImportFlow.ts](../../../apps/frontend/src/components/import-export/useCsvImportFlow.ts); [csv_import_service.ts](../../../apps/backend/app/services/csv_import_service.ts)
+**Coverage:** [Import previews and refusals](../../../apps/backend/tests/functional/csv_import.spec.ts)
 
 ## Acceptance criteria
 
@@ -21,7 +22,8 @@ record by hand.
   that lists every row as **Add**, **Skip** (already present or duplicated in the file) or **Error**
   (formula prefix, unsupported character, a name with fewer than 2 letters or digits, invalid
   colour/working days, unknown/archived client, or a client or discipline name that several records
-  share). Legacy `.xls` files are refused with guidance to save as `.xlsx` or CSV UTF-8.
+  share). Legacy `.xls` files are refused with guidance to save as `.xlsx` or CSV UTF-8. A
+  password-protected workbook gets the same message.
 - While any row has an error, committing is disabled in the UI and refused by the server so partial
   corrupt data is never written.
 - Clients and projects match by the name the importer sees: Owners match private real names, and
@@ -30,9 +32,12 @@ record by hand.
 - When more than one active client has the name a project row gives, or more than one discipline has
   the name a person row gives, that row is an error asking the importer to rename one first. An
   archived client with the same name does not count when an active one matches.
-- A file is refused when a row has more columns than the header, even if the extra ones are empty,
-  because an unquoted comma may have shifted its values. A file with a header row but no data rows
-  is refused too. Blank rows are ignored.
+- A CSV file is refused when a row has more columns than the header, even if the extra ones are
+  empty, because an unquoted comma may have shifted its values. The message names the row and asks
+  for double quotes around any value that contains a comma. An Excel file is refused only when an
+  extra cell holds a value.
+- A file with a header row but no data rows is refused too. Blank rows are ignored, including CSV
+  rows whose empty cells are quoted, and the other rows keep their row numbers.
 - When the import will create disciplines, the preview says how many and that **Use disciplines** in
   Settings shows them if they are hidden. The import does not change that setting.
 - The preview filter matches the row number, record, result label and details shown.
@@ -44,11 +49,12 @@ record by hand.
 
 ```mermaid
 flowchart TD
-  open["Settings → Import CSV"] --> pick["Choose People, Clients or Projects"]
+  open["Settings → Import CSV / Excel"] --> pick["Choose People, Clients or Projects"]
   pick --> template["Optionally download starter CSV template"]
-  pick --> file["Choose UTF-8 CSV file"]
-  file --> preview["Server dry-run preview (Add / Skip / Error)"]
-  preview --> errors["Errors present: fix CSV and choose again"]
+  pick --> file["Choose a UTF-8 CSV or .xlsx file"]
+  file -->|Refused| refused["Read the reason, fix the file and choose again"]
+  file -->|Accepted| preview["Server dry-run preview (Add / Skip / Error)"]
+  preview --> errors["Errors present: fix the file and choose again"]
   preview --> clean["No errors: Add N records atomically"]
   clean --> refresh["Company schedule refreshes with new records"]
 ```

@@ -125,8 +125,8 @@ These apply across stories without repeating a technical checklist in every form
   automatically replays a write.
 - Full replacement import accepts only this product's own full export, with preview and
   action-specific password confirmation. Identity and membership data are outside scheduling
-  exports. Additive CSV import adds people, clients and projects after a server-side dry-run
-  preview without replacing existing records.
+  exports. Additive CSV or Excel import adds people, clients and projects after a server-side
+  dry-run preview without replacing existing records.
 - Deleting a discipline detaches its people. Deleting a phase detaches its activities. Neither
   operation puts the deleted item into the archive or creates a schedule history entry.
 

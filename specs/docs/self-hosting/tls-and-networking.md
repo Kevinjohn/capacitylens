@@ -25,9 +25,12 @@ correctly so signed-out traffic is grouped by the originating client address.
 | Private network reachable only by proxy | `private`                                                       | An interface the proxy can reach     |
 
 A list takes IP addresses and CIDR ranges separated by commas, such as `10.0.4.12, fd00:4::/64`.
-Any other entry, and a `/0` range that would trust every peer, stops the server at start-up. `private` trusts every loopback and private-network
-peer (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and fc00::/7); prefer the narrowest list that
-covers your proxy, load balancer or tunnel.
+Any other entry stops the server at start-up. So does a range that would trust every IPv4 or IPv6
+peer: `/0`, or an IPv4 range written as IPv6 with a prefix below 97, such as `::ffff:10.0.0.0/96`.
+Write IPv4 ranges in their ordinary form, such as `10.0.5.0/24`.
+
+`private` trusts every loopback and private-network peer (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
+and fc00::/7); prefer the narrowest list that covers your proxy, load balancer or tunnel.
 
 Enable trust only when untrusted clients cannot reach the application listener directly: a
 trusted peer can claim any client address. When the listener binds a non-loopback interface,

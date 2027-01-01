@@ -170,8 +170,10 @@ confirm; in signed-in server deployments, only an Owner can import JSON.
 Select **Import CSV / Excel** to choose **People**, **Clients** or **Projects**, review the inline
 **Columns & format guide**, optionally download a starter CSV template and upload either an Excel
 workbook (`.xlsx`, first sheet) or a comma-separated UTF-8 `.csv` file (up to 512 KiB and 500 data
-rows). Legacy `.xls` files and non-UTF-8 binary files are refused before anything is written; valid
-`.csv` and `.xlsx` files run a stateless server-side dry-run preview first:
+rows). Legacy `.xls` files, password-protected workbooks and files that are not UTF-8 text are
+refused before anything is written. A password-protected workbook is reported as a legacy `.xls`
+file: remove its password and save it again. Valid `.csv` and `.xlsx` files run a stateless
+server-side dry-run preview first:
 
 - **People** accepts `name` (required) plus optional `job_title`, `employment_type`, `engagement`,
   `working_days`, `discipline` and `colour` (common header aliases such as `Full Name`, `Role`,
@@ -180,10 +182,13 @@ rows). Legacy `.xls` files and non-UTF-8 binary files are refused before anythin
 - **Projects** accepts `name` and `client` (both required, matching an active client or `Internal`)
   plus optional `colour`.
 
-Put double quotes around any value that contains a comma. A file is refused if any row has more
-columns than the header, or if there are no rows below the header. List `working_days` as days
-(`Mon;Tue;Wed` or `1;2;3`), not as a number of days per week. If you are not an Owner, use a private
-client's code name.
+In a CSV file, put double quotes around any value that contains a comma. The file is refused if any
+row has more columns than the header, even empty ones, so remove extra commas at the end of a row.
+An Excel file is refused only if a cell beyond the header has a value. Blank rows are ignored, but
+a file with no rows below the header is refused.
+
+List `working_days` as days (`Mon;Tue;Wed` or `1;2;3`), not as a number of days per week. If you are
+not an Owner, use a private client's code name.
 
 Names of people, clients, projects and disciplines need at least two letters or numbers, as they do
 in the forms. If two active clients or two disciplines share the name in a row, rename one of them
