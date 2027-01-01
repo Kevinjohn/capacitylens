@@ -24,9 +24,12 @@ Admin. Confirm this particular transfer with your password. A recent sign-in alo
 
 The change takes effect immediately. The selected Admin does not separately sign in to accept or
 consent. Choose carefully: once confirmed, they hold the Owner role and you no longer do. The member
-list and your available company actions refresh to match the new roles. If the connection fails and
-you cannot tell whether the transfer completed, check the current roles before trying again. A retry
-of the same command returns its original result without transferring ownership twice.
+list and your available company actions refresh to match the new roles.
+
+If the connection drops during the transfer, a warning asks you to check the roles in **Members**
+before trying again. If you are now an Admin, the transfer completed and the **Transfer ownership**
+tab is gone. A retry of the same command returns its original result without transferring ownership
+twice.
 
 When the installation sends email, you and the new Owner each get an email once the transfer is
 done. Yours says your role is now Admin and what to do if you did not make the change. A retry sends

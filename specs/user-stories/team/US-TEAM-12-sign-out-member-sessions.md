@@ -7,7 +7,7 @@ As an Owner or Admin, I want to end a member's sessions without changing their a
 **Entry:** Team & access → Members → Active or Suspended → More actions → Sign out everywhere
 **Documentation:** [Stop access](../../docs/admin/invite-teammates.md#stop-access)
 **Source:** [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx); [MemberConfirmations.tsx](../../../apps/frontend/src/components/team/MemberConfirmations.tsx)
-**Coverage:** [Member session revocation](../../../apps/backend/tests/functional/membership/member_session_revocation.spec.ts)
+**Coverage:** [Member session revocation](../../../apps/backend/tests/functional/membership/member_session_revocation.spec.ts); [interrupted sign-out](../../../e2e/members.auth.spec.ts)
 
 ## Acceptance criteria
 
@@ -27,5 +27,5 @@ flowchart TD
   confirm -->|Confirm| request["End the member's sessions"]
   request -->|Confirmed| signedOut["Show notice; member must sign in on each device"]
   request -->|Refused| error["Read the refusal"]
-  request -->|Outcome unclear| reconcile["Read the warning and wait for member-access reconciliation"]
+  request -->|Outcome unclear| reconcile["Member access refreshes; read the warning before signing them out again"]
 ```

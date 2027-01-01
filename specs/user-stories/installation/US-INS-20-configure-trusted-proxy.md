@@ -7,7 +7,7 @@ As a hosting operator, I want to connect CapacityLens to my HTTPS proxy so that 
 **Entry:** Set the proxy trust and listener environment, restart the service and check health through the edge.
 **Documentation:** [TLS and networking](../../docs/self-hosting/tls-and-networking.md)
 **Source:** [Environment validator](../../../apps/backend/start/env.ts), [HTTP configuration](../../../apps/backend/config/app.ts)
-**Coverage:** [Forwarded-header contract](../../../apps/backend/tests/functional/http_contract.spec.ts) · [API request budgets](../../../apps/backend/tests/functional/auth/native_auth_limits.spec.ts)
+**Coverage:** [Accepted and refused values](../../../apps/backend/tests/unit/env.spec.ts) · [Forwarded-header contract](../../../apps/backend/tests/functional/http_contract.spec.ts) · [API request budgets](../../../apps/backend/tests/functional/auth/native_auth_limits.spec.ts)
 
 ## Acceptance criteria
 

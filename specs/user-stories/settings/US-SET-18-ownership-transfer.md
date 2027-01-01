@@ -7,6 +7,7 @@ As an Owner, I want to transfer company ownership so that another active Admin c
 **Entry:** Team & access → Transfer ownership tab → Manage ownership
 **Documentation:** [Transfer ownership](../../docs/owner/responsibilities.md#transfer-ownership)
 **Source:** [OwnershipTransferCard.tsx](../../../apps/frontend/src/components/team/OwnershipTransferCard.tsx); [useOwnershipTransfer.ts](../../../apps/frontend/src/components/team/useOwnershipTransfer.ts)
+**Coverage:** [Transfer and interrupted transfer](../../../e2e/ownership-transfer.auth.spec.ts)
 
 ## Acceptance criteria
 
