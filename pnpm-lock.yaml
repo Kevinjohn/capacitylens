@@ -169,8 +169,8 @@ importers:
         specifier: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.6/kevinjohn-adonisjs-request-deduplication-0.11.6.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.6/kevinjohn-adonisjs-request-deduplication-0.11.6.tgz(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(typescript@5.9.3)
       '@kevinjohn/adonisjs-simple-spreadsheet':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.3/kevinjohn-adonisjs-simple-spreadsheet-0.2.3.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.3/kevinjohn-adonisjs-simple-spreadsheet-0.2.3.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(typescript@5.9.3)
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.4/kevinjohn-adonisjs-simple-spreadsheet-0.2.4.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.4/kevinjohn-adonisjs-simple-spreadsheet-0.2.4.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(typescript@5.9.3)
       '@kevinjohn/adonisjs-sqlite-backup':
         specifier: https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.7/kevinjohn-adonisjs-sqlite-backup-0.11.7.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.7/kevinjohn-adonisjs-sqlite-backup-0.11.7.tgz(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2))(better-sqlite3@13.0.3)(typescript@5.9.3)
@@ -1902,9 +1902,9 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-simple-spreadsheet@https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.3/kevinjohn-adonisjs-simple-spreadsheet-0.2.3.tgz':
-    resolution: {integrity: sha512-Pxzp/QJyH4yuZy/Tf+iYqL0rk+sOkS2XAaZ3v4Tcz8I2QyCMlMFLpbU6yYzvafiXwjznPFGGrbVQX+8/UAysCQ==, tarball: https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.3/kevinjohn-adonisjs-simple-spreadsheet-0.2.3.tgz}
-    version: 0.2.3
+  '@kevinjohn/adonisjs-simple-spreadsheet@https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.4/kevinjohn-adonisjs-simple-spreadsheet-0.2.4.tgz':
+    resolution: {integrity: sha512-Q2PEqm2YIH+wEFXBDPTtEpfNdp+5gGFNYLQdvfd6Qum+qrsVBhZ7s8ufFTkg84S7R2hBsv1/vwX/EFF3QpzoWA==, tarball: https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.4/kevinjohn-adonisjs-simple-spreadsheet-0.2.4.tgz}
+    version: 0.2.4
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/core': ^7.0.0
@@ -7813,7 +7813,7 @@ snapshots:
       '@adonisjs/assembler': 8.6.0(typescript@5.9.3)
       typescript: 5.9.3
 
-  '@kevinjohn/adonisjs-simple-spreadsheet@https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.3/kevinjohn-adonisjs-simple-spreadsheet-0.2.3.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(typescript@5.9.3)':
+  '@kevinjohn/adonisjs-simple-spreadsheet@https://github.com/Kevinjohn/oss-adonisjs-simple-spreadsheet/releases/download/v0.2.4/kevinjohn-adonisjs-simple-spreadsheet-0.2.4.tgz(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(typescript@5.9.3)':
     dependencies:
       '@adonisjs/core': 7.6.0(@adonisjs/assembler@8.6.0(typescript@5.9.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(youch@4.1.1)
     optionalDependencies:

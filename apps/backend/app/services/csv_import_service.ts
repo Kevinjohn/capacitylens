@@ -6,9 +6,7 @@ import {
   E_SPREADSHEET_TOO_LARGE,
   E_SPREADSHEET_VALIDATION,
   defineImporter,
-  formatCsvRow,
   hasFormulaPrefix,
-  parseCsvText,
   type ClassifyDecision,
   type SpreadsheetLimits,
 } from '@kevinjohn/adonisjs-simple-spreadsheet'
@@ -136,8 +134,6 @@ const INSERT_ORDER = ['disciplines', 'resources', 'clients', 'projects'] as cons
 const EMPTY_DATA_ROWS_MESSAGE =
   'This file has a header row but no data rows. Add at least one row below it.'
 
-const XLSX_SIGNATURE = Buffer.from([0x50, 0x4b, 0x03, 0x04])
-
 const SPREADSHEET_LIMITS: SpreadsheetLimits = {
   maxBytes: CSV_MAX_BYTES,
   maxRows: CSV_MAX_ROWS,
@@ -147,6 +143,9 @@ const SPREADSHEET_LIMITS: SpreadsheetLimits = {
   maxEntries: 128,
   maxSharedStrings: 50_000,
 }
+
+/** An unquoted comma may have shifted the values of a CSV row that is wider than the header. */
+const STRICT_CSV_ROWS = { rejectExtraCells: true, skipQuotedBlankRows: true } as const
 
 /**
  * Marks a formula-like cell with a leading apostrophe instead of failing its row, so a record that
@@ -237,35 +236,6 @@ function parseChoiceCell<T extends string>(
   return { value: match, error: null }
 }
 
-/**
- * Refuses a CSV row wider than the header, even by an empty cell, because an unquoted comma may
- * have shifted its values. Blank rows are ignored, including those whose empty cells are quoted;
- * the other rows keep their line numbers. A workbook's cells cannot shift, so it passes unchanged.
- */
-function prepareSource(source: SpreadsheetSource): SpreadsheetSource {
-  if (typeof source !== 'string' && source.subarray(0, 4).equals(XLSX_SIGNATURE)) return source
-  const records = parseCsvText(source.toString(), { limits: SPREADSHEET_LIMITS })
-  const rows = records.filter(({ cells }) => cells.some((cell) => cell.trim().length > 0))
-  const headerCount = rows.at(0)?.cells.length ?? 0
-  const shifted = rows.find(({ cells }) => cells.length > headerCount)
-  if (shifted) {
-    throw new InvalidImportException(
-      `Row ${shifted.rowNumber} has more columns than the header row. Put double quotes around any value that contains a comma, and remove any extra commas at the end of the row.`
-    )
-  }
-  if (rows.length === records.length) return source
-
-  let line = 1
-  return rows
-    .map(({ rowNumber, cells }) => {
-      const row = formatCsvRow(cells, { formulaHandling: 'allow' })
-      const gap = '\n'.repeat(rowNumber - line)
-      line = rowNumber + row.split('\n').length - 1
-      return gap + row
-    })
-    .join('')
-}
-
 function rethrowImportError(error: unknown): never {
   if (
     error instanceof E_SPREADSHEET_MALFORMED ||
@@ -293,6 +263,7 @@ const peopleImporter = defineImporter({
   },
   formats: ['csv', 'xlsx'],
   limits: SPREADSHEET_LIMITS,
+  ...STRICT_CSV_ROWS,
   formulaHandling: 'reject',
   labelFor: (raw) => raw.name.trim() || '(blank name)',
   classify(raw, context: PeopleContext): ClassifyDecision<Resource> {
@@ -426,6 +397,7 @@ const clientsImporter = defineImporter({
   },
   formats: ['csv', 'xlsx'],
   limits: SPREADSHEET_LIMITS,
+  ...STRICT_CSV_ROWS,
   formulaHandling: 'reject',
   labelFor: (raw) => raw.name.trim() || '(blank name)',
   classify(raw, context: ClientContext): ClassifyDecision<Client> {
@@ -489,6 +461,7 @@ const projectsImporter = defineImporter({
   },
   formats: ['csv', 'xlsx'],
   limits: SPREADSHEET_LIMITS,
+  ...STRICT_CSV_ROWS,
   formulaHandling: 'reject',
   labelFor: (raw) => raw.name.trim() || '(blank name)',
   classify(raw, context: ProjectContext): ClassifyDecision<Project> {
@@ -675,11 +648,10 @@ export class CsvImportService {
     const now = new Date().toISOString()
 
     try {
-      const source = prepareSource(input.source)
       switch (input.entity) {
         case 'people': {
           const context = buildPeopleContext(state, input.companyId, now)
-          const preview = await peopleImporter.preview(source, context)
+          const preview = await peopleImporter.preview(input.source, context)
           if (preview.totalRows === 0) throw new InvalidImportException(EMPTY_DATA_ROWS_MESSAGE)
           return {
             entity: input.entity,
@@ -692,7 +664,7 @@ export class CsvImportService {
         }
         case 'clients': {
           const context = buildClientContext(state, input.companyId, input.role, now)
-          const preview = await clientsImporter.preview(source, context)
+          const preview = await clientsImporter.preview(input.source, context)
           if (preview.totalRows === 0) throw new InvalidImportException(EMPTY_DATA_ROWS_MESSAGE)
           return {
             entity: input.entity,
@@ -705,7 +677,7 @@ export class CsvImportService {
         }
         case 'projects': {
           const context = buildProjectContext(state, input.companyId, input.role, now)
-          const preview = await projectsImporter.preview(source, context)
+          const preview = await projectsImporter.preview(input.source, context)
           if (preview.totalRows === 0) throw new InvalidImportException(EMPTY_DATA_ROWS_MESSAGE)
           return {
             entity: input.entity,
@@ -765,12 +737,11 @@ export class CsvImportService {
     }
 
     try {
-      const source = prepareSource(input.source)
       let applied: { created: number; skipped: number; changed: boolean }
       switch (input.entity) {
         case 'people': {
           const context = buildPeopleContext(state, input.companyId, now)
-          applied = await peopleImporter.apply(source, context, async (resources) => {
+          applied = await peopleImporter.apply(input.source, context, async (resources) => {
             disciplinesCreated = context.disciplines.length
             await commitInserts({ disciplines: context.disciplines, resources: [...resources] })
           })
@@ -778,14 +749,14 @@ export class CsvImportService {
         }
         case 'clients': {
           const context = buildClientContext(state, input.companyId, input.role, now)
-          applied = await clientsImporter.apply(source, context, async (clients) => {
+          applied = await clientsImporter.apply(input.source, context, async (clients) => {
             await commitInserts({ clients: [...clients] })
           })
           break
         }
         case 'projects': {
           const context = buildProjectContext(state, input.companyId, input.role, now)
-          applied = await projectsImporter.apply(source, context, async (projects) => {
+          applied = await projectsImporter.apply(input.source, context, async (projects) => {
             await commitInserts({ projects: [...projects] })
           })
           break
