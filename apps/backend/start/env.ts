@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto'
-import { isIP } from 'node:net'
 import { Env } from '@adonisjs/core/env'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import {
@@ -8,7 +7,7 @@ import {
   isSupportedLanguage,
   type SupportedLanguage,
 } from '@capacitylens/shared/types/entities'
-import proxyAddr from 'proxy-addr'
+import { parseProxyTrust, type ProxyTrustSetting } from '@kevinjohn/adonisjs-origin-guard'
 import { isWarmupMode } from '#start/warmup_mode'
 const optional = Env.schema.string.optional()
 const optionalBoolean = Env.schema.boolean.optional()
@@ -79,10 +78,7 @@ type OptionalNumberValidator = ReturnType<typeof Env.schema.number.optional>
 type OptionalBooleanValidator = ReturnType<typeof Env.schema.boolean.optional>
 type OptionalSecretValidator = ReturnType<typeof Env.schema.secret.optional>
 type EnumValidator<Value extends string> = ReturnType<typeof Env.schema.enum<Value>>
-type ProxyTrustValidator = (
-  key: string,
-  value?: string
-) => 'off' | 'loopback' | 'private' | string[]
+type ProxyTrustValidator = (key: string, value?: string) => ProxyTrustSetting
 type DefaultLanguageValidator = (key: string, value?: string) => SupportedLanguage
 
 /**
@@ -101,25 +97,18 @@ const parseDefaultLanguage: DefaultLanguageValidator = (key, value) => {
  * comma-separated list of IP addresses and CIDR ranges trusts exactly those peers. Unset is `off`
  * rather than undefined, because `env.get` would fall back to the raw text for undefined.
  */
-const parseProxyTrust: ProxyTrustValidator = (key, value) => {
+const parseTrustedProxies: ProxyTrustValidator = (key, value) => {
   if (value === undefined || value === '' || value === 'false' || value === '0') return 'off'
   if (value === 'true' || value === '1') return 'loopback'
-  if (value === 'private') return 'private'
-  const refusal = `${key} must be true, false, 1, 0, private or a comma-separated list of IP addresses and CIDR ranges`
-  const addresses = value.split(',').map((entry) => entry.trim())
-  // proxy-addr also accepts range names such as `uniquelocal`, dotted netmasks and IPv6 zone
-  // identifiers, and matches a zoned address on every interface; only a literal address with an
-  // optional decimal prefix is accepted, so trust never reaches beyond what was written.
-  const isLiteralRange = (entry: string) =>
-    /^[^/%]+(\/\d+)?$/.test(entry) && isIP(entry.replace(/\/.*$/, '')) !== 0
-  if (!addresses.every(isLiteralRange)) throw new Error(refusal)
   try {
-    proxyAddr.compile(addresses)
+    return parseProxyTrust(value, key)
   } catch (error) {
-    // proxy-addr's message names the malformed prefix; it stays attached as the cause.
-    throw new Error(refusal, { cause: error })
+    // Origin Guard's message names the invalid entry's position but not the boolean values.
+    throw new Error(
+      `${key} must be true, false, 1, 0, private or a comma-separated list of IP addresses and CIDR ranges`,
+      { cause: error }
+    )
   }
-  return addresses
 }
 
 type OptionalStringKey =
@@ -200,7 +189,7 @@ export const envSchema: CapacityLensEnvironmentSchema = {
   CAPACITYLENS_PUBLIC_URL: optional,
   CAPACITYLENS_RATE_LIMIT: createOptionalWholeNumberValidator(1_000_000, 0),
   CAPACITYLENS_TEST_HTTP_PORT: createOptionalIntegerValidator(65535),
-  CAPACITYLENS_TRUST_PROXY_HEADERS: parseProxyTrust,
+  CAPACITYLENS_TRUST_PROXY_HEADERS: parseTrustedProxies,
 }
 
 type CapacityLensEnvironment = Awaited<ReturnType<typeof Env.create<typeof envSchema>>>

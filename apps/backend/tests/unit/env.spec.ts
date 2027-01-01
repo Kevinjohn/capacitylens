@@ -84,9 +84,8 @@ test.group('environment', () => {
     const validate = envSchema[key]
     for (const value of [undefined, '', 'false', '0']) assert.equal(validate(key, value), 'off')
     for (const value of ['true', '1']) assert.equal(validate(key, value), 'loopback')
-    assert.equal(validate(key, 'private'), 'private')
-    for (const value of ['yes', 'PRIVATE', 'all', ' private'])
-      assert.throws(() => validate(key, value), key)
+    for (const value of ['private', ' private ']) assert.equal(validate(key, value), 'private')
+    for (const value of ['yes', 'PRIVATE', 'all']) assert.throws(() => validate(key, value), key)
   })
 
   test('proxy trust accepts an explicit list of IP addresses and CIDR ranges', ({ assert }) => {
@@ -112,6 +111,8 @@ test.group('environment', () => {
       '10.20.0.5/255.255.0.0',
       'fe80::1%eth0',
       'fe80::1%eth0/64',
+      // Names one IPv4 network but covers every IPv4 address.
+      '::ffff:10.0.0.0/96',
     ])
       assert.throws(() => validate(key, value), `${key} must be true, false, 1, 0, private or a`)
   })
