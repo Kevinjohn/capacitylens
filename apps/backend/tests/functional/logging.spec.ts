@@ -248,6 +248,27 @@ test.group('general HTTP logging privacy', (group) => {
     assert.notInclude(output, token)
   })
 
+  test('logs a refused cross-site write once, without its origin headers', async ({
+    client,
+    assert,
+  }) => {
+    const { output, result } = await captureLogs(() =>
+      client
+        .visit('api.session.store')
+        .header('origin', 'https://sentinel-origin.example')
+        .header('sec-fetch-site', 'cross-site')
+        .json({ email: 'bruce.wayne@wayne.example', password: 'not-checked' })
+        .send()
+    )
+
+    assert.equal(result.status(), 403)
+    const lines = output.trim().split('\n')
+    assert.lengthOf(lines, 1)
+    assert.include(lines[0], '"event":"http.request.completed"')
+    assert.notInclude(output, 'sentinel-origin')
+    assert.notInclude(output, 'cross-site')
+  })
+
   test('ignores supplied request ids and logs a distinct server id for every request', async ({
     client,
     assert,

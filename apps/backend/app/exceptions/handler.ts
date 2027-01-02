@@ -31,8 +31,9 @@ import MasqueradeUnavailableException from '#exceptions/masquerade_unavailable_e
 import { normalizeRequestMethod, normalizeRoutePattern } from '#services/logging_safety'
 
 // Every API error answers `{ errors: [{ code, message }] }`. Product exceptions and the Access
-// Control, Masquerade and Account Kit exceptions render that body themselves; the handler below
-// answers the package, parser and framework errors in it, keeping each package's own code.
+// Control, Masquerade, Origin Guard and Account Kit exceptions render that body themselves; the
+// handler below answers the other package, parser and framework errors in it, keeping each
+// package's own code.
 
 /** One answered error: its status, its single error entry and any headers it is sent with. */
 interface HttpErrorResponse {
@@ -64,7 +65,12 @@ function selfRenderedStatus(error: unknown): number | undefined {
   ) {
     return accountErrorResponse(error)?.status
   }
-  if (error instanceof masqueradeErrors.MasqueradeRequestException) return error.status
+  if (
+    error instanceof masqueradeErrors.MasqueradeRequestException ||
+    error instanceof E_ORIGIN_GUARD_REJECTED
+  ) {
+    return error.status
+  }
   if (
     error instanceof accessControlErrors.E_ACCESS_CONTROL &&
     !accessControlFaults.has(error.code)
@@ -77,7 +83,6 @@ function selfRenderedStatus(error: unknown): number | undefined {
 function isOwnAnswer(error: unknown): error is Exception & { code: string } {
   return (
     error instanceof admissionErrors.E_ADMISSION ||
-    error instanceof E_ORIGIN_GUARD_REJECTED ||
     error instanceof uploadGuardErrors.E_UPLOAD_INVALID_MULTIPART ||
     error instanceof uploadGuardErrors.E_UPLOAD_TOO_LARGE ||
     error instanceof uploadGuardErrors.E_UPLOAD_UNSUPPORTED_FORMAT ||
