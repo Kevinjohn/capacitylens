@@ -43,9 +43,9 @@ test.group('company language update', (group) => {
     const { cookie } = await resetAuthenticatedData(client, true)
     await db.from('companies').where('id', companyId).update({ language: null })
     const beforeRevision = await readPlanningRevision(companyId)
-    await dbAssert.assertMissing('audit_entries', {
-      company_id: companyId,
-      operation: 'company.language.update',
+    await dbAssert.assertMissing('audit_events', {
+      scope_id: companyId,
+      action: 'company.language.update',
     })
 
     // Missing proof is refused with 403 and leaves company and revision unchanged.
@@ -98,13 +98,16 @@ test.group('company language update', (group) => {
     assert.equal(state.companies[0]?.language, 'en')
     assert.equal(await readPlanningRevision(companyId), beforeRevision + 1)
     await dbAssert.assertHas(
-      'audit_entries',
+      'audit_events',
       {
-        company_id: companyId,
-        operation: 'company.language.update',
-        entity: 'companies',
-        entity_id: companyId,
-        details: JSON.stringify({ changedFields: ['language'] }),
+        scope_id: companyId,
+        action: 'company.language.update',
+        subject_type: 'companies',
+        subject_id: companyId,
+        metadata: JSON.stringify({
+          operation: 'company.language.update',
+          changedFields: ['language'],
+        }),
       },
       1
     )
@@ -119,8 +122,8 @@ test.group('company language update', (group) => {
     replay.assertStatus(403)
     assert.equal(await readPlanningRevision(companyId), beforeRevision + 1)
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: companyId, operation: 'company.language.update' },
+      'audit_events',
+      { scope_id: companyId, action: 'company.language.update' },
       1
     )
   })
@@ -221,8 +224,8 @@ test.group('company language update', (group) => {
 
     // A failed audit write rolls back the language update and leaves the proof usable.
     const beforeRevision = await readPlanningRevision(companyId)
-    await db.rawQuery(`CREATE TRIGGER fail_language_audit BEFORE INSERT ON audit_entries
-      WHEN NEW.operation = 'company.language.update' BEGIN SELECT RAISE(ABORT, 'injected failure'); END`)
+    await db.rawQuery(`CREATE TRIGGER fail_language_audit BEFORE INSERT ON audit_events
+      WHEN NEW.action = 'company.language.update' BEGIN SELECT RAISE(ABORT, 'injected failure'); END`)
     try {
       const failed = await withSessionCookie(
         client.visit('api.company_language.update', { companyId }),

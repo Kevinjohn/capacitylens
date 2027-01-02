@@ -29,7 +29,7 @@ test.group('csv import', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await db.from('rate_limits').delete()
-    await db.from('audit_entries').delete()
+    await db.from('audit_events').delete()
   })
 
   async function setupCompany(role: 'viewer' | 'editor' | 'admin' | 'owner' = 'owner') {
@@ -166,9 +166,9 @@ test.group('csv import', (group) => {
     assert.equal(repeatApply.body().data.changed, false)
     assert.equal(repeatApply.body().data.revision, appliedData.revision)
 
-    await rows.assertHas('audit_entries', {
-      company_id: companyId,
-      operation: 'csvImport',
+    await rows.assertHas('audit_events', {
+      scope_id: companyId,
+      action: 'import.csv_applied',
     })
   })
 
@@ -706,7 +706,7 @@ test.group('csv import', (group) => {
     const state = await readState(companyId, true)
     assert.exists(state.resources.find((row) => row.name === 'Kara Zor-El'))
     assert.exists(state.disciplines.find((row) => row.name === 'Platform'))
-    await rows.assertHas('audit_entries', { company_id: companyId, operation: 'csvImport' })
+    await rows.assertHas('audit_events', { scope_id: companyId, action: 'import.csv_applied' })
   })
 
   test('enforces UploadGuard format, size, permission and field rules on multipart uploads plus CSV semicolon/shifted hints', async ({

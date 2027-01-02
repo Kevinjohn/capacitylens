@@ -436,7 +436,7 @@ test.group('planning request rule boundaries', (group) => {
         assert.equal(replyBody(committed).revision, index + 1)
       }
       const before = await readState(companyId, true)
-      const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
+      const auditsBefore = await db.from('audit_events').where('scope_id', companyId)
       const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
 
       const refused = await mutate(client, cookie, intent(before))
@@ -450,7 +450,7 @@ test.group('planning request rule boundaries', (group) => {
         messages.map((message) => ({ code, message }))
       )
       assert.deepEqual(await readState(companyId, true), before)
-      assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
+      assert.deepEqual(await db.from('audit_events').where('scope_id', companyId), auditsBefore)
       assert.deepEqual(
         await db.from('planning_mutations').where('company_id', companyId),
         mutationsBefore

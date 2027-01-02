@@ -208,7 +208,7 @@ db.exec('COMMIT')`,
     const before = await readState(companyId, true)
     const allocation = newAllocation(before)
     await db.rawQuery(
-      "CREATE TEMP TRIGGER planning_audit_failure BEFORE INSERT ON audit_entries WHEN NEW.entity = 'planning' BEGIN SELECT RAISE(ABORT, 'test audit failure'); END"
+      "CREATE TEMP TRIGGER planning_audit_failure BEFORE INSERT ON audit_events WHEN NEW.subject_type = 'planning' BEGIN SELECT RAISE(ABORT, 'test audit failure'); END"
     )
     try {
       const failed = await mutate(client, cookie, { operation: 'allocation.create', allocation })
@@ -219,6 +219,14 @@ db.exec('COMMIT')`,
     assert.deepEqual(await readState(companyId, true), before)
     await dbAssert.assertMissing('company_planning_revisions', { company_id: companyId })
     await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
+    await dbAssert.assertMissing('audit_events', { scope_id: companyId, subject_type: 'planning' })
+    const retry = await mutate(client, cookie, { operation: 'allocation.create', allocation })
+    retry.assertStatus(200)
+    await dbAssert.assertHas(
+      'audit_events',
+      { scope_id: companyId, action: 'allocation.create' },
+      1
+    )
   })
 
   test('concurrent non-conflicting creates commit independently while competing updates to the same row conflict', async ({
@@ -447,7 +455,7 @@ db.exec('COMMIT')`,
       )
       const before = await readState(companyId, true)
       const revisions = await db.from('company_planning_revisions')
-      const audits = await db.from('audit_entries')
+      const audits = await db.from('audit_events')
       const service = await masqueradeAdmission()
       const original = service.resolve.bind(service)
       const barrier = requestBarrier()
@@ -481,7 +489,7 @@ db.exec('COMMIT')`,
         assert.isUndefined(body.access)
         assert.deepEqual(await readState(companyId, true), before)
         assert.deepEqual(await db.from('company_planning_revisions'), revisions)
-        assert.deepEqual(await db.from('audit_entries'), audits)
+        assert.deepEqual(await db.from('audit_events'), audits)
         await dbAssert.assertCount('planning_mutations', 0)
       } finally {
         barrier.release()

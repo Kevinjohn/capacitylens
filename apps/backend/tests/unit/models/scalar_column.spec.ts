@@ -3,7 +3,6 @@ import { DateTime, Settings } from 'luxon'
 import { isWeekday } from '#services/models/scalar_column'
 import { productModels } from '#services/models/product_models'
 import AccountMemberResource from '#models/account_member_resource'
-import AuditEntry from '#models/audit_entry'
 import Client from '#models/client'
 import CompanySetting from '#models/company_setting'
 import Membership from '#models/membership'
@@ -46,7 +45,6 @@ test.group('product timestamp columns', () => {
   const models = [
     ...Object.values(productModels),
     AccountMemberResource,
-    AuditEntry,
     CompanySetting,
     Membership,
     PlanningMutation,

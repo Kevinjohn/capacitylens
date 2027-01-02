@@ -244,10 +244,10 @@ test.group('direct member resource association', (group) => {
       .where('company_id', 'a-studio')
       .first()
     const revisionBeforeLink = Number(revisionRowBeforeLink?.revision)
-    await dbAssert.assertMissing('audit_entries', {
-      company_id: 'a-studio',
-      operation: 'member-resource.linked',
-      entity_id: ownerId,
+    await dbAssert.assertMissing('audit_events', {
+      scope_id: 'a-studio',
+      action: 'member_resource.linked',
+      subject_id: ownerId,
     })
     const createLinkOperation = () =>
       signedInAs(
@@ -273,8 +273,8 @@ test.group('direct member resource association', (group) => {
     const revisionAfterLink = Number(revisionRowAfterLink?.revision)
     assert.equal(revisionAfterLink, revisionBeforeLink + 1)
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: 'a-studio', operation: 'member-resource.linked', entity_id: ownerId },
+      'audit_events',
+      { scope_id: 'a-studio', action: 'member_resource.linked', subject_id: ownerId },
       1
     )
     const repeatLink = () =>
@@ -299,8 +299,8 @@ test.group('direct member resource association', (group) => {
       revision: revisionAfterLink,
     })
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: 'a-studio', operation: 'member-resource.linked', entity_id: ownerId },
+      'audit_events',
+      { scope_id: 'a-studio', action: 'member_resource.linked', subject_id: ownerId },
       1
     )
     const stale = await put(ownerId, 'r-barry', null)
@@ -331,8 +331,8 @@ test.group('direct member resource association', (group) => {
       revision: revisionAfterLink + 1,
     })
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: 'a-studio', operation: 'member-resource.unlinked', entity_id: ownerId },
+      'audit_events',
+      { scope_id: 'a-studio', action: 'member_resource.unlinked', subject_id: ownerId },
       1
     )
     const second = await put(ownerId, 'r-barry', null)
@@ -477,10 +477,10 @@ test.group('direct member resource association', (group) => {
       resource_id: 'r-tyler',
       revision,
     })
-    await dbAssert.assertMissing('audit_entries', {
-      company_id: 'a-studio',
-      operation: 'member-resource.linked',
-      entity_id: userId,
+    await dbAssert.assertMissing('audit_events', {
+      scope_id: 'a-studio',
+      action: 'member_resource.linked',
+      subject_id: userId,
     })
     await dbAssert.assertMissing('company_planning_revisions', { company_id: 'a-studio' })
   })

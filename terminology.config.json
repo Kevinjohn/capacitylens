@@ -8,6 +8,11 @@
   ],
   "allowedInFiles": [
     {
+      "path": "apps/backend/database/migrations/1791763238000_migrate_audit_events.ts",
+      "terms": ["unarchive"],
+      "reason": "read historical operation names and convert them to restore actions"
+    },
+    {
       "path": "specs/docs/reference/adonisjs-conventions.md",
       "terms": ["tenant", "adonis"],
       "reason": "the vocabulary page names the rejected words to reject them"

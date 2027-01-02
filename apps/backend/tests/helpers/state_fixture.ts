@@ -42,7 +42,7 @@ export async function readState(
 export async function resetState(seedRequested: boolean | 'single') {
   // The Kit runner holds the writer lock the package's membership removal relies on.
   await new TransactionManager(db).run(async (trx) => {
-    await trx.from('audit_entries').delete()
+    await trx.from('audit_events').delete()
     // Memberships restrict company deletion, so the package removes them first.
     for (const company of await trx.from('companies').select('id')) {
       await access.memberships.removeAllForScope({ scopeId: String(company.id), trx })

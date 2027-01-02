@@ -1,6 +1,6 @@
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
 import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
-import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
+import { insertAuditEvent } from '#database/factories/audit_event_factory'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import {
@@ -64,16 +64,15 @@ test.group('company anonymisation', (group) => {
       createdAt,
     }).create()
     await db.from('company_planning_revisions').where('company_id', 'a-loft').update({ revision })
-    await AuditEntryFactory.merge({
+    await insertAuditEvent({
       companyId: 'a-loft',
       actorId,
       operation: 'allocation.delete',
       entity: 'planning',
       entityId: mutationId,
-      details: JSON.stringify({ changedFields: ['allocations'] }),
-      createdAt,
-      updatedAt: createdAt,
-    }).create()
+      changedFields: ['allocations'],
+      recordedAt: createdAt,
+    })
     return { mutationId, revision }
   }
 
@@ -151,7 +150,11 @@ test.group('company anonymisation', (group) => {
       0
     )
     await dbAssert.assertMissing('allocations', { id: deleted.allocation.id })
-    await dbAssert.assertHas('audit_entries', { company_id: companyId, operation: 'anonymise' }, 1)
+    await dbAssert.assertHas(
+      'audit_events',
+      { scope_id: companyId, action: 'company.anonymise' },
+      1
+    )
     assert.equal(
       await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, companyId)),
       before + 1
@@ -253,7 +256,7 @@ test.group('company anonymisation', (group) => {
       .where('scope_id', companyId)
       .select('*')
     await dbAssert.assertHas('request_receipts', { scope_id: companyId }, 1)
-    const auditBefore = await db.from('audit_entries').where('company_id', companyId).select('*')
+    const auditBefore = await db.from('audit_events').where('scope_id', companyId).select('*')
     const foreignCommitmentsBefore = await db
       .from('planning_mutations')
       .where('company_id', 'a-loft')
@@ -261,10 +264,7 @@ test.group('company anonymisation', (group) => {
     const foreignRevisionBefore = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, 'a-loft')
     )
-    const foreignAuditBefore = await db
-      .from('audit_entries')
-      .where('company_id', 'a-loft')
-      .select('*')
+    const foreignAuditBefore = await db.from('audit_events').where('scope_id', 'a-loft').select('*')
     const companyBefore = await db.from('companies').where('id', companyId).first()
     const before = await db.transaction((trx) =>
       planningRevisions.getPlanningRevision(trx, companyId)
@@ -312,7 +312,7 @@ test.group('company anonymisation', (group) => {
       foreignRevisionBefore
     )
     assert.deepEqual(
-      await db.from('audit_entries').where('company_id', 'a-loft').select('*'),
+      await db.from('audit_events').where('scope_id', 'a-loft').select('*'),
       foreignAuditBefore
     )
     assert.deepEqual(await readState('a-loft', true), foreignProductBefore)
@@ -347,11 +347,11 @@ test.group('company anonymisation', (group) => {
       await db.from('request_receipts').where('scope_id', companyId).select('*'),
       commandCommitmentsBefore
     )
-    const auditAfter = await db.from('audit_entries').where('company_id', companyId).select('*')
-    await dbAssert.assertHas('audit_entries', { company_id: companyId }, auditBefore.length + 1)
+    const auditAfter = await db.from('audit_events').where('scope_id', companyId).select('*')
+    await dbAssert.assertHas('audit_events', { scope_id: companyId }, auditBefore.length + 1)
     assert.deepEqual(auditAfter.slice(0, auditBefore.length), auditBefore)
-    assert.equal(auditAfter.at(-1)?.operation, 'anonymise')
-    assert.equal(auditAfter.at(-1)?.entity_id, companyId)
+    assert.equal(auditAfter.at(-1)?.action, 'company.anonymise')
+    assert.equal(auditAfter.at(-1)?.subject_id, companyId)
     assert.equal(
       await db.transaction((trx) => planningRevisions.getPlanningRevision(trx, companyId)),
       before + 1
@@ -375,8 +375,8 @@ test.group('company anonymisation', (group) => {
       planningRevisions.getPlanningRevision(trx, companyId)
     )
     const confirmationId = await proof(client, cookie)
-    await db.rawQuery(`CREATE TRIGGER fail_anonymise_audit BEFORE INSERT ON audit_entries
-      WHEN NEW.operation = 'anonymise' BEGIN SELECT RAISE(ABORT, 'injected failure'); END`)
+    await db.rawQuery(`CREATE TRIGGER fail_anonymise_audit BEFORE INSERT ON audit_events
+      WHEN NEW.action = 'company.anonymise' BEGIN SELECT RAISE(ABORT, 'injected failure'); END`)
     try {
       const failed = await withSessionCookie(
         client.visit('api.company_anonymisations.store', { companyId }),
@@ -434,7 +434,11 @@ test.group('company anonymisation', (group) => {
       .send()
     replay.assertStatus(403)
     await dbAssert.assertHas('resources', { id: before.id, name: before.name })
-    await dbAssert.assertHas('audit_entries', { company_id: companyId, operation: 'anonymise' }, 1)
+    await dbAssert.assertHas(
+      'audit_events',
+      { scope_id: companyId, action: 'company.anonymise' },
+      1
+    )
   })
 
   test('an Editor cannot anonymise the company with a previously issued Owner proof', async ({

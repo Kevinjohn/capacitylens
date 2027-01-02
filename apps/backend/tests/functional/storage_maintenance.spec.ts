@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { AuditEntryFactory } from '#database/factories/audit_entry_factory'
+import { insertAuditEvents } from '#database/factories/audit_event_factory'
 import { PlanningMutationFactory } from '#database/factories/planning_mutation_factory'
 import db from '@adonisjs/lucid/services/db'
 import { freshDatabase } from '#tests/helpers/fresh_database'
@@ -81,35 +81,32 @@ test.group('storage maintenance', (group) => {
     await dbAssert.assertHas('planning_mutations', { mutation_id: 'at-window-marker' })
   })
 
-  test('audit entries past the window are deleted and newer ones kept', async ({
+  test('audit events older than 365 days are deleted while 364-day-old events survive', async ({
     assert,
     db: dbAssert,
   }) => {
     const now = new Date('2026-11-13T12:00:00.000Z')
-    const past = new Date(now.getTime() - AUDIT_ENTRY_RETENTION_MS - 1).toISOString()
+    const expired = new Date(now.getTime() - AUDIT_ENTRY_RETENTION_MS - 1).toISOString()
     const atWindow = new Date(now.getTime() - AUDIT_ENTRY_RETENTION_MS).toISOString()
+    const insideWindow = new Date(now.getTime() - 364 * 24 * 60 * 60 * 1000).toISOString()
     const company = await db.from('companies').select('id').firstOrFail()
     const companyId = company.id as string
-    await db.from('audit_entries').delete()
-    const entry = (id: string, createdAt: string) => ({
-      id,
+    await db.from('audit_events').delete()
+    const entry = (recordedAt: string) => ({
       companyId,
       actorId: null,
-      operation: 'allocation.update',
+      operation: 'allocation.update' as const,
       entity: 'planning',
       entityId: null,
-      createdAt,
-      updatedAt: createdAt,
+      recordedAt,
     })
-    await AuditEntryFactory.merge([
-      entry('entry-past-window', past),
-      entry('entry-at-window', atWindow),
-    ]).createMany(2)
+    await insertAuditEvents([entry(expired), entry(atWindow), entry(insideWindow)])
 
     assert.equal(await storageMaintenance.pruneAuditEntries(now), 1)
 
-    await dbAssert.assertCount('audit_entries', 1)
-    await dbAssert.assertHas('audit_entries', { id: 'entry-at-window' })
+    await dbAssert.assertCount('audit_events', 2)
+    await dbAssert.assertHas('audit_events', { recorded_at: atWindow })
+    await dbAssert.assertHas('audit_events', { recorded_at: insideWindow })
   })
 })
 

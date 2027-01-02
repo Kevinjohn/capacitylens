@@ -120,7 +120,7 @@ test.group('member directory malformed storage', (group) => {
         .from('company_planning_revisions')
         .where('company_id', directoryCompanyId)
         .orderBy('company_id'),
-      audit: await db.from('audit_entries').where('company_id', directoryCompanyId).orderBy('id'),
+      audit: await db.from('audit_events').where('scope_id', directoryCompanyId).orderBy('id'),
       receipts: await db
         .from('request_receipts')
         .where('scope_id', directoryCompanyId)

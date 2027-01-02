@@ -81,6 +81,7 @@
     "@kevinjohn/adonisjs-access-control": "https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.11.3/kevinjohn-adonisjs-access-control-0.11.3.tgz",
     "@kevinjohn/adonisjs-account-admission": "https://github.com/Kevinjohn/oss-adonisjs-account-admission/releases/download/v0.12.2/kevinjohn-adonisjs-account-admission-0.12.2.tgz",
     "@kevinjohn/adonisjs-account-kit": "https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.18.3/kevinjohn-adonisjs-account-kit-0.18.3.tgz",
+    "@kevinjohn/adonisjs-audit-log": "https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.7/kevinjohn-adonisjs-audit-log-0.2.7.tgz",
     "@kevinjohn/adonisjs-confirm-action-with-password": "https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.7/kevinjohn-adonisjs-confirm-action-with-password-0.13.7.tgz",
     "@kevinjohn/adonisjs-lucid-checked-columns": "https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.8.1/kevinjohn-adonisjs-lucid-checked-columns-0.8.1.tgz",
     "@kevinjohn/adonisjs-lucid-scoped-models": "https://github.com/Kevinjohn/oss-adonisjs-lucid-scoped-models/releases/download/v0.1.4/kevinjohn-adonisjs-lucid-scoped-models-0.1.4.tgz",

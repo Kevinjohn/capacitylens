@@ -517,7 +517,7 @@ test.group('native read-only masquerade', (group) => {
       secondSession.cookie
     ).send()
     secondProjected.assertStatus(200)
-    const anonymiseAudits = await db.from('audit_entries').where('operation', 'anonymise')
+    const anonymiseAudits = await db.from('audit_events').where('action', 'company.anonymise')
     const auditCount = anonymiseAudits.length
     const deniedAnonymise = await asUser(
       client
@@ -529,7 +529,7 @@ test.group('native read-only masquerade', (group) => {
       .json({})
       .send()
     deniedAnonymise.assertStatus(403)
-    await dbAssert.assertHas('audit_entries', { operation: 'anonymise' }, auditCount)
+    await dbAssert.assertHas('audit_events', { action: 'company.anonymise' }, auditCount)
     const read = await asUser(
       client.visit('api.planning.show', { companyId: 'a-studio' }),
       owner

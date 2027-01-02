@@ -121,8 +121,8 @@ test.group('password recovery', (group) => {
     const reused = await post(client.visit('api.password_resets.update'), { token, newPassword })
     reused.assertStatus(400)
     assert.equal(firstError(reused).code, 'E_INVALID_TOKEN')
-    await dbAssert.assertHas('audit_entries', {
-      operation: 'identity.credentials_changed',
+    await dbAssert.assertHas('audit_events', {
+      action: 'identity.credentials_changed',
       actor_id: editorId,
     })
   })

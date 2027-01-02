@@ -110,8 +110,8 @@ test.group('account deletion', (group) => {
     assert.lengthOf(after.sessions, 0)
     await expectStatus(companies(client, cookie), 401)
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: companyId, operation: 'identity.deleted', actor_id: userId },
+      'audit_events',
+      { scope_id: companyId, action: 'identity.deleted', actor_id: userId },
       1
     )
     // The company and its Owner are untouched.
@@ -150,8 +150,8 @@ test.group('account deletion', (group) => {
     assert.lengthOf(after.links, 0)
     for (const [index, id] of companyIds.entries()) {
       await dbAssert.assertHas(
-        'audit_entries',
-        { company_id: id, operation: 'identity.deleted', actor_id: userId, entity_id: userId },
+        'audit_events',
+        { scope_id: id, action: 'identity.deleted', actor_id: userId, subject_id: userId },
         1
       )
       assert.equal(await readPlanningRevision(id), revisions[index]! + 1)

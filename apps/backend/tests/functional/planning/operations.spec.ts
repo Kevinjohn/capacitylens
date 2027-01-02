@@ -261,7 +261,7 @@ test.group('authenticated planning operations', (group) => {
     const { cookie } = await loginAsMember()
     const id = randomUUID()
     const before = await readState(companyId, true)
-    const auditBefore = await db.from('audit_entries').where('company_id', companyId)
+    const auditBefore = await db.from('audit_events').where('scope_id', companyId)
     const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
 
     const refused = await mutate(client, cookie, {
@@ -274,7 +274,7 @@ test.group('authenticated planning operations', (group) => {
     assert.isNotEmpty(validationErrors(refused))
     assert.deepEqual(await readState(companyId, true), before)
     await dbAssert.assertMissing('closures', { id, company_id: companyId })
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditBefore)
+    assert.deepEqual(await db.from('audit_events').where('scope_id', companyId), auditBefore)
     assert.deepEqual(
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
@@ -777,7 +777,7 @@ test.group('authenticated planning operations', (group) => {
     assert.isString(validationSentence(refused))
     assert.deepEqual(await readState(companyId, true), before)
     await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
-    await dbAssert.assertMissing('audit_entries', { company_id: companyId })
+    await dbAssert.assertMissing('audit_events', { scope_id: companyId })
     const current = await signedInAs(
       client.visit('api.planning.show', { companyId }),
       cookie
@@ -989,7 +989,7 @@ test.group('authenticated planning operations', (group) => {
     const afterKindChange = await readState(companyId, true)
     assert.isNull(afterKindChange.allocations.find((row) => row.id === allocation.id)?.projectId)
 
-    const auditBeforeNoop = await db.from('audit_entries').where('company_id', companyId)
+    const auditBeforeNoop = await db.from('audit_events').where('scope_id', companyId)
     const markersBeforeNoop = await db.from('planning_mutations').where('company_id', companyId)
     const sameKindOnly = await mutate(client, cookie, {
       operation: 'catalogue.update',
@@ -1002,7 +1002,7 @@ test.group('authenticated planning operations', (group) => {
     sameKindOnly.assertStatus(400)
     assert.equal(replyBody(sameKindOnly).code, 'E_NO_CHANGE')
     assert.deepEqual(await readState(companyId, true), afterKindChange)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditBeforeNoop)
+    assert.deepEqual(await db.from('audit_events').where('scope_id', companyId), auditBeforeNoop)
     assert.deepEqual(
       await db.from('planning_mutations').where('company_id', companyId),
       markersBeforeNoop

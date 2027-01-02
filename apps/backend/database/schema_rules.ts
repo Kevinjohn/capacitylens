@@ -97,10 +97,10 @@ export default {
         },
       },
     },
-    audit_entries: {
+    audit_events: {
       columns: {
-        ...productInstants('created_at', 'updated_at'),
-        details: { tsType: 'unknown' },
+        ...productInstants('recorded_at'),
+        metadata: { tsType: 'unknown' },
       },
     },
     company_settings: {
