@@ -87,6 +87,7 @@ test.group('account gate', (group) => {
       'PATCH /api/v1/companies/:companyId/members/:userId/status': 'admitted',
       'POST /api/v1/companies/:companyId/ownership-transfer': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/team': 'admitted',
+      'GET,HEAD /api/v1/companies/:companyId/audit-events': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/planning': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/planning/archive': 'admitted',
       'GET,HEAD /api/v1/companies/:companyId/planning/events': 'admitted',
@@ -145,6 +146,7 @@ test.group('account gate', (group) => {
   }) => {
     for (const request of [
       client.visit('api.planning.show', { companyId }),
+      client.visit('api.company_audit_events.index', { companyId }),
       client.visit('api.companies.index'),
       client.visit('api.admission.show'),
     ]) {
