@@ -24,6 +24,90 @@ afterEach(() => {
 })
 
 describe('CompanyAuditLog', () => {
+  it('describes company and planning actions without attributing them to individual bookings', async () => {
+    const descriptions = {
+      'company.initialized': 'Created the company',
+      'company.language.update': 'Updated the company language',
+      'company.anonymise': 'Anonymised data',
+      'company.demo_capture': 'Prepared company data for a demo',
+      'company.example_data': 'Added example data',
+      'import.csv_applied': 'Imported company data',
+      'import.applied': 'Imported company data',
+      'allocation.create': 'Created an allocation',
+      'allocation.create_group': 'Created an allocation group',
+      'allocation.reassign': 'Updated allocations',
+      'allocation.delete': 'Deleted an allocation',
+      'time_off.repeat': 'Added time off',
+      'time_off.update': 'Updated time off',
+      'settings.update': 'Updated company settings',
+      'catalogue.create': 'Added a catalogue item',
+      'catalogue.archive': 'Archived a catalogue item',
+      'catalogue.restore': 'Restored a catalogue item',
+      'catalogue.update': 'Updated a catalogue item',
+      'resource.create': 'Added a resource',
+      'resource.update': 'Updated a resource',
+      'resource.archive': 'Archived a resource',
+      'resource.restore': 'Restored a resource',
+      'closure.create': 'Added a closure',
+      'closure.update': 'Updated a closure',
+      'closure.delete': 'Deleted a closure',
+    }
+    const items = Object.keys(descriptions).map((action) => ({
+      ...roleChange,
+      action,
+      targetName: null,
+    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => page(items))
+    )
+    render(<CompanyAuditLog companyId="acme" />)
+    const rows = await screen.findAllByRole('row')
+    expect(rows.slice(1).map((row) => row.lastElementChild?.textContent)).toEqual(
+      Object.values(descriptions)
+    )
+  })
+
+  it('names the affected member only when the server could resolve them', async () => {
+    const actions = [
+      [
+        'member.status_changed',
+        'Changed Alex Kim’s access status',
+        'Changed a member’s access status',
+      ],
+      [
+        'member.sessions.revoke',
+        'Signed Alex Kim out everywhere',
+        'Signed a member out everywhere',
+      ],
+      [
+        'ownership.transferred',
+        'Transferred company ownership to Alex Kim',
+        'Transferred company ownership',
+      ],
+      ['invitation.accepted', 'Alex Kim joined the company', 'A member joined the company'],
+      ['member_resource.linked', 'Linked Alex Kim to a resource', 'Linked a member to a resource'],
+      [
+        'member_resource.unlinked',
+        'Unlinked Alex Kim from a resource',
+        'Unlinked a member from a resource',
+      ],
+    ] as const
+    const items = actions.flatMap(([action]) => [
+      { ...roleChange, action },
+      { ...roleChange, action, targetName: null },
+    ])
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => page(items))
+    )
+    render(<CompanyAuditLog companyId="acme" />)
+    const rows = await screen.findAllByRole('row')
+    expect(rows.slice(1).map((row) => row.lastElementChild?.textContent)).toEqual(
+      actions.flatMap(([, named, neutral]) => [named, neutral])
+    )
+  })
+
   it('loads one page on mount and appends older activity once', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost')
