@@ -8,6 +8,7 @@ import { createIdentity } from '#tests/helpers/identities'
 import { assertSafeFailure, operatorFixture } from '#tests/helpers/operator_command_helpers'
 import { CAPTURE_ROWS, DemoCaptureService } from '#services/demo_capture_service'
 import { disposableDemo, email, password } from '#tests/helpers/auth/disposable_demo'
+import User from '#models/user'
 
 const companyId = 'a-studio'
 
@@ -158,6 +159,41 @@ test.group('disposable demo capture dataset', (group) => {
       })
     } finally {
       env.set('CAPACITYLENS_FIXED_TODAY', previous ?? '')
+    }
+  })
+
+  test('starts the disposable demo on Monday after a Saturday reference date', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    const previous = env.get('CAPACITYLENS_FIXED_TODAY')
+    const previousDemo = env.get('CAPACITYLENS_DEMO')
+    env.set('CAPACITYLENS_FIXED_TODAY', '2027-01-02')
+    env.set('CAPACITYLENS_DEMO', true)
+    try {
+      await createIdentity(email, { password })
+      await disposableDemo.seedDisposableDemo(app)
+      const owner = await User.findByOrFail('email', email)
+      await dbAssert.assertHas('allocations', {
+        company_id: companyId,
+        id: 'a-tyler-1',
+        start_date: '2027-01-04',
+      })
+      const demoRead = await client.visit('api.planning.show', { companyId }).loginAs(owner)
+      demoRead.assertStatus(200)
+      const demoBody = demoRead.body().data
+      assert.equal(demoBody.today, '2027-01-02')
+      if (demoBody.content !== 'full') throw new Error('Expected a full demo planning read')
+      assert.equal(demoBody.initialScheduleDate, '2027-01-04')
+
+      env.set('CAPACITYLENS_DEMO', false)
+      const regularRead = await client.visit('api.planning.show', { companyId }).loginAs(owner)
+      regularRead.assertStatus(200)
+      assert.notProperty(regularRead.body().data, 'initialScheduleDate')
+    } finally {
+      env.set('CAPACITYLENS_FIXED_TODAY', previous ?? '')
+      env.set('CAPACITYLENS_DEMO', previousDemo ?? false)
     }
   })
 

@@ -139,6 +139,7 @@ type CapacityLensEnvironmentSchema = {
   CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: OptionalSecretValidator
   CAPACITYLENS_DEFAULT_LANGUAGE: DefaultLanguageValidator
   CAPACITYLENS_LOG: typeof parseOptionalBinaryFlag
+  CAPACITYLENS_DEMO: OptionalBooleanValidator
   CAPACITYLENS_MAIL_PASSWORD: OptionalSecretValidator
   CAPACITYLENS_TRUST_PROXY_HEADERS: ProxyTrustValidator
   CAPACITYLENS_BACKUP_KEEP: OptionalNumberValidator
@@ -178,6 +179,7 @@ export const envSchema: CapacityLensEnvironmentSchema = {
   CAPACITYLENS_DEFAULT_LANGUAGE: parseDefaultLanguage,
   // Set by scripts/dev/dev-fullstack.mjs to its port lane's Vite origins; ignored outside development.
   CAPACITYLENS_DEV_WEB_ORIGINS: optional,
+  CAPACITYLENS_DEMO: optionalBoolean,
   // Set by scripts/e2e_server.mjs so the server's today matches the browser tests' frozen date.
   CAPACITYLENS_FIXED_TODAY: parseOptionalISODate,
   CAPACITYLENS_LOG: parseOptionalBinaryFlag,
@@ -201,6 +203,7 @@ export interface ProductionPosture {
   bootstrapPassword?: string
   rateLimit?: number
   fixedToday?: string
+  demo?: boolean
 }
 
 /**
@@ -221,6 +224,7 @@ export function assertProductionPosture(options: ProductionPosture) {
   }
   if (options.allowReset) throw new Error('CAPACITYLENS_ALLOW_RESET is forbidden in production')
   if (options.fixedToday) throw new Error('CAPACITYLENS_FIXED_TODAY is forbidden in production')
+  if (options.demo) throw new Error('CAPACITYLENS_DEMO is forbidden in production')
 }
 
 // Codegen warms up the router to emit static route types and never starts the server.
@@ -249,6 +253,7 @@ if (env.get('NODE_ENV') === 'production') {
     bootstrapPassword: env.get('CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD')?.release(),
     rateLimit: env.get('CAPACITYLENS_RATE_LIMIT'),
     fixedToday: env.get('CAPACITYLENS_FIXED_TODAY'),
+    demo: env.get('CAPACITYLENS_DEMO'),
   })
 }
 

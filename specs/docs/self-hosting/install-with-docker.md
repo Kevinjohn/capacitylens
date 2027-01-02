@@ -3,29 +3,35 @@ title: Install with Docker
 description: Run the single published CapacityLens image with Docker Compose, with optional HTTPS or disposable demo mode, and keep the database in persistent volumes.
 ---
 
+## Try locally
+
+Run the disposable demo of [0.104.1-beta](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.104.1-beta)
+with Docker on **64-bit x86** (`linux/amd64`). You don't need to clone the repository.
+
+```bash
+docker run --rm -p 127.0.0.1:8787:8787 -e CAPACITYLENS_DEMO=1 ghcr.io/kevinjohn/capacitylens:0.104.1-beta
+```
+
+Open [localhost:8787](http://localhost:8787) and sign in with the details printed in your terminal.
+[Explore the schedule](/getting-started/try-the-demo#explore-the-demo-company) with fictional data.
+Press **Ctrl+C** to stop the container and discard your changes.
+
+If port 8787 is taken, use another port on both sides and in `PORT`, for example
+`-p 127.0.0.1:9000:9000 -e PORT=9000`. Sign-in is refused when the address in the browser differs from the one
+the container prints.
+
+On **ARM64** (including Apple silicon), [run the demo from source](/getting-started/try-the-demo#run-it)
+or [install the native Linux beta](/self-hosting/install-without-docker). The ARM64 Docker image
+is due in the next release. You can also [build the images yourself](#build-the-images-yourself).
+
+## Host a persistent instance
+
+Use Docker Compose on a Linux host. You do not need the source code or a build.
 Use these instructions with a release that publishes the single `ghcr.io/kevinjohn/capacitylens`
 image to GitHub Container Registry. That single container serves both the web app and the API on
 port `8787`, runs `app:upgrade` automatically on startup, and trusts forwarded client addresses from
 private-network peers (`CAPACITYLENS_TRUST_PROXY_HEADERS=private`), so signed-out requests are
 limited by the originating client address; signed-in requests are limited by user across addresses.
-
-To try CapacityLens locally in 15 seconds with disposable demo data (no repository clone required):
-
-```bash
-docker run --rm -p 8787:8787 -e CAPACITYLENS_DEMO=1 ghcr.io/kevinjohn/capacitylens:X.Y.Z
-```
-
-Open `http://localhost:8787` and sign in with the development credentials printed in the container
-output. Restarting the container resets the demo data.
-
-If port 8787 is taken, use another port on both sides and in `PORT`, for example
-`-p 9000:9000 -e PORT=9000`. Sign-in is refused when the address in the browser differs from the one
-the container prints.
-
-Use Docker Compose on a Linux host. You do not need the source code or a build. The published
-images are built for 64-bit x86 (`linux/amd64`) and 64-bit ARM (`linux/arm64`), which covers Apple
-silicon and a Raspberry Pi running a 64-bit system. Releases up to `0.104.1-beta` are x86 only; for
-those, or on another architecture, [build the images yourself](#build-the-images-yourself).
 
 ## Configure the instance
 

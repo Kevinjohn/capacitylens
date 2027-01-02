@@ -12,6 +12,7 @@ import capacitylens from '#config/capacitylens'
 import { isCompanyEmptyOfUserContent } from '@capacitylens/shared/data/internalClient'
 import { GettingStartedService } from '#services/getting_started_service'
 import { readCompanyToday } from '#services/company_today'
+import { nextMondayAfterWeekend } from '#database/seed_data/demo_days'
 import Company from '#models/company'
 import { StateRepositoryService } from '#services/state_repository_service'
 import { projectStateForReader } from '#services/planning/state_projection'
@@ -74,6 +75,8 @@ export type PlanningRead =
   | (PlanningReadBase & {
       content: 'full'
       data: AppData
+      /** One-time starting focus for weekend disposable demos; never changes the company's date. */
+      initialScheduleDate?: ISODate
       /** Company getting-started milestones and dismissal; null under View as member. */
       gettingStarted: { dismissed: boolean; steps: GettingStartedSteps } | null
       /** Whether the caller may add example data to this company (empty including inactive rows). */
@@ -161,10 +164,12 @@ export class PlanningService {
       !isMasquerading &&
       accessControl.can(planningAccess.role, 'members:manage') &&
       isCompanyEmptyOfUserContent(data)
+    const initialScheduleDate = capacitylens.demo ? nextMondayAfterWeekend(base.today) : null
     return {
       ...base,
       content: 'full',
       data: projectStateForReader(activeData, companyId, planningAccess.role),
+      ...(initialScheduleDate ? { initialScheduleDate } : {}),
       gettingStarted,
       exampleDataAvailable,
     }

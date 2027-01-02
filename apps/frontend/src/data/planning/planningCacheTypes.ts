@@ -39,7 +39,12 @@ export type PlanningSnapshot =
   FullPlanningSnapshot | (PlanningSnapshotBase & { content: 'unchanged' })
 
 /** A read that carries the complete company data. */
-export type FullPlanningSnapshot = PlanningSnapshotBase & { content?: 'full'; data: AppData }
+export type FullPlanningSnapshot = PlanningSnapshotBase & {
+  content?: 'full'
+  data: AppData
+  /** One-time starting focus for weekend disposable demos; never changes the company's date. */
+  initialScheduleDate?: ISODate
+}
 
 /** What a planning read asks for: `ifRevision` names the revision the reader already holds; the
  * server then leaves the rows out if that revision is current. */
@@ -125,6 +130,8 @@ export interface PlanningCacheMetadata {
   orientationDismissed?: boolean | null
   /** Whether example data may be added to the active company; null until read. */
   exampleDataAvailable?: boolean | null
+  /** Initial demo focus, consumed by the first canonical data publication. */
+  initialScheduleDate: ISODate | null
 }
 
 /** The cache owns metadata; planning rows remain in the one Zustand `data` value. */

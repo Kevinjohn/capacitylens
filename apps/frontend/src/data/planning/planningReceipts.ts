@@ -8,10 +8,13 @@ import type { PlanningSnapshot } from './planningCacheTypes'
 // planning transport, the only source of reads, so it is not checked again here.
 
 function isValidContent(snapshot: Record<string, unknown>): boolean {
-  if (snapshot.content === 'unchanged') return !('data' in snapshot)
+  if (snapshot.content === 'unchanged') {
+    return !('data' in snapshot) && !('initialScheduleDate' in snapshot)
+  }
   if (snapshot.content !== undefined && snapshot.content !== 'full') return false
   const data = snapshot.data
   return (
+    (snapshot.initialScheduleDate === undefined || isValidISODate(snapshot.initialScheduleDate)) &&
     isRecord(data) &&
     Array.isArray(data.companies) &&
     data.companies.every(isRecord) &&

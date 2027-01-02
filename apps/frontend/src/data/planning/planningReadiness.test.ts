@@ -8,6 +8,7 @@ const ready: PlanningCacheMetadata = {
   access: makePlanningAccess(),
   revision: 4,
   today: '2026-06-03',
+  initialScheduleDate: null,
   phase: { kind: 'ready', lastWrite: null },
 }
 

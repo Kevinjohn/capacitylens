@@ -65,11 +65,21 @@ function publishPlanning(
   const companyId = planning.context.companyId
   const data = next.data
   const company = data.companies.find((row) => row.id === companyId)
+  const firstCompanyPublication =
+    company && !state.data.companies.some((row) => row.id === companyId)
+  const initialScheduleDate = planning.initialScheduleDate
+  const nextPlanning =
+    company && initialScheduleDate !== null ? { ...planning, initialScheduleDate: null } : planning
   return {
-    planning,
+    planning: nextPlanning,
     data,
-    ...(company && !state.data.companies.some((row) => row.id === companyId)
-      ? { ui: resetSchedulerView(state.ui, readCurrentWeekAnchor(data, companyId, planning.today)) }
+    ...(firstCompanyPublication
+      ? {
+          ui: resetSchedulerView(
+            state.ui,
+            readCurrentWeekAnchor(data, companyId, initialScheduleDate ?? planning.today)
+          ),
+        }
       : {}),
     ...(company
       ? {

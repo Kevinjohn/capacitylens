@@ -97,6 +97,9 @@ export function createPlanningTransport(apiClient?: PlanningClient): PlanningTra
               ...base,
               content: 'full',
               data: snapshot.data,
+              ...(snapshot.initialScheduleDate
+                ? { initialScheduleDate: snapshot.initialScheduleDate }
+                : {}),
               gettingStarted: snapshot.gettingStarted,
               exampleDataAvailable: snapshot.exampleDataAvailable,
             }

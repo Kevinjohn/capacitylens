@@ -1,34 +1,59 @@
 # CapacityLens
 
-[![Validation including E2E](https://github.com/Kevinjohn/capacitylens/actions/workflows/validation.yml/badge.svg?branch=main)](https://github.com/Kevinjohn/capacitylens/actions/workflows/validation.yml?query=branch%3Amain)
-[![Frontend coverage](https://codecov.io/gh/Kevinjohn/capacitylens/branch/main/graph/badge.svg?flag=frontend)](https://app.codecov.io/gh/Kevinjohn/capacitylens/tree/main/apps/frontend/src)
-[![Backend coverage](https://codecov.io/gh/Kevinjohn/capacitylens/branch/main/graph/badge.svg?flag=backend)](https://app.codecov.io/gh/Kevinjohn/capacitylens/tree/main/apps/backend/app)
-[![CodeQL](https://github.com/Kevinjohn/capacitylens/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Kevinjohn/capacitylens/actions/workflows/codeql.yml?query=branch%3Amain)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Kevinjohn/capacitylens/badge)](https://scorecard.dev/viewer/?uri=github.com/Kevinjohn/capacitylens)
-[![OpenSSF Baseline](https://www.bestpractices.dev/projects/14555/baseline)](https://www.bestpractices.dev/projects/14555)
-[![AdonisJS 7](https://img.shields.io/badge/AdonisJS-7-5a45ff)](https://adonisjs.com)
-[![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](.nvmrc)
-[![license: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE.md)
+**Who's free next week?**
 
-> Beta (`0.104.1-beta`). Free and open source under [GPL-3.0-or-later](LICENSE.md). See the
-> [latest release](https://github.com/Kevinjohn/capacitylens/releases/latest).
+CapacityLens helps small agencies spot overloads and reassign work on one self-hosted schedule.
 
-**Who's free in three weeks?**
+[![Jefferson is over capacity. Moving the yellow booking to Helena clears four red days.](specs/docs/screenshots/demo.gif)](specs/docs/public/screenshots/resolve_overload.mp4)
 
-Self-hosted resource-scheduling and capacity-planning:
+[Watch the walkthrough](https://kevinjohn.github.io/capacitylens/screenshots/demo.mp4) ·
+[Try locally](#try-it-in-two-minutes) ·
+[Install](https://kevinjohn.github.io/capacitylens/self-hosting/install.html) ·
+[Documentation](https://kevinjohn.github.io/capacitylens/)
 
-- **One shared schedule** — people down the side, days across the top, work and time off in between
-- **Instant overload visibility** — red days show who is over capacity before work is promised
-- **Your own server, one SQLite file** — Linux + Node 24 + same-machine HTTPS proxy; Export JSON
-  any time
+- **See who has room.** Compare confirmed work, tentative bookings and time off on one screen.
+- **Plan for a changing team.** Add freelancers and placeholders without per-seat fees.
+- **Keep your data.** Self-host with one SQLite file and no SaaS account. [GPL-3.0-or-later](LICENSE.md).
 
-<a href="specs/docs/public/screenshots/demo.mp4">
-  <img alt="A 60-second walkthrough of the CapacityLens demo: the schedule scrolls through 37 people in seven disciplines, an over-capacity day shows in red, a tentative booking is reassigned to a colleague, a free week is booked by dragging across three days, the schedule zooms out to four weeks, the Resources list moves to its second page and is searched, a client, a project and a person are added, the new person is booked onto the new project, and the Overview shows free days per person for the weeks ahead." src="specs/docs/screenshots/demo.gif">
-</a>
+## Try it in two minutes
 
-_60-second walkthrough recorded with fictional data ([demo](#try-it-in-two-minutes) ·
-[install guide](https://kevinjohn.github.io/capacitylens/self-hosting/install.html) ·
-[documentation](https://kevinjohn.github.io/capacitylens/))._
+With Docker on **64-bit x86** (`linux/amd64`), run the [published beta](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.104.1-beta) locally in one command.
+
+```bash
+docker run --rm -p 127.0.0.1:8787:8787 -e CAPACITYLENS_DEMO=1 ghcr.io/kevinjohn/capacitylens:0.104.1-beta
+```
+
+Open [localhost:8787](http://localhost:8787) and sign in with the details printed in your terminal.
+Find a red day and drag a booking to a teammate with room. Press **Ctrl+C** to stop the demo and
+discard your changes. The schedule uses fictional data.
+
+**On ARM64 or without Docker?** [Run the demo from source](#run-the-demo-from-source) or
+[install the native Linux beta](https://kevinjohn.github.io/capacitylens/self-hosting/install-without-docker.html).
+
+**What's in the beta?** The schedule, drag-and-drop and capacity overview are in `0.104.1-beta`.
+The [development version](ROADMAP.md#merged-ahead-of-plan) also has CSV and Excel import with
+preview, company switching, company language settings (English only) and the Owner's audit log.
+These features and the ARM64 Docker image are due in the next release.
+
+**Trying the beta?** [Send feedback](https://github.com/Kevinjohn/capacitylens/issues/new/choose).
+Tell us what you tried, what you expected and where you got stuck. Include your version and setup,
+leave out customer data and [report security issues privately](.github/SECURITY.md).
+
+### Run the demo from source
+
+With Node 24 (24.11.1 or later), Git and [pnpm](https://pnpm.io/installation) installed, run the
+development version (`main`) locally with disposable demo data that resets on restart.
+
+```bash
+git clone https://github.com/Kevinjohn/capacitylens.git
+cd capacitylens
+pnpm install --frozen-lockfile
+pnpm run dev:demo
+```
+
+Open the URL printed in your terminal and sign in with the development email and password shown
+there. The [demo guide](https://kevinjohn.github.io/capacitylens/getting-started/try-the-demo.html)
+walks through checking who's booked on a project and finding spare capacity across the team.
 
 ## Why it exists
 
@@ -54,9 +79,8 @@ one screen so you can see who has room and move work before it becomes a problem
 
 - **Not a task tracker or billing tool.** No tickets, deadlines, budgets, timesheets or hour-level
   scheduling. If you need Jira, use Jira — this is the view you check _before_ you open Jira.
-- **Not a SaaS migration suite.** You can import people, clients and projects from CSV files with
-  downloadable templates and a dry-run preview; full JSON import moves complete schedules between
-  CapacityLens installations.
+- **Not a SaaS migration suite.** JSON import moves complete schedules between CapacityLens
+  installations.
 
 ## When to choose CapacityLens — and when not to
 
@@ -83,22 +107,6 @@ cost.
 
 Outgrowing CapacityLens is a healthy outcome, not a failure. Export your data as JSON and graduate
 cleanly when the time comes.
-
-## Try it in two minutes
-
-With Node 24 (24.11.1 or later), Git and [pnpm](https://pnpm.io/installation) installed, run the full
-app locally with disposable demo data that resets on restart.
-
-```bash
-git clone https://github.com/Kevinjohn/capacitylens.git
-cd capacitylens
-pnpm install --frozen-lockfile
-pnpm run dev:demo
-```
-
-Open the URL printed in your terminal and sign in with the development email and password shown
-there. The [demo guide](https://kevinjohn.github.io/capacitylens/getting-started/try-the-demo.html)
-walks through checking who's booked on a project and finding spare capacity across the team.
 
 ## Get started & self-hosting
 
@@ -131,6 +139,16 @@ starts from a fresh-install baseline — check
 [Before you adopt](https://kevinjohn.github.io/capacitylens/getting-started/what-is-capacitylens.html#before-you-adopt).
 
 ## Architecture & contributing
+
+[![Validation including E2E](https://github.com/Kevinjohn/capacitylens/actions/workflows/validation.yml/badge.svg?branch=main)](https://github.com/Kevinjohn/capacitylens/actions/workflows/validation.yml?query=branch%3Amain)
+[![Frontend coverage](https://codecov.io/gh/Kevinjohn/capacitylens/branch/main/graph/badge.svg?flag=frontend)](https://app.codecov.io/gh/Kevinjohn/capacitylens/tree/main/apps/frontend/src)
+[![Backend coverage](https://codecov.io/gh/Kevinjohn/capacitylens/branch/main/graph/badge.svg?flag=backend)](https://app.codecov.io/gh/Kevinjohn/capacitylens/tree/main/apps/backend/app)
+[![CodeQL](https://github.com/Kevinjohn/capacitylens/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Kevinjohn/capacitylens/actions/workflows/codeql.yml?query=branch%3Amain)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Kevinjohn/capacitylens/badge)](https://scorecard.dev/viewer/?uri=github.com/Kevinjohn/capacitylens)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/14555/baseline)](https://www.bestpractices.dev/projects/14555)
+[![AdonisJS 7](https://img.shields.io/badge/AdonisJS-7-5a45ff)](https://adonisjs.com)
+[![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](.nvmrc)
+[![license: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE.md)
 
 React, TypeScript and Vite in the browser; AdonisJS 7 and Lucid over SQLite on the server (built on
 the [`oss-adonisjs-*`](https://github.com/Kevinjohn/oss-adonisjs-account-kit) package suite); a

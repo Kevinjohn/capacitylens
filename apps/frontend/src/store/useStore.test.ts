@@ -10,6 +10,7 @@ import {
   makeResourceDraft,
   updatePlanningFixtureSource,
 } from '@/test/fixtures'
+import { getStubPlanningTransport } from '@/test/planningTransportHandle'
 import { addDaysISO, getWeekday } from '@capacitylens/shared/lib/dateMath'
 import { formatDayMonth } from '@/lib/dateDisplay'
 import { resolveDateStyle } from './selectors'
@@ -114,6 +115,27 @@ describe('store scheduler UI', () => {
       expect(s().ui.originDate).toBe(addDaysISO(s().ui.focusDate, -PAST_BUFFER_DAYS))
     }
   )
+
+  it('uses the optional first-read focus once without changing today or later navigation', async () => {
+    const companyId = 'weekend-demo-company'
+    s().setCompanySummaries({ list: [{ id: companyId, name: 'Weekend demo', role: 'owner' }] })
+    updatePlanningFixtureSource(makeAppData({ companies: [makeCompany({ id: companyId })] }))
+    getStubPlanningTransport().setToday('2027-01-03')
+    getStubPlanningTransport().setInitialScheduleDate('2027-01-04')
+    s().setActiveCompany(companyId)
+    s().goToDate('2031-09-10')
+    await s().refreshPlanning()
+
+    expect(s().ui.focusDate).toBe('2027-01-04')
+    expect(s().planning.today).toBe('2027-01-03')
+    expect(s().planning.initialScheduleDate).toBeNull()
+
+    s().goToDate('2031-09-10')
+    await s().refreshPlanning({ fresh: true })
+    expect(s().ui.focusDate).toBe('2031-09-08')
+    s().goToToday()
+    expect(s().ui.focusDate).toBe('2026-12-28')
+  })
 
   it('the date format is company data and followed by the formatters', async () => {
     const companyId = s().activeCompanyId

@@ -125,6 +125,7 @@ export async function runDevelopmentStack({ demo = false, capture = false } = {}
       demoStorage = await createDisposableDemoStorage(resolvePortLane())
       Object.assign(apiEnvironment, {
         NODE_ENV: 'development',
+        CAPACITYLENS_DEMO: '1',
         HOST: '127.0.0.1',
         LOG_LEVEL: 'info',
         CAPACITYLENS_DB: demoStorage.databasePath,

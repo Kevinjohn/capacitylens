@@ -5,7 +5,7 @@ import db from '@adonisjs/lucid/services/db'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { DevelopmentBootstrapService } from '#services/development_bootstrap_service'
-import { seedForCurrentWeek } from '#database/seed_data/seed'
+import { seedForDemo } from '#database/seed_data/seed'
 import { InitialCompanyAccessService } from '#services/initial_company_access_service'
 import { APP_DATA_WRITE_ORDER, SCOPED_KEYS } from '@capacitylens/shared/types/entities'
 import { ProductRowService, type ProductRows } from '#services/product_row_service'
@@ -45,7 +45,7 @@ export class DisposableDemoService {
       if (await trx.from('memberships').first()) {
         throw new Error('Refusing demo seed: memberships already exist')
       }
-      const data = seedForCurrentWeek(capacitylens.fixedToday)
+      const data = seedForDemo(capacitylens.fixedToday)
       const company = data.companies.find((row) => row.id === 'a-studio')
       if (!company) throw new Error('Disposable demo company is missing')
       const rows: ProductRows = { companies: [company] }
