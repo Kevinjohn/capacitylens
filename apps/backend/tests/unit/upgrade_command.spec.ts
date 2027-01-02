@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -163,9 +164,8 @@ test.group('upgrade command', () => {
     try {
       const dbPath = join(root, 'live.db')
       const previous = scratchApp(root, {})
-      rmSync(join(previous, 'database/migrations/1791763238000_migrate_audit_events.ts'), {
-        force: true,
-      })
+      const migration = 'database/migrations/1791763238000_migrate_audit_events.ts'
+      rmSync(join(previous, migration), { force: true })
       const init = ace(previous, dbPath, 'app:upgrade')
       assert.equal(init.status, 0, init.output)
       const now = '2025-01-01T00:00:00.123Z'
@@ -197,6 +197,17 @@ test.group('upgrade command', () => {
           now
         )
         insert.run('third', 'other', null, 'unknown.operation', 'company', null, null, now, now)
+        insert.run(
+          'fourth',
+          'other',
+          'former-user',
+          'joining-policy.updated',
+          'company',
+          'company-id',
+          null,
+          now,
+          '2025-01-02T00:00:00.456Z'
+        )
       } finally {
         database.close()
       }
@@ -208,7 +219,7 @@ test.group('upgrade command', () => {
       try {
         assert.deepEqual(
           retained.prepare('SELECT id FROM audit_entries ORDER BY id').pluck().all(),
-          ['first', 'second', 'third']
+          ['first', 'fourth', 'second', 'third']
         )
         retained
           .prepare("UPDATE audit_entries SET operation = 'company.initialized' WHERE id = 'third'")
@@ -217,8 +228,21 @@ test.group('upgrade command', () => {
         retained.close()
       }
 
-      const retried = ace(appRoot, dbPath, 'app:upgrade')
+      // Rename an event in the live service to show that the conversion does not read it.
+      cpSync(join(appRoot, migration), join(previous, migration))
+      const liveNames = join(previous, 'app/services/audit_event.ts')
+      const renamed = readFileSync(liveNames, 'utf8').replace(
+        "'allocation.create_group'",
+        "'allocation.renamed_later'"
+      )
+      assert.include(renamed, 'allocation.renamed_later')
+      writeFileSync(liveNames, renamed)
+
+      const retried = ace(previous, dbPath, 'app:upgrade')
       assert.equal(retried.status, 0, retried.output)
+      const repeated = ace(previous, dbPath, 'app:upgrade')
+      assert.equal(repeated.status, 0, repeated.output)
+      assert.match(repeated.output, /Already up to date/)
       assert.notInclude(tables(dbPath), 'audit_entries')
       const migrated = new Database(dbPath, { readonly: true })
       try {
@@ -226,7 +250,9 @@ test.group('upgrade command', () => {
           .prepare(
             `SELECT scope_id, actor_id, action, subject_type, subject_id, recorded_at,
             json_extract(metadata, '$.legacyId') AS legacy_id, json_extract(metadata, '$.operation') AS operation,
-            json_extract(metadata, '$.changedFields') AS fields
+            json_extract(metadata, '$.changedFields') AS fields,
+            json_extract(metadata, '$.entity') AS entity,
+            json_extract(metadata, '$.legacyUpdatedAt') AS updated_at
           FROM audit_events ORDER BY legacy_id`
           )
           .raw()
@@ -242,6 +268,21 @@ test.group('upgrade command', () => {
             'first',
             'allocation.createGroup',
             '["allocations"]',
+            'planning',
+            now,
+          ],
+          [
+            'other',
+            'former-user',
+            'joining_policy.updated',
+            'company',
+            'company-id',
+            now,
+            'fourth',
+            'joining-policy.updated',
+            null,
+            'company',
+            '2025-01-02T00:00:00.456Z',
           ],
           [
             'other',
@@ -253,6 +294,8 @@ test.group('upgrade command', () => {
             'second',
             'identity.owner_recovery_issued',
             '["credential"]',
+            'user',
+            now,
           ],
           [
             'other',
@@ -264,6 +307,8 @@ test.group('upgrade command', () => {
             'third',
             'company.initialized',
             null,
+            'company',
+            now,
           ],
         ])
       } finally {
