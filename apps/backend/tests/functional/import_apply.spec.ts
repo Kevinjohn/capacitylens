@@ -1,4 +1,5 @@
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { ResourceFactory } from '#database/factories/resource_factory'
 import { CompanyPlanningRevisionFactory } from '#database/factories/company_planning_revision_factory'
 import { test } from '@japa/runner'
 import { createHash, randomUUID } from 'node:crypto'
@@ -246,6 +247,7 @@ test.group('beta import apply', (group) => {
     const { cookie, userId } = await resetAuthenticatedData(client, false)
     await createFixtureCompanyForOwner(userId, 'Wayne Enterprises', companyId)
     const linkedPerson = file.data.resources.find((row) => row.name === 'Nia Okafor')!
+    await ResourceFactory.merge({ id: linkedPerson.id, companyId, color: '#2d75da' }).create()
     await MemberResourceFactory.merge({
       companyId,
       userId,
