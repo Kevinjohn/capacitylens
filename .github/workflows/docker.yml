@@ -93,12 +93,16 @@ jobs:
       - name: Check disposable demo mode
         run: |
           set -euo pipefail
-          demo_id="$(docker run --rm --detach -p 127.0.0.1:8081:8787 -e CAPACITYLENS_DEMO=1 -e PORT=8787 "ghcr.io/kevinjohn/capacitylens:${CAPACITYLENS_VERSION}")"
+          demo_id="$(docker run --rm --detach -p 127.0.0.1:8787:8787 -e CAPACITYLENS_DEMO=1 "ghcr.io/kevinjohn/capacitylens:${CAPACITYLENS_VERSION}")"
           trap 'docker stop "$demo_id" >/dev/null 2>&1 || true' EXIT
           curl --fail --silent --show-error --retry 15 --retry-delay 2 --retry-all-errors \
-            http://127.0.0.1:8081/health/ready > /tmp/demo-ready.json
+            http://127.0.0.1:8787/health/ready > /tmp/demo-ready.json
           node -e "const r=JSON.parse(require('fs').readFileSync('/tmp/demo-ready.json')); if(r.isHealthy!==true) throw Error('Demo not ready')"
-          curl --fail --silent --show-error http://127.0.0.1:8081/ >/dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8787/ >/dev/null
+          # Sign in as a browser does: the Origin header is what the server compares with its own address.
+          curl --fail --silent --show-error --output /dev/null -X POST http://localhost:8787/api/v1/auth/session \
+            -H 'Content-Type: application/json' -H 'Origin: http://localhost:8787' -H 'Sec-Fetch-Site: same-origin' \
+            --data '{"email":"admin@admin.admin","password":"capacitylens-demo-2026"}'
       - name: Show failure diagnostics
         if: failure()
         run: |

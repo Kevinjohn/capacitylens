@@ -12,11 +12,15 @@ limited by the originating client address; signed-in requests are limited by use
 To try CapacityLens locally in 15 seconds with disposable demo data (no repository clone required):
 
 ```bash
-docker run --rm -p 8080:8787 -e CAPACITYLENS_DEMO=1 -e PORT=8787 ghcr.io/kevinjohn/capacitylens:X.Y.Z
+docker run --rm -p 8787:8787 -e CAPACITYLENS_DEMO=1 ghcr.io/kevinjohn/capacitylens:X.Y.Z
 ```
 
-Open `http://localhost:8080` and sign in with the development credentials printed in the container
+Open `http://localhost:8787` and sign in with the development credentials printed in the container
 output. Restarting the container resets the demo data.
+
+If port 8787 is taken, use another port on both sides and in `PORT`, for example
+`-p 9000:9000 -e PORT=9000`. Sign-in is refused when the address in the browser differs from the one
+the container prints.
 
 Use Docker Compose on a Linux host. You do not need the source code or a build. The published
 images are built for 64-bit x86 (`linux/amd64`) and 64-bit ARM (`linux/arm64`), which covers Apple
