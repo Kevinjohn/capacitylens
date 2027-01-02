@@ -13,31 +13,13 @@ import {
 } from '#tests/helpers/planning/functional_helpers'
 import { withSessionCookie } from '#tests/helpers/authenticated_data_fixture'
 import { sessionCookieHeader } from '#tests/helpers/identities'
+import { planningEventsUrl, readNextEvent } from '#tests/helpers/planning/event_stream'
 import app from '@adonisjs/core/services/app'
 import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import { firstError } from '#tests/helpers/http_errors'
 
 test.group('planning revision event stream', (group) => {
-  const eventsUrl = (id: string) =>
-    `http://127.0.0.1:${process.env.CAPACITYLENS_TEST_HTTP_PORT}/api/v1/companies/${id}/planning/events`
-
-  async function readNextEvent(
-    reader: ReadableStreamDefaultReader<Uint8Array>,
-    buffer: { text: string }
-  ): Promise<string> {
-    const decoder = new TextDecoder()
-    while (!buffer.text.includes('\n\n')) {
-      const chunk = await reader.read()
-      if (chunk.done) throw new Error('SSE stream closed before next event arrived.')
-      buffer.text += decoder.decode(chunk.value, { stream: true })
-    }
-    const boundary = buffer.text.indexOf('\n\n')
-    const frame = buffer.text.slice(0, boundary)
-    buffer.text = buffer.text.slice(boundary + 2)
-    return frame
-  }
-
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await resetPlanningFixture()
@@ -91,7 +73,7 @@ test.group('planning revision event stream', (group) => {
     const controller = new AbortController()
     cleanup(() => controller.abort())
 
-    const response = await fetch(eventsUrl(companyId), {
+    const response = await fetch(planningEventsUrl(companyId), {
       headers: {
         'cookie': sessionCookieHeader(cookie),
         'sec-fetch-site': 'same-origin',
@@ -161,7 +143,7 @@ test.group('planning revision event stream', (group) => {
     const controller = new AbortController()
     cleanup(() => controller.abort())
 
-    const response = await fetch(eventsUrl(companyId), {
+    const response = await fetch(planningEventsUrl(companyId), {
       headers: {
         'cookie': sessionCookieHeader(owner.cookie),
         'sec-fetch-site': 'same-origin',
@@ -217,7 +199,7 @@ test.group('planning revision event stream', (group) => {
     const editor = await signIn(client, 'editor')
     const editorController = new AbortController()
     cleanup(() => editorController.abort())
-    const editorRes = await fetch(eventsUrl(companyId), {
+    const editorRes = await fetch(planningEventsUrl(companyId), {
       headers: {
         'cookie': sessionCookieHeader(editor.cookie),
         'sec-fetch-site': 'same-origin',

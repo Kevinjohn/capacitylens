@@ -1,7 +1,6 @@
 import { inject } from '@adonisjs/core'
 import { MemberMutationService } from '#services/membership/member_mutation_service'
 import { MemberMutationRequestService } from '#services/membership/member_mutation_request_service'
-import { PlanningEventsService } from '#services/planning/planning_events_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { revokeMemberSessionsValidator } from '#validators/member'
 
@@ -10,16 +9,13 @@ import { revokeMemberSessionsValidator } from '#validators/member'
 export default class MemberSessionsController {
   #memberMutations: MemberMutationService
   #memberMutationRequests: MemberMutationRequestService
-  #planningEvents: PlanningEventsService
 
   constructor(
     memberMutations: MemberMutationService,
-    memberMutationRequests: MemberMutationRequestService,
-    planningEvents: PlanningEventsService
+    memberMutationRequests: MemberMutationRequestService
   ) {
     this.#memberMutations = memberMutations
     this.#memberMutationRequests = memberMutationRequests
-    this.#planningEvents = planningEvents
   }
 
   async destroy({ signIn, request, serialize }: HttpContext) {
@@ -38,7 +34,6 @@ export default class MemberSessionsController {
           userId,
         }),
     })
-    this.#planningEvents.closeForUser(userId)
     return serialize(result)
   }
 }

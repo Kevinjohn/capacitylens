@@ -3,7 +3,7 @@
 As an Owner or Admin, I want to end a member's sessions without changing their access so that the member must sign in again on each device.
 
 **Status:** Current
-**Access:** Owner or Admin with member-management authority. The target must be another manageable member; the current actor and Owner are ineligible. Active and suspended members can be targets.
+**Access:** Owner or Admin with member-management authority. The target must be another member they can manage in every company that member belongs to; the current actor and Owner are ineligible. Active and suspended members can be targets.
 **Entry:** Team & access → Members → Active or Suspended → More actions → Sign out everywhere
 **Documentation:** [Stop access](../../docs/admin/invite-teammates.md#stop-access)
 **Source:** [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx); [MemberConfirmations.tsx](../../../apps/frontend/src/components/team/MemberConfirmations.tsx)
@@ -12,7 +12,8 @@ As an Owner or Admin, I want to end a member's sessions without changing their a
 ## Acceptance criteria
 
 - **Sign out everywhere** appears in **More actions** for another manageable member, active or suspended, and asks **Sign this member out everywhere?** The confirm action is **Sign out everywhere**. The current actor and the Owner cannot be selected.
-- On confirmation, all the member's sessions end. Their next request asks them to sign in again; their membership and role stay unchanged. The action is refused while viewing as a member.
+- Sessions belong to the whole account. If the member also belongs to a company where the caller cannot manage them, the action is refused and no session ends.
+- On confirmation, all the member's sessions end, and live planning updates stop in every company. Their next request asks them to sign in again; their membership and role stay unchanged. The action is refused while viewing as a member.
 - A confirmed result shows a notice. A refusal shows its error. If the response is interrupted, the app refreshes member access and warns that another sign-out also ends any new sessions. The member list cannot confirm whether sessions ended.
 - The API returns the member ID and the number of sessions ended. Repeating a request with the same `X-Account-Operation-Id` and `Idempotency-Key` returns the original result without ending sessions again, if the caller can still manage members.
 

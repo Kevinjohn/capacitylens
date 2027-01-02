@@ -3,7 +3,7 @@
 As an Owner or Admin, I want to suspend a manageable member so that they immediately lose company access while their role and history remain intact.
 
 **Status:** Current
-**Access:** Owner or Admin with current member-management authority. Another manageable active member is required; the actor and Owner cannot be suspended.
+**Access:** Owner or Admin with current member-management authority. The target must be another active member they can manage in every company that member belongs to; the actor and Owner cannot be suspended.
 **Entry:** Team & access → Members → More actions → Suspend
 **Documentation:** [Stop access](../../docs/admin/invite-teammates.md#stop-access)
 **Source:** [MemberRow.tsx](../../../apps/frontend/src/components/team/MemberRow.tsx); [MemberConfirmations.tsx](../../../apps/frontend/src/components/team/MemberConfirmations.tsx)
@@ -11,7 +11,8 @@ As an Owner or Admin, I want to suspend a manageable member so that they immedia
 ## Acceptance criteria
 
 - **Suspend** appears in More actions for an eligible active member. It asks **Suspend this member?** with **Suspend** and **Cancel**. Cancel closes without changing membership.
-- Confirming signs the member out of all sessions in the same transaction, changes their status to suspended, keeps their role and history, and moves them to **Suspended**. They cannot restore access themselves.
+- Suspending ends sessions for the whole account. If the member also belongs to a company where the caller cannot manage them, the action is refused and nothing changes.
+- Confirming signs the member out of all sessions in the same transaction, stops their live planning updates in every company, changes their status to suspended, keeps their role and history, and moves them to **Suspended**. They cannot restore access themselves.
 - A successful change shows **Member access updated.** and refreshes the member lists. A refusal shows its error. An uncertain reply warns and reconciles authoritative access before another attempt. The Owner and current actor cannot be suspended.
 - Suspending does not grant or remove admission approval. If approval is also needed, use [Approve or decline company admission](../settings/US-SET-19-company-admission.md).
 
