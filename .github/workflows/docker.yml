@@ -70,6 +70,17 @@ jobs:
           node-version-file: .nvmrc
       - name: Check first sign-in, company setup and persistence across API recreation
         run: node scripts/release/docker/smoke-docker-compose.mjs
+      - name: Keep Caddy on the runner's loopback address
+        # GitHub's runners sometimes hold port 443 on another loopback address, which an all-address
+        # bind collides with. Compose reads this file by itself; only this job's ports change.
+        run: |
+          cat > docker-compose.override.yml <<'YAML'
+          services:
+            caddy:
+              ports: !override
+                - '127.0.0.1:80:80'
+                - '127.0.0.1:443:443'
+          YAML
       - name: Check HTTPS through the Caddy profile
         run: |
           set -euo pipefail
@@ -268,6 +279,17 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
+      - name: Keep Caddy on the runner's loopback address
+        # GitHub's runners sometimes hold port 443 on another loopback address, which an all-address
+        # bind collides with. Compose reads this file by itself; only this job's ports change.
+        run: |
+          cat > docker-compose.override.yml <<'YAML'
+          services:
+            caddy:
+              ports: !override
+                - '127.0.0.1:80:80'
+                - '127.0.0.1:443:443'
+          YAML
       - name: Run the published image without building
         env:
           ALREADY_PUBLISHED: ${{ needs.validated.outputs.present }}
