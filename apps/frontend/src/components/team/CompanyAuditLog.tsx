@@ -52,25 +52,29 @@ function describeEvent(event: AuditEvent): string {
     case 'company.demo_capture':
       return m.audit_activity_demo_capture()
     case 'allocation.create':
+    case 'allocation.duplicate':
       return m.audit_activity_allocation_created()
     case 'allocation.delete':
       return m.audit_activity_allocation_deleted()
     case 'allocation.create_group':
-      return m.audit_activity_allocation_group_created()
+      return m.audit_activity_allocations_repeated()
     case 'allocation.delete_group':
+      return m.audit_activity_allocations_deleted()
     case 'allocation.restore_group':
-    case 'allocation.duplicate':
+      return m.audit_activity_allocations_restored()
     case 'allocation.update':
     case 'allocation.reassign':
       return m.audit_activity_allocations_updated()
     case 'time_off.create':
     case 'time_off.repeat':
       return m.audit_activity_time_off_created()
-    case 'time_off.restore_group':
-    case 'time_off.delete_group':
     case 'time_off.update':
-    case 'time_off.delete':
       return m.audit_activity_time_off_updated()
+    case 'time_off.delete':
+    case 'time_off.delete_group':
+      return m.audit_activity_time_off_deleted()
+    case 'time_off.restore_group':
+      return m.audit_activity_time_off_restored()
     case 'settings.update':
       return m.audit_activity_settings_updated()
     case 'catalogue.create':
@@ -80,8 +84,9 @@ function describeEvent(event: AuditEvent): string {
     case 'catalogue.restore':
       return m.audit_activity_catalogue_restored()
     case 'catalogue.update':
-    case 'catalogue.delete':
       return m.audit_activity_catalogue_updated()
+    case 'catalogue.delete':
+      return m.audit_activity_catalogue_deleted()
     case 'resource.create':
       return m.audit_activity_resource_created()
     case 'resource.archive':
