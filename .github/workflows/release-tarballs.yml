@@ -46,7 +46,8 @@ jobs:
       - name: Assemble production runtime and release tarball
         run: |
           set -euo pipefail
-          pnpm --filter @capacitylens/backend deploy --prod --legacy --no-optional /tmp/capacitylens-deploy
+          # Inline, so a manual run can still rebuild a tag from before these flags were needed.
+          pnpm --config.blockExoticSubdeps=false --config.hoistWorkspacePackages=false --filter @capacitylens/backend deploy --prod --legacy --no-optional /tmp/capacitylens-deploy
           node scripts/release/build-release-archive.mjs \
             "$PWD" /tmp/capacitylens-deploy "$PWD/release-dist" "$RELEASE_TAG" "${{ matrix.arch }}"
       - name: Smoke-test extracted tarball

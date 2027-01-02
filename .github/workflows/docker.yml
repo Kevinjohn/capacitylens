@@ -23,11 +23,19 @@ concurrency:
 
 jobs:
   smoke:
-    name: Build and smoke standalone images
+    name: Build and smoke standalone images (${{ matrix.arch }})
     # A tag push runs this first and publication waits for it. A manual run without a tag stops here.
-    # A manual publication of an existing tag skips it; `publish` smokes its own build.
+    # A manual publication of an existing tag skips it; `images` smokes its own build.
     if: inputs.tag == ''
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
       # Disposable, isolated smoke fixture. Production refuses a plain-HTTP public address, so links
@@ -62,6 +70,17 @@ jobs:
           node-version-file: .nvmrc
       - name: Check first sign-in, company setup and persistence across API recreation
         run: node scripts/release/docker/smoke-docker-compose.mjs
+      - name: Keep Caddy on the runner's loopback address
+        # GitHub's runners sometimes hold port 443 on another loopback address, which an all-address
+        # bind collides with. Compose reads this file by itself; only this job's ports change.
+        run: |
+          cat > docker-compose.override.yml <<'YAML'
+          services:
+            caddy:
+              ports: !override
+                - '127.0.0.1:80:80'
+                - '127.0.0.1:443:443'
+          YAML
       - name: Check HTTPS through the Caddy profile
         run: |
           set -euo pipefail
@@ -91,9 +110,9 @@ jobs:
         run: docker compose --profile caddy down --volumes --remove-orphans
 
   # Images publish only after Validation succeeded on the push of the same tag, at the commit it
-  # names. A tag push reaches this job only after its own smoke passed; `publish` builds and smokes
+  # names. A tag push reaches this job only after its own smoke passed; `images` builds and smokes
   # the images it pushes on every event. A failed or missing Validation run stops publication here.
-  # Images that are already published skip the wait, so `publish` can re-run them without building.
+  # An image that is already published skips the wait, and `verify` runs it without building.
   validated:
     name: Require validation of the release tag
     needs: smoke
@@ -104,6 +123,8 @@ jobs:
       actions: read
       contents: read
       packages: read
+    outputs:
+      present: ${{ steps.images.outputs.present }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -134,12 +155,22 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: node scripts/release/require-release-validation.mjs
 
-  publish:
-    name: Publish release images
+  # Each architecture builds and smokes on its own runner and pushes `<version>-<arch>`. Nobody is
+  # told to use those tags: `publish` joins them under `<version>` once both have passed.
+  images:
+    name: Build and push the ${{ matrix.arch }} image
     needs: validated
     # A skipped smoke would otherwise skip this job too, so the dependency is stated outright.
-    if: ${{ !cancelled() && needs.validated.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.tag != '') }}
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.validated.result == 'success' && needs.validated.outputs.present != 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -154,49 +185,129 @@ jobs:
         with:
           ref: ${{ env.RELEASE_TAG }}
           persist-credentials: false
-      - name: Resolve the version and stop when its images are already published
-        id: version
-        env:
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REGISTRY_USER: ${{ github.actor }}
+      - name: Resolve the version
         run: |
           set -euo pipefail
           case "$RELEASE_TAG" in v[0-9]*) ;; *) echo "::error::$RELEASE_TAG is not a release tag."; exit 1;; esac
-          version="${RELEASE_TAG#v}"
           if ! grep -q 'ghcr.io/kevinjohn/capacitylens:' docker-compose.yml; then
             echo "::error::$RELEASE_TAG predates the single published image, so its Compose file cannot name it."
             exit 1
           fi
-          echo "CAPACITYLENS_VERSION=$version" >> "$GITHUB_ENV"
+          echo "CAPACITYLENS_VERSION=${RELEASE_TAG#v}-${{ matrix.arch }}" >> "$GITHUB_ENV"
           echo "VITE_CAPACITYLENS_BUILD_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
-          # Published image tags are never rebuilt or replaced.
-          # A registry error stops the job; only 'not found' or 'denied' counts as unpublished.
-          image="$(scripts/release/docker/published-image-state.sh "ghcr.io/kevinjohn/capacitylens:$version")"
-          if [ "$image" = present ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: Build and wait for readiness
-        if: steps.version.outputs.present != 'true'
         run: docker compose up --build --detach --wait --wait-timeout 180
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
       - name: Check first sign-in, company setup and persistence across API recreation
-        if: steps.version.outputs.present != 'true'
         run: node scripts/release/docker/smoke-docker-compose.mjs
-      - name: Publish the image
-        if: steps.version.outputs.present != 'true'
+      - name: Push the image for this architecture
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
         run: |
           set -euo pipefail
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
           docker push "ghcr.io/kevinjohn/capacitylens:${CAPACITYLENS_VERSION}"
-      - name: Run the published images without building
+      - name: Show failure diagnostics
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove disposable containers and volumes
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  publish:
+    name: Publish the release image
+    needs: images
+    if: ${{ !cancelled() && needs.images.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Join both architectures under the version tag
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
         run: |
           set -euo pipefail
-          # Start from an empty host: no containers, volumes or local images, as a new installation has.
-          docker compose down --volumes --remove-orphans --rmi all
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
+          image="ghcr.io/kevinjohn/capacitylens:${RELEASE_TAG#v}"
+          # Published version tags are never replaced. Ask again here: re-running a failed job reuses the
+          # answer `validated` gave earlier, and another run may have published the version since.
+          if [ "$(scripts/release/docker/published-image-state.sh "$image")" = present ]; then
+            echo "::notice::$image is already published and was left unchanged."
+            exit 0
+          fi
+          docker buildx imagetools create --tag "$image" "$image-amd64" "$image-arm64"
+
+  verify:
+    name: Run the published image (${{ matrix.arch }})
+    needs: [validated, publish]
+    # Runs after a publication, and on its own when the version was already published.
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.validated.outputs.present == 'true') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      APP_KEY: capacitylens-container-test-key-0123456789abcdef
+      CAPACITYLENS_PUBLIC_URL: https://localhost
+      WEB_PORT: '8080'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: Keep Caddy on the runner's loopback address
+        # GitHub's runners sometimes hold port 443 on another loopback address, which an all-address
+        # bind collides with. Compose reads this file by itself; only this job's ports change.
+        run: |
+          cat > docker-compose.override.yml <<'YAML'
+          services:
+            caddy:
+              ports: !override
+                - '127.0.0.1:80:80'
+                - '127.0.0.1:443:443'
+          YAML
+      - name: Run the published image without building
+        env:
+          ALREADY_PUBLISHED: ${{ needs.validated.outputs.present }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
+          export CAPACITYLENS_VERSION="${RELEASE_TAG#v}"
+          echo "CAPACITYLENS_VERSION=$CAPACITYLENS_VERSION" >> "$GITHUB_ENV"
+          # Releases up to 0.104.1-beta were published for amd64 only. A new publication must have both.
+          image="ghcr.io/kevinjohn/capacitylens:$CAPACITYLENS_VERSION"
+          manifest="$(docker manifest inspect "$image")"
+          if [ "$ALREADY_PUBLISHED" = true ] && ! grep -q '"architecture": "${{ matrix.arch }}"' <<<"$manifest"; then
+            echo "::notice::$image was published without ${{ matrix.arch }}."
+            exit 0
+          fi
+          # A fresh runner is an empty host: no containers, volumes or local images, as a new installation has.
           docker compose --profile caddy up --no-build --pull always --detach --wait --wait-timeout 180
           curl --fail --silent --show-error --insecure --retry 10 --retry-delay 2 --retry-all-errors \
             https://localhost/health/ready > /tmp/ready-https.json

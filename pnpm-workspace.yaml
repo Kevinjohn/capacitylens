@@ -9,6 +9,10 @@ engineStrict: true
 
 # Inject workspace build outputs so deployed dependencies remain self-contained.
 # Production packaging uses the reviewed legacy adapter for the pinned release-asset packages.
+# The Dockerfile and release-tarballs.yml run it with two pnpm defaults turned off, for that step
+# only: `blockExoticSubdeps`, which refuses our own release-asset URLs there although the frozen
+# install has already verified them, and `hoistWorkspacePackages`, which links unrelated workspace
+# projects into the artifact.
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
   - build
