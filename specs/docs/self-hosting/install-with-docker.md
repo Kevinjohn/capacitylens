@@ -75,7 +75,8 @@ can choose the address its requests are limited by.
 ## First start
 
 The container entrypoint runs `app:upgrade` automatically before starting the server. It creates a
-fresh database, or, when migrations are pending, backs up the existing database and runs them.
+fresh database, or, when migrations are pending, backs up the existing database and runs them. If
+the upgrade fails, the server does not start.
 
 Print the one-time setup link for the first person, open it, choose a password and create your
 company:
@@ -84,7 +85,9 @@ company:
 docker compose exec capacitylens node ace.js admission:bootstrap owner@example.com
 ```
 
-Check `/health/ready` through the public address before handing the service over.
+Check `/health/ready` through the public address before handing the service over. It answers HTTP 200
+when the service can use its database, even before a company exists; it does not check backups. See
+[Monitoring](/self-hosting/monitoring).
 
 ## Preserve and recover data
 

@@ -10,7 +10,7 @@ As a hosting operator, I want to confirm that the service keeps the Owner's chan
 
 ## Acceptance criteria
 
-- Check `/health/live` and `/health/ready` over the public HTTPS address. Investigate failed responses before proceeding. A healthy empty database does not prove that setup or a backup succeeded.
+- Check `/health/live` and `/health/ready` over the public HTTPS address. Investigate failed responses before proceeding. A healthy database with no company does not prove that setup or a backup succeeded.
 - Give the unused setup link privately to the first Owner. Once the company exists, have the Owner save a harmless schedule change. Restart the service, sign in again if required and verify the saved change is still there.
 - Check for a completed backup, keep a protected off-host copy and validate recovery on a separate path. If any check fails, keep the original data and resolve the failure before handover.
 - Verify email delivery if the team will rely on it. Agree who owns upgrades, backups, monitoring and mail. Give the Owner the public address, setup guide and a support contact.

@@ -212,103 +212,119 @@ test.group('company initialize command', () => {
     t.timeout(90000)
     const f = operatorFixture()
     const credentials = { email: 'bruce@wayne.example', password: 'native-first-owner-2026' }
+    // The production entry serves only a prepared database: first without a company, then with one.
+    const production = {
+      environment: {
+        NODE_ENV: 'production',
+        CAPACITYLENS_PUBLIC_URL: 'https://capacity.example.test',
+        CAPACITYLENS_ALLOW_RESET: 'false',
+      },
+    }
     try {
       assert.equal(f.command(['app:upgrade']).status, 0)
       const bootstrap = f.command(['admission:bootstrap', credentials.email])
       assert.equal(bootstrap.status, 0, bootstrap.output)
       const { url } = JSON.parse(bootstrap.stdout.trim()) as { url: string }
       const token = new URLSearchParams(new URL(url).hash.slice(1)).get('token')
-      await withOperatorServer(f, async (origin) => {
-        const accepted = await fetch(`${origin}/api/v1/invitations/acceptance`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
-          body: JSON.stringify({ token, password: credentials.password, name: 'Bruce Wayne' }),
-        })
-        assert.equal(accepted.status, 201, await accepted.text())
-      })
+      await withOperatorServer(
+        f,
+        async (origin) => {
+          const accepted = await fetch(`${origin}/api/v1/invitations/acceptance`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+            body: JSON.stringify({ token, password: credentials.password, name: 'Bruce Wayne' }),
+          })
+          assert.equal(accepted.status, 201, await accepted.text())
+        },
+        production
+      )
       const initialized = f.command(initializeArgs)
       assert.equal(initialized.status, 0, initialized.output)
       const { companyId } = JSON.parse(initialized.stdout.trim())
-      await withOperatorServer(f, async (origin) => {
-        const signin = await fetch(`${origin}/api/v1/auth/session`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
-          body: JSON.stringify(credentials),
-        })
-        assert.equal(signin.status, 200, await signin.text())
-        const cookie = signin.headers
-          .getSetCookie()
-          .map((value) => value.split(';', 1)[0])
-          .join('; ')
-        const me = await fetch(`${origin}/api/v1/auth/me`, { headers: { cookie } })
-        assert.equal(me.status, 200)
-        const companies = await fetch(`${origin}/api/v1/companies`, { headers: { cookie } })
-        assert.deepEqual(((await companies.json()) as { data: unknown }).data, [
-          {
-            id: companyId,
-            name: 'Wayne Enterprises',
-            role: 'owner',
-            permissions: [
-              'planning:read',
-              'planning:write',
-              'members:list',
-              'members:manage',
-              'invitations:manage',
-              'masquerade:use',
-              'resources:anonymise',
-              'ownership:transfer',
-              'audit:read',
-              'company:import',
-              'company:anonymise',
-              'company:language',
-            ],
-            canSeePrivateNames: true,
-            canSeeTimeOffNote: true,
-          },
-        ])
-        const planning = await fetch(
-          `${origin}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
-          {
-            headers: { cookie },
-          }
-        )
-        assert.equal(planning.status, 200)
-        const {
-          data: { data },
-        } = (await planning.json()) as {
-          data: {
+      await withOperatorServer(
+        f,
+        async (origin) => {
+          const signin = await fetch(`${origin}/api/v1/auth/session`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+            body: JSON.stringify(credentials),
+          })
+          assert.equal(signin.status, 200, await signin.text())
+          const cookie = signin.headers
+            .getSetCookie()
+            .map((value) => value.split(';', 1)[0])
+            .join('; ')
+          const me = await fetch(`${origin}/api/v1/auth/me`, { headers: { cookie } })
+          assert.equal(me.status, 200)
+          const companies = await fetch(`${origin}/api/v1/companies`, { headers: { cookie } })
+          assert.deepEqual(((await companies.json()) as { data: unknown }).data, [
+            {
+              id: companyId,
+              name: 'Wayne Enterprises',
+              role: 'owner',
+              permissions: [
+                'planning:read',
+                'planning:write',
+                'members:list',
+                'members:manage',
+                'invitations:manage',
+                'masquerade:use',
+                'resources:anonymise',
+                'ownership:transfer',
+                'audit:read',
+                'company:import',
+                'company:anonymise',
+                'company:language',
+              ],
+              canSeePrivateNames: true,
+              canSeeTimeOffNote: true,
+            },
+          ])
+          const planning = await fetch(
+            `${origin}/api/v1/companies/${encodeURIComponent(companyId)}/planning`,
+            {
+              headers: { cookie },
+            }
+          )
+          assert.equal(planning.status, 200)
+          const {
+            data: { data },
+          } = (await planning.json()) as {
             data: {
-              clients: { builtin: boolean }[]
-              companies: { weekStartsOn: number; workingDays: number[] }[]
+              data: {
+                clients: { builtin: boolean }[]
+                companies: { weekStartsOn: number; workingDays: number[] }[]
+              }
             }
           }
-        }
-        assert.deepEqual(data.companies[0]!.workingDays, [1, 2, 3, 4, 5])
-        assert.equal(data.companies[0]!.weekStartsOn, 1)
-        assert.lengthOf(data.clients, 1)
-        assert.equal(data.clients[0]!.builtin, true)
-        const modeResponse = await fetch(`${origin}/api/v1/masquerade`, { headers: { cookie } })
-        const modeBody = await modeResponse.text()
-        assert.equal(modeResponse.status, 200, modeBody)
-        const { data: mode } = JSON.parse(modeBody) as { data: { masqueradeToken?: unknown } }
-        assert.isString(mode.masqueradeToken)
-        const { seed } = await import('#database/seed_data/seed')
-        const { allocation } = await writeSmokeSchedule(
-          origin,
-          cookie,
-          companyId,
-          seed(),
-          mode.masqueradeToken as string
-        )
-        const persisted = f.inspect()
-        assert.equal(
-          persisted
-            .prepare('SELECT hours_per_day FROM allocations WHERE id = ?')
-            .get(allocation.id)!.hours_per_day,
-          7.5
-        )
-        persisted.close()
-      })
+          assert.deepEqual(data.companies[0]!.workingDays, [1, 2, 3, 4, 5])
+          assert.equal(data.companies[0]!.weekStartsOn, 1)
+          assert.lengthOf(data.clients, 1)
+          assert.equal(data.clients[0]!.builtin, true)
+          const modeResponse = await fetch(`${origin}/api/v1/masquerade`, { headers: { cookie } })
+          const modeBody = await modeResponse.text()
+          assert.equal(modeResponse.status, 200, modeBody)
+          const { data: mode } = JSON.parse(modeBody) as { data: { masqueradeToken?: unknown } }
+          assert.isString(mode.masqueradeToken)
+          const { seed } = await import('#database/seed_data/seed')
+          const { allocation } = await writeSmokeSchedule(
+            origin,
+            cookie,
+            companyId,
+            seed(),
+            mode.masqueradeToken as string
+          )
+          const persisted = f.inspect()
+          assert.equal(
+            persisted
+              .prepare('SELECT hours_per_day FROM allocations WHERE id = ?')
+              .get(allocation.id)!.hours_per_day,
+            7.5
+          )
+          persisted.close()
+        },
+        production
+      )
       assert.notEqual(f.command(initializeArgs).status, 0)
       const after = f.inspect()
       assert.equal(after.prepare('SELECT COUNT(*) AS n FROM companies').get()!.n, 1)
