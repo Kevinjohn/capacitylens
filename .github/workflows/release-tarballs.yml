@@ -35,14 +35,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          # The full name, so a branch called like the tag is never built in its place.
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Build application
         env:
           NODE_ENV: production
-          VITE_CAPACITYLENS_BUILD_SHA: ${{ github.sha }}
-        run: pnpm run build
+        # The checkout's commit: on a manual run `github.sha` is the branch the run started from.
+        run: VITE_CAPACITYLENS_BUILD_SHA="$(git rev-parse HEAD)" pnpm run build
       - name: Assemble production runtime and release tarball
         run: |
           set -euo pipefail
@@ -50,24 +51,27 @@ jobs:
           pnpm --config.blockExoticSubdeps=false --config.hoistWorkspacePackages=false --filter @capacitylens/backend deploy --prod --legacy --no-optional /tmp/capacitylens-deploy
           node scripts/release/build-release-archive.mjs \
             "$PWD" /tmp/capacitylens-deploy "$PWD/release-dist" "$RELEASE_TAG" "${{ matrix.arch }}"
-      - name: Smoke-test extracted tarball
-        env:
-          NODE_ENV: production
-          HOST: 127.0.0.1
-          PORT: '8787'
-          LOG_LEVEL: error
-          APP_URL: https://localhost
-          CAPACITYLENS_PUBLIC_URL: https://localhost
+      - name: Install the archive as the native guide describes
         run: |
           set -euo pipefail
-          mkdir -p /tmp/capacitylens-smoke
-          archive="release-dist/capacitylens-${RELEASE_TAG#v}-linux-${{ matrix.arch }}.tar.gz"
-          (cd release-dist && sha256sum --check "$(basename "$archive").sha256")
-          tar -xzf "$archive" -C /tmp/capacitylens-smoke
-          test -f /tmp/capacitylens-smoke/apps/backend/build/public/index.html
-          test -f /tmp/capacitylens-smoke/apps/backend/build/bin/server.js
-          test -f /tmp/capacitylens-smoke/packaging/release/capacitylens.service
-          (cd /tmp/capacitylens-smoke/apps/backend/build && APP_KEY="$(openssl rand -hex 32)" node ace.js --help >/dev/null)
+          archive="capacitylens-${RELEASE_TAG#v}-linux-${{ matrix.arch }}.tar.gz"
+          (cd release-dist && sha256sum --check "$archive.sha256")
+          sudo ln -sf "$(command -v node)" /usr/local/bin/node
+          sudo useradd --system --home /var/lib/capacitylens --shell /usr/sbin/nologin capacitylens
+          sudo install -d -o capacitylens -g capacitylens -m 0700 /var/lib/capacitylens /var/lib/capacitylens/backups
+          sudo mkdir -p /opt/capacitylens
+          sudo tar -xzf "release-dist/$archive" -C /opt/capacitylens
+          sed -e "s/^APP_KEY=$/APP_KEY=$(openssl rand -hex 32)/" -e 's#https://capacity.example.com#https://localhost#' \
+            /opt/capacitylens/packaging/release/capacitylens.env.example > /tmp/capacitylens.env
+          sudo install -o root -g root -m 0600 /tmp/capacitylens.env /etc/capacitylens.env
+          sudo cp /opt/capacitylens/packaging/release/capacitylens.service /etc/systemd/system/
+          sudo systemctl daemon-reload
+          cat /opt/capacitylens/RELEASE.json
+      - name: Check the installed service
+        run: node scripts/release/smoke-systemd.mjs
+      - name: Show failure diagnostics
+        if: failure()
+        run: sudo journalctl --unit capacitylens --no-pager --lines 100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-tarball-${{ matrix.arch }}
@@ -107,21 +111,20 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: release-artifacts
           merge-multiple: true
-      - name: Combine SHA-256 checksums and attach assets to release
-        run: |
-          set -euo pipefail
-          case "$RELEASE_TAG" in v[0-9]*) ;; *) echo "::error::$RELEASE_TAG is not a release tag."; exit 1;; esac
-          cd release-artifacts
-          cat ./*.sha256 | sort > SHA256SUMS.txt
-          sha256sum --check SHA256SUMS.txt
-          if ! gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --repo "${{ github.repository }}" --generate-notes --title "$RELEASE_TAG"
-          fi
-          gh release upload "$RELEASE_TAG" --repo "${{ github.repository }}" --clobber \
-            capacitylens-*.tar.gz SHA256SUMS.txt
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      # After a failed upload, re-run this job alone: it publishes the archives already tested. A
+      # new build has different bytes, which are refused once the release has a file of that name.
+      - name: Verify the tested archives and attach them to the release
+        run: node scripts/release/publish-release-archives.mjs release-artifacts

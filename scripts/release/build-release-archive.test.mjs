@@ -5,7 +5,11 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { buildReleaseArchive, releaseArchiveName } from './build-release-archive.mjs'
+import {
+  buildReleaseArchive,
+  releaseArchiveName,
+  resolveReleaseCommit,
+} from './build-release-archive.mjs'
 
 test('releaseArchiveName normalizes tag prefixes and architecture names', () => {
   assert.equal(
@@ -64,6 +68,13 @@ test('buildReleaseArchive creates a verified, self-contained runtime tarball', a
     `${actualSha}  capacitylens-0.104.0-beta-linux-x64.tar.gz\n`
   )
 
+  // Extracted by root, every entry belongs to root and the service user can open the directory.
+  const entries = execFileSync('tar', ['-tvzf', result.archivePath, '--numeric-owner'], {
+    encoding: 'utf8',
+  })
+  assert.match(entries, /^drwxr-xr-x 0\/0 .* \.\/$/m)
+  assert.doesNotMatch(entries, /^\S+ (?!0\/0 )/m)
+
   await mkdir(extracted, { recursive: true })
   execFileSync('tar', ['-xzf', result.archivePath, '-C', extracted])
 
@@ -92,4 +103,41 @@ test('buildReleaseArchive creates a verified, self-contained runtime tarball', a
   ]) {
     await assert.rejects(readFile(join(extracted, excluded)), { code: 'ENOENT' })
   }
+})
+
+test('a release is stamped with the checked-out commit, and a mismatch stops the build', async (t) => {
+  const repo = await mkdtemp(join(tmpdir(), 'capacitylens-release-identity-'))
+  t.after(() => rm(repo, { recursive: true, force: true }))
+  const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
+  const manifests = ['.', 'apps/backend', 'apps/frontend', 'packages/i18n', 'packages/shared']
+  const assets = join(repo, 'apps/backend/build/public/assets')
+  await mkdir(assets, { recursive: true })
+  for (const directory of manifests) {
+    await mkdir(join(repo, directory), { recursive: true })
+    await writeFile(join(repo, directory, 'package.json'), '{"version":"1.2.3"}\n')
+  }
+  git('init', '--quiet')
+  git('add', '.')
+  const identity = ['-c', 'user.name=Release test', '-c', 'user.email=release@example.test']
+  git(...identity, 'commit', '--quiet', '--message', 'Release 1.2.3')
+  const commit = git('rev-parse', 'HEAD')
+
+  // A manual run started from another branch reports that branch's commit here.
+  const dispatched = 'd'.repeat(40)
+  const previous = process.env.GITHUB_SHA
+  process.env.GITHUB_SHA = dispatched
+  t.after(() => {
+    if (previous === undefined) delete process.env.GITHUB_SHA
+    else process.env.GITHUB_SHA = previous
+  })
+  await writeFile(join(assets, 'index.js'), `const revision = '${dispatched}'\n`)
+  await assert.rejects(resolveReleaseCommit(repo, 'v1.2.3'), /does not carry commit/)
+  await writeFile(join(assets, 'index.js'), `const revision = '${commit}'\n`)
+  assert.equal(await resolveReleaseCommit(repo, 'v1.2.3'), commit)
+
+  await assert.rejects(
+    resolveReleaseCommit(repo, 'v1.2.4'),
+    /package.json is version 1.2.3, not v1.2.4/
+  )
+  assert.equal(await resolveReleaseCommit(repo, 'v0.0.0-smoke'), commit)
 })

@@ -46,6 +46,8 @@ sudo mkdir -p /opt/capacitylens
 sudo tar -xzf "capacitylens-${VERSION}-linux-${ARCH}.tar.gz" -C /opt/capacitylens
 ```
 
+`/opt/capacitylens/RELEASE.json` names the version, architecture and commit of the build you installed.
+
 If you prefer to build from source instead, clone the release tag, install the locked dependencies
 and run `pnpm run build`:
 

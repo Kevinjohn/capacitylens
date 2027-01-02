@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +12,42 @@ const RELEASE_PACKAGING_FILES = [
   'packaging/release/capacitylens.nginx.conf',
   'packaging/release/Caddyfile.example',
 ]
+
+/** The version a smoke build carries; it names no release, so the manifests are not compared. */
+const SMOKE_VERSION = 'v0.0.0-smoke'
+
+const RELEASE_MANIFESTS = [
+  'package.json',
+  'apps/backend/package.json',
+  'apps/frontend/package.json',
+  'packages/i18n/package.json',
+  'packages/shared/package.json',
+]
+
+/**
+ * The commit the checkout is at, after proving that the built web app carries it and that every
+ * manifest names the release. The checkout decides: a manual run's `GITHUB_SHA` names the branch it
+ * was started from, which need not be the selected tag's commit.
+ */
+export async function resolveReleaseCommit(repositoryRoot, version) {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: repositoryRoot,
+    encoding: 'utf8',
+  }).trim()
+  if (version !== SMOKE_VERSION) {
+    for (const manifest of RELEASE_MANIFESTS) {
+      const found = JSON.parse(await readFile(join(repositoryRoot, manifest), 'utf8')).version
+      if (found !== version.replace(/^v/, ''))
+        throw new Error(`${manifest} is version ${found}, not ${version}.`)
+    }
+  }
+  const assets = join(repositoryRoot, 'apps/backend/build/public/assets')
+  for (const name of await readdir(assets)) {
+    if (name.endsWith('.js') && (await readFile(join(assets, name), 'utf8')).includes(commit))
+      return commit
+  }
+  throw new Error(`The built web app does not carry commit ${commit}.`)
+}
 
 /** Build the canonical filename for a native Linux release archive. */
 export function releaseArchiveName(version, arch) {
@@ -65,7 +101,13 @@ export async function buildReleaseArchive({
     )
 
     await mkdir(outputDir, { recursive: true })
-    execFileSync('tar', ['-czf', archivePath, '-C', staging, '.'], { stdio: 'inherit' })
+    // Root extracts the archive and the service user reads it: a temporary directory is private to
+    // its creator, and the build user's numeric ID may belong to someone else on the host.
+    await chmod(staging, 0o755)
+    const rootOwned = ['--owner=0', '--group=0', '--numeric-owner']
+    execFileSync('tar', [...rootOwned, '-czf', archivePath, '-C', staging, '.'], {
+      stdio: 'inherit',
+    })
 
     const digest = createHash('sha256')
       .update(await readFile(archivePath))
@@ -94,7 +136,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     outputDir: resolve(outputDir),
     version,
     arch: arch || process.arch,
-    commit: process.env.GITHUB_SHA ?? '',
+    commit: await resolveReleaseCommit(resolve(repositoryRoot), version),
   })
   console.log(`Built ${result.archivePath} (${result.sha256})`)
 }
