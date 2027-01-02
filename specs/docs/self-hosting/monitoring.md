@@ -8,18 +8,26 @@ health endpoints for process supervision:
 
 | Endpoint | Meaning |
 | --- | --- |
-| `GET /health/live` | The process can answer HTTP. It does not prove the database or backups are ready. |
-| `GET /health/ready` | Checks database connectivity and uses the migration-journal result recorded at boot. A connection failure or recorded drift returns a failing status. |
+| `GET /health/live` | The process can answer HTTP. It does not use the database, so it says nothing about the database or backups. |
+| `GET /health/ready` | The service can use its database: a query succeeds and the migration check recorded at boot passed. Anything else answers HTTP 503. Send traffic only after this answers HTTP 200. |
 
-Keep health checks free of credentials and do not expose diagnostic internals publicly.
-Readiness does not inspect the live table schema or rerun the migration check. An empty database
-can pass readiness. Complete setup and verify an actual read and write before handover.
+Neither endpoint reports [backup health](#database-and-backups).
+
+Keep health checks free of credentials and do not expose diagnostic internals publicly. Both
+endpoints ignore any session cookie and never set one. Readiness does not inspect the live table
+schema or rerun the migration check. A prepared database with no company yet is ready. Complete
+setup and verify an actual read and write before handover.
+
+In production the service refuses to start, and neither endpoint answers, until
+`node ace.js app:upgrade` has recorded every migration in the release. The service never migrates
+the database itself.
 
 ## Database and backups
 
-Investigate readiness failures before restarting repeatedly. Check that the database file exists,
-its parent directory is writable by the service user, and `node ace.js app:upgrade` has run for the
-current release.
+Investigate readiness failures before restarting repeatedly. If the service stops at startup with
+`The database is not ready to serve`, check that `CAPACITYLENS_DB` names the intended database
+before running `node ace.js app:upgrade` on it: a mistyped path looks like a new, empty database.
+Check also that the parent directory exists and is writable by the service user.
 
 Check backup success independently: inspect the service logs for failed backups or retention
 errors, free disk space and directory permissions, then confirm a recent completed backup in

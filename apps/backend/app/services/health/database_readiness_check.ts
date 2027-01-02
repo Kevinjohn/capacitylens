@@ -6,8 +6,8 @@ import db from '@adonisjs/lucid/services/db'
 import SchemaDriftException from '#exceptions/schema_drift_exception'
 
 /**
- * Checks connectivity and the schema check boot recorded, without exposing failure details. An
- * empty database, where boot skips the check, is ready.
+ * Checks connectivity and the schema check boot recorded, without exposing failure details. A
+ * database boot did not check is not ready.
  */
 export class DatabaseReadinessCheck extends BaseCheck {
   name = 'Database health check (sqlite)'
@@ -23,6 +23,9 @@ export class DatabaseReadinessCheck extends BaseCheck {
       await db.rawQuery('select 1')
       const schema = this.#schemaIntegrity.readSchemaIntegrity()
       if (schema.kind === 'drift') throw schema.error
+      if (schema.kind === 'unchecked') {
+        throw new SchemaDriftException('the migration record was not checked at start-up')
+      }
       return Result.ok('Database and schema are ready')
     } catch (error) {
       // The public readiness report must not expose database paths or schema details, so the

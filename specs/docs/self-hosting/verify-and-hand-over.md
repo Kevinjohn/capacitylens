@@ -16,8 +16,8 @@ curl -fsS https://capacity.example.com/health/ready
 ```
 
 Liveness proves that the process answers. Readiness checks database connectivity and the
-migration-journal result recorded at boot. An empty database can pass. Investigate a failing
-response before handover and verify backups separately.
+migration-journal result recorded at boot. A database with no company yet can pass. Investigate a
+failing response before handover and verify backups separately.
 
 ## Set up the first Owner
 

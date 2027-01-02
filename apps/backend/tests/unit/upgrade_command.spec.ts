@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import type { Assert } from '@japa/assert'
 import {
   cpSync,
   existsSync,
@@ -43,7 +44,8 @@ test.group('upgrade command', () => {
         CAPACITYLENS_ALLOW_RESET: 'false',
         CAPACITYLENS_CREATE_ADMIN_ADMIN: 'false',
         CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: '',
-        CAPACITYLENS_PUBLIC_URL: 'http://127.0.0.1',
+        CAPACITYLENS_PUBLIC_URL: 'https://127.0.0.1',
+        CAPACITYLENS_CORS_ORIGIN: '',
       },
     })
     if (child.error) throw child.error
@@ -56,6 +58,19 @@ test.group('upgrade command', () => {
 
   const ace = (root: string, databasePath: string, name: string, backupDir?: string) =>
     runSubprocess(root, databasePath, ['ace.js', name], backupDir)
+
+  /** Boots the production web entry, which must refuse the database and exit by itself. */
+  function assertServerRefuses(assert: Assert, root: string, databasePath: string, reason: RegExp) {
+    const server = runSubprocess(root, databasePath, [
+      '--import=@poppinss/ts-exec',
+      'bin/server.ts',
+    ])
+    assert.equal(server.status, 1, server.output)
+    assert.match(server.output, reason)
+    assert.match(server.output, /Check that CAPACITYLENS_DB names the intended database/)
+    assert.match(server.output, /node ace\.js app:upgrade/)
+    assert.notMatch(server.output, /started HTTP server/)
+  }
 
   function journal(databasePath: string) {
     const database = new Database(databasePath, { readonly: true, fileMustExist: true })
@@ -112,6 +127,43 @@ test.group('upgrade command', () => {
       assert.equal(repeated.status, 0, repeated.output)
       assert.match(repeated.output, /Already up to date/)
       assert.lengthOf(journal(dbPath), shipped)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test('the production server refuses a database app:upgrade has not prepared', ({
+    assert,
+    test: testCase,
+  }) => {
+    testCase.timeout(90_000)
+    const root = mkdtempSync(join(tmpdir(), 'capacitylens-unprepared-'))
+    try {
+      const dbPath = join(root, 'live.db')
+      const unrecorded = /the migration record is missing/
+      assertServerRefuses(assert, appRoot, dbPath, unrecorded)
+      const emptyPath = join(root, 'empty.db')
+      writeFileSync(emptyPath, '')
+      assertServerRefuses(assert, appRoot, emptyPath, unrecorded)
+      assert.deepEqual(tables(emptyPath), [])
+      assertServerRefuses(assert, appRoot, join(root, 'no-such-directory/live.db'), /directory/)
+
+      const init = ace(appRoot, dbPath, 'app:upgrade')
+      assert.equal(init.status, 0, init.output)
+      const scratch = scratchApp(root, {
+        '209912310001_add_upgrade_table': `import { BaseSchema } from '@adonisjs/lucid/schema'\nexport default class extends BaseSchema { async up() { this.schema.createTable('upgrade_added', (table) => table.increments('id')) } }\n`,
+      })
+      assertServerRefuses(assert, scratch, dbPath, /209912310001_add_upgrade_table/)
+      assert.notInclude(tables(dbPath), 'upgrade_added')
+
+      const database = new Database(dbPath)
+      const { name } = database.prepare('SELECT name FROM adonis_schema ORDER BY id').get() as {
+        name: string
+      }
+      database.prepare('DELETE FROM adonis_schema WHERE name = ?').run(name)
+      database.close()
+      assertServerRefuses(assert, appRoot, dbPath, new RegExp(name))
+      assert.lengthOf(journal(dbPath), shipped - 1)
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

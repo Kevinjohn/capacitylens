@@ -7,6 +7,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, utimesSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { seedDataOwner, signedInAs } from '#tests/helpers/authenticated_data_fixture'
+import { signInThroughRoute } from '#tests/helpers/identities'
 import { BackupArchive } from '@kevinjohn/adonisjs-sqlite-backup'
 import type User from '#models/user'
 import { SchemaIntegrityService } from '#services/schema_integrity_service'
@@ -53,8 +54,12 @@ test.group('backup diagnostics', (group) => {
     )
   })
 
-  test('readiness issues one query per probe', async ({ client, assert, cleanup }) => {
-    await schemaIntegrity.rememberSchemaIntegrity()
+  test('probes read, refresh and write no session, with or without its cookie', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const { cookieHeader } = await signInThroughRoute(client, owner.email!)
     const queries: string[] = []
     const record = (query: { sql: string }) => queries.push(query.sql)
     const knex = db.connection().getWriteClient()
@@ -62,14 +67,66 @@ test.group('backup diagnostics', (group) => {
     cleanup(() => {
       knex.off('query', record)
     })
-    for (const probe of [1, 2]) {
-      const response = await client.visit('health.ready')
-      assert.equal(response.status(), 200, `probe ${probe}`)
+    const origin = `http://127.0.0.1:${env.get('PORT')}`
+    for (const [path, expected] of [
+      ['/health/live', []],
+      ['/health/ready', ['select 1']],
+    ] as const) {
+      for (const method of ['GET', 'HEAD']) {
+        for (const headers of [{}, { cookie: cookieHeader }]) {
+          const probe = `${method} ${path} ${Object.keys(headers).join()}`
+          queries.length = 0
+          const response = await fetch(`${origin}${path}`, { method, headers })
+          const body = await response.text()
+          assert.equal(response.status, 200, probe)
+          assert.equal(body === '', method === 'HEAD', probe)
+          assert.deepEqual(queries, [...expected], probe)
+          assert.deepEqual(response.headers.getSetCookie(), [], probe)
+          assert.isNotEmpty(response.headers.get('x-request-id'), probe)
+          assert.equal(response.headers.get('x-frame-options'), 'DENY', probe)
+          assert.equal(response.headers.get('cache-control'), 'no-store', probe)
+        }
+      }
     }
-    // The session middleware reads the caller's session row; every other query is the check's.
-    assert.deepEqual(
-      queries.filter((sql) => !sql.includes('`adonis_sessions`')),
-      ['select 1', 'select 1']
+    queries.length = 0
+    const me = await fetch(`${origin}/api/v1/auth/me`, { headers: { cookie: cookieHeader } })
+    assert.equal(me.status, 200)
+    assert.isTrue(queries.some((sql) => sql.includes('`adonis_sessions`')))
+  })
+
+  test('a lost database connection fails readiness but not liveness', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    recordRootLogger(cleanup, ['error'])
+    const driver = db.connection().getWriteClient().client
+    const acquireConnection = driver.acquireConnection
+    cleanup(() => {
+      driver.acquireConnection = acquireConnection
+    })
+    driver.acquireConnection = () => Promise.reject(new Error('PRIVATE_DATABASE_PATH_TOKEN'))
+    const live = await client.visit('health.live')
+    assert.equal(live.status(), 200)
+    assert.deepEqual(live.body(), { ok: true })
+    const ready = await client.visit('health.ready')
+    assert.equal(ready.status(), 503)
+    assert.isFalse(ready.body().isHealthy)
+    assert.equal(ready.body().checks[0].message, 'Database readiness check failed')
+    assert.notInclude(JSON.stringify(ready.body()), 'PRIVATE_DATABASE_PATH_TOKEN')
+  })
+
+  test('a database boot did not check is not ready', async ({ assert, cleanup }) => {
+    const calls = recordRootLogger(cleanup, ['error'])
+    const check = new DatabaseReadinessCheck({
+      readSchemaIntegrity: () => ({ kind: 'unchecked' }),
+    } as unknown as SchemaIntegrityService)
+    const result = await check.run()
+    assert.equal(result.status, 'error')
+    assert.equal(result.message, 'Database readiness check failed')
+    assert.equal(
+      (calls[0]!.args[0] as { reason: string }).reason,
+      'Database schema drift: the migration record was not checked at start-up'
     )
   })
 

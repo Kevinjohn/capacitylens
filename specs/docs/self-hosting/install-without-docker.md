@@ -97,9 +97,10 @@ See [Configuration](/self-hosting/configuration) for sign-in, mail, proxy and op
 
 ### 4. Upgrade the database and start the service
 
-Run the upgrade as the service user with the same environment file. It initialises a fresh database;
-for an existing database with pending migrations, it writes and verifies a pre-upgrade backup
-before running them.
+The service refuses to start until this upgrade has prepared the database named by
+`CAPACITYLENS_DB`. Run it as the service user with the same environment file. It initialises a fresh
+database; for an existing database with pending migrations, it writes and verifies a pre-upgrade
+backup before running them.
 
 ```bash
 sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
@@ -125,9 +126,9 @@ details. Do not expose the loopback application port publicly.
 ### 5. Open
 
 Check `https://capacity.example.com/health/ready`: it answers HTTP 200 with `"isHealthy":true`
-when the service is ready, and HTTP 503 when the database checks fail
-([Monitoring](/self-hosting/monitoring)). Print the one-time setup link for the Owner's
-email address:
+when the service can use its database, before any company exists, and HTTP 503 when the database
+checks fail. It does not check backups ([Monitoring](/self-hosting/monitoring)). Print the one-time
+setup link for the Owner's email address:
 
 ```bash
 sudo systemd-run --pipe --wait --collect --quiet --uid=capacitylens \
