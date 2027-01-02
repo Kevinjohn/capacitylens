@@ -84,12 +84,16 @@ async function main(directory) {
   )
   if (!releases.some((release) => release.tagName === tag))
     gh('release', 'create', tag, '--repo', repo, '--generate-notes', '--title', tag)
-  const { assets } = JSON.parse(gh('release', 'view', tag, '--repo', repo, '--json', 'assets'))
-  const uploads = selectUploads(digests, assets)
+  const readAssets = () =>
+    JSON.parse(gh('release', 'view', tag, '--repo', repo, '--json', 'assets')).assets
+  const uploads = selectUploads(digests, readAssets())
   if (uploads.length > 0) {
     const paths = uploads.map((name) => join(directory, name))
     gh('release', 'upload', tag, '--repo', repo, ...paths)
   }
+  // Read the release back, so the checksums below describe what GitHub serves.
+  const missing = selectUploads(digests, readAssets())
+  if (missing.length > 0) throw new Error(`The release is missing ${missing.join(', ')}.`)
   for (const [name, digest] of Object.entries(digests))
     console.log(`${uploads.includes(name) ? 'uploaded' : 'unchanged'}  ${digest}  ${name}`)
 }

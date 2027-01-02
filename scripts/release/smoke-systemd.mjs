@@ -47,6 +47,15 @@ await waitUntilReady()
 const live = await fetch(`${baseUrl}/health/live`, { headers: { connection: 'close' } })
 assert.equal(live.status, 200, 'The liveness probe failed')
 
+const page = await fetch(`${baseUrl}/`, { headers: { connection: 'close' } })
+assert.equal(page.status, 200, 'The web app did not open')
+const scripts = [...(await page.text()).matchAll(/src="([^"]+\.js)"/g)].map((match) => match[1])
+assert.ok(scripts.length > 0, 'The web app page names no script')
+for (const script of scripts) {
+  const response = await fetch(new URL(script, baseUrl), { headers: { connection: 'close' } })
+  assert.equal(response.status, 200, `${script} is missing`)
+}
+
 await runSmokeJourney({
   baseUrl,
   ace,

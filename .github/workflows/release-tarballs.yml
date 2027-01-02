@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag whose Linux tarballs to build and upload. Leave empty to run only the archive smoke build.
+        description: Existing release tag after v0.104.1-beta whose Linux tarballs to build and upload. Leave empty to run only the archive smoke build.
         required: false
         type: string
   push:
@@ -47,7 +47,6 @@ jobs:
       - name: Assemble production runtime and release tarball
         run: |
           set -euo pipefail
-          # Inline, so a manual run can still rebuild a tag from before these flags were needed.
           pnpm --config.blockExoticSubdeps=false --config.hoistWorkspacePackages=false --filter @capacitylens/backend deploy --prod --legacy --no-optional /tmp/capacitylens-deploy
           node scripts/release/build-release-archive.mjs \
             "$PWD" /tmp/capacitylens-deploy "$PWD/release-dist" "$RELEASE_TAG" "${{ matrix.arch }}"
@@ -81,7 +80,7 @@ jobs:
   validated:
     name: Require validation of the release tag
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && (github.event_name == 'push' || inputs.tag != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 130
     permissions:
@@ -104,7 +103,7 @@ jobs:
   publish:
     name: Upload tarballs to GitHub Release
     needs: [build, validated]
-    if: ${{ !cancelled() && needs.validated.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    if: ${{ !cancelled() && needs.validated.result == 'success' && (github.event_name == 'push' || inputs.tag != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

@@ -29,12 +29,16 @@ async function archives(t, overrides = {}) {
   return directory
 }
 
-test('both archives of the tagged commit pass and share one checksum list', async (t) => {
-  const directory = await archives(t)
-  const digests = await verifyReleaseArchives({ directory, tag, commit })
-  assert.deepEqual(Object.keys(digests), [arm64, x64, 'SHA256SUMS.txt'])
-  execFileSync('sha256sum', ['--check', '--strict', 'SHA256SUMS.txt'], { cwd: directory })
-})
+test(
+  'both archives of the tagged commit pass and share one checksum list',
+  { skip: process.platform !== 'linux' && 'Release archives are built with GNU tar on Linux.' },
+  async (t) => {
+    const directory = await archives(t)
+    const digests = await verifyReleaseArchives({ directory, tag, commit })
+    assert.deepEqual(Object.keys(digests), [arm64, x64, 'SHA256SUMS.txt'])
+    execFileSync('sha256sum', ['--check', '--strict', 'SHA256SUMS.txt'], { cwd: directory })
+  }
+)
 
 test('another commit, version or architecture, a bad checksum or a missing archive stops', async (t) => {
   const verify = async (directory) => verifyReleaseArchives({ directory, tag, commit })
