@@ -9,6 +9,10 @@ engineStrict: true
 
 # Inject workspace build outputs so deployed dependencies remain self-contained.
 # Production packaging uses the reviewed legacy adapter for the pinned release-asset packages.
+# `packaging:release:deploy` is the one command that runs it. It turns off two pnpm defaults for that
+# step only: `blockExoticSubdeps`, which refuses our own release-asset URLs there although the frozen
+# install has already verified them, and `hoistWorkspacePackages`, which links unrelated workspace
+# projects into the artifact.
 injectWorkspacePackages: true
 syncInjectedDepsAfterScripts:
   - build

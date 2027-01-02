@@ -19,8 +19,9 @@ Open `http://localhost:8080` and sign in with the development credentials printe
 output. Restarting the container resets the demo data.
 
 Use Docker Compose on a Linux host. You do not need the source code or a build. The published
-images are built for 64-bit x86 (`linux/amd64`); on another architecture,
-[build the images yourself](#build-the-images-yourself).
+images are built for 64-bit x86 (`linux/amd64`) and 64-bit ARM (`linux/arm64`), which covers Apple
+silicon and a Raspberry Pi running a 64-bit system. Releases up to `0.104.1-beta` are x86 only; for
+those, or on another architecture, [build the images yourself](#build-the-images-yourself).
 
 ## Configure the instance
 
