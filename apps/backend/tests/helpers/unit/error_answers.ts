@@ -36,6 +36,9 @@ export function context(error: unknown, routeName?: string) {
       result.status = status
       return this
     },
+    type() {
+      return this
+    },
     internalServerError(body: unknown) {
       result.status = 500
       result.body = body
