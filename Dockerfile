@@ -30,7 +30,7 @@ RUN NODE_ENV=production pnpm run build
 
 # Deployment runs in this disposable build stage, preserving the pinned release-asset packages.
 FROM build AS server-deploy
-RUN pnpm run packaging:release:deploy /runtime-deploy \
+RUN pnpm --config.blockExoticSubdeps=false --config.hoistWorkspacePackages=false --filter @capacitylens/backend deploy --prod --legacy --no-optional /runtime-deploy \
     && node scripts/release/docker/prepare-container-runtime.mjs /app /runtime-deploy /prod/backend \
     && cp scripts/release/docker/container-entrypoint.mjs /prod/backend/container-entrypoint.mjs
 

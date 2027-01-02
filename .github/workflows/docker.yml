@@ -218,6 +218,9 @@ jobs:
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Join both architectures under the version tag
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -226,6 +229,12 @@ jobs:
           set -euo pipefail
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
           image="ghcr.io/kevinjohn/capacitylens:${RELEASE_TAG#v}"
+          # Published version tags are never replaced. Ask again here: re-running a failed job reuses the
+          # answer `validated` gave earlier, and another run may have published the version since.
+          if [ "$(scripts/release/docker/published-image-state.sh "$image")" = present ]; then
+            echo "::notice::$image is already published and was left unchanged."
+            exit 0
+          fi
           docker buildx imagetools create --tag "$image" "$image-amd64" "$image-arm64"
 
   verify:
@@ -261,6 +270,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Run the published image without building
         env:
+          ALREADY_PUBLISHED: ${{ needs.validated.outputs.present }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REGISTRY_USER: ${{ github.actor }}
         run: |
@@ -268,6 +278,13 @@ jobs:
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "${REGISTRY_USER,,}" --password-stdin
           export CAPACITYLENS_VERSION="${RELEASE_TAG#v}"
           echo "CAPACITYLENS_VERSION=$CAPACITYLENS_VERSION" >> "$GITHUB_ENV"
+          # Releases up to 0.104.1-beta were published for amd64 only. A new publication must have both.
+          image="ghcr.io/kevinjohn/capacitylens:$CAPACITYLENS_VERSION"
+          manifest="$(docker manifest inspect "$image")"
+          if [ "$ALREADY_PUBLISHED" = true ] && ! grep -q '"architecture": "${{ matrix.arch }}"' <<<"$manifest"; then
+            echo "::notice::$image was published without ${{ matrix.arch }}."
+            exit 0
+          fi
           # A fresh runner is an empty host: no containers, volumes or local images, as a new installation has.
           docker compose --profile caddy up --no-build --pull always --detach --wait --wait-timeout 180
           curl --fail --silent --show-error --insecure --retry 10 --retry-delay 2 --retry-all-errors \
