@@ -506,7 +506,7 @@ test.group('member session revocation', (group) => {
       assert.equal(await stream.nextRevision(), 2)
     })
 
-    test(`${command.name} rolls back whole when its audit entry fails, and streams stay open`, async ({
+    test(`${command.name} rolls back whole after a late failure, and streams stay open`, async ({
       client,
       assert,
       cleanup,
@@ -518,17 +518,21 @@ test.group('member session revocation', (group) => {
       const caller = await signInThroughRoute(client, 'diana.prince@wayne.example')
       const target = await signInThroughRoute(client, 'clark.kent@wayne.example')
       const stream = await openPlanningStream(target.cookie, 'a-studio', cleanup)
-      // Only the product's own entry fails, after the Account Kit has deleted the sign-ins.
+      // The command fails as late as it can: after its own audit entry is written.
+      let written = false
       class FailingAudit extends AuditService {
         async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
-          if (args[1].action === command.action) throw new Error('audit unavailable')
-          return super.writeAudit(...args)
+          await super.writeAudit(...args)
+          if (args[1].action !== command.action) return
+          written = true
+          throw new Error('audit unavailable')
         }
       }
       swap(AuditService, new FailingAudit())
 
       const failed = await command.send(client, caller.cookie, people.editor.id)
       failed.assertStatus(500)
+      assert.isTrue(written)
       await assertSession(client, target.cookie, 200)
       assert.deepEqual(await readMemberships(people.editor.id), memberships)
       assert.equal(await readPlanningRevision('a-studio'), 1)

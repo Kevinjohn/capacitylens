@@ -126,7 +126,8 @@ yourself or the Owner this way.
 
 Both actions sign the person out of every company they belong to. If they also belong to a company
 where you cannot manage them, both are refused and nothing changes. Ask someone who can manage them
-in every one of those companies.
+in every one of those companies. Nobody can manage an Owner: if they own another company, its
+[ownership must be transferred](/owner/responsibilities#transfer-ownership) first.
 
 If the connection drops before the reply arrives, a warning says the sign-out could not be confirmed.
 The member list does not show sessions, so it cannot tell you either. You can select **Sign out
