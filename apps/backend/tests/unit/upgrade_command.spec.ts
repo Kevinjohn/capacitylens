@@ -45,6 +45,7 @@ test.group('upgrade command', () => {
         CAPACITYLENS_CREATE_ADMIN_ADMIN: 'false',
         CAPACITYLENS_BOOTSTRAP_ADMIN_PASSWORD: '',
         CAPACITYLENS_PUBLIC_URL: 'https://127.0.0.1',
+        CAPACITYLENS_CORS_ORIGIN: '',
       },
     })
     if (child.error) throw child.error

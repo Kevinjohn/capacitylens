@@ -217,6 +217,7 @@ test.group('company initialize command', () => {
       environment: {
         NODE_ENV: 'production',
         CAPACITYLENS_PUBLIC_URL: 'https://capacity.example.test',
+        CAPACITYLENS_CORS_ORIGIN: '',
         CAPACITYLENS_ALLOW_RESET: 'false',
       },
     }
