@@ -137,6 +137,15 @@ export const replies: Record<string, Exposure> = {
         fixture.cookie
       ).send(),
   },
+  'api.company_audit_events.index': {
+    write: false,
+    carries: [],
+    call: (fixture) =>
+      withSessionCookie(
+        fixture.client.visit('api.company_audit_events.index', { companyId }),
+        fixture.cookie
+      ).send(),
+  },
   'api.company_export.show': {
     write: false,
     carries: (testUser) => [

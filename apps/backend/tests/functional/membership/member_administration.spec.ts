@@ -91,8 +91,8 @@ test.group('company member administration', (group) => {
       errors: [{ code: 'E_IDEMPOTENCY_CONFLICT', message: 'Operation id already used.' }],
     })
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: 'a-studio', operation: 'member.role_changed', entity_id: editorId },
+      'audit_events',
+      { scope_id: 'a-studio', action: 'member.role_changed', subject_id: editorId },
       1
     )
     const unchanged = await signedInAs(client.visit('api.members.update', target), ownerUser)
@@ -190,9 +190,9 @@ test.group('company member administration', (group) => {
     assert.include(replayedMember, { role: 'viewer', status: 'active' })
     assert.lengthOf(
       await db
-        .from('audit_entries')
-        .where({ company_id: 'a-studio' })
-        .whereIn('operation', ['member.role_changed', 'member.status_changed']),
+        .from('audit_events')
+        .where({ scope_id: 'a-studio' })
+        .whereIn('action', ['member.role_changed', 'member.status_changed']),
       2
     )
     const receipts = await db
@@ -284,7 +284,7 @@ test.group('company member administration', (group) => {
       .first()
     assert.include(member, { role: 'editor', status: 'active' })
     await dbAssert.assertHas('company_planning_revisions', { company_id: 'a-studio', revision: 1 })
-    await dbAssert.assertMissing('audit_entries', { company_id: 'a-studio' })
+    await dbAssert.assertMissing('audit_events', { scope_id: 'a-studio' })
     assert.deepEqual(
       await db.from('request_receipts').where('scope_id', 'a-studio').orderBy('id'),
       receipts
@@ -364,7 +364,7 @@ test.group('company member administration', (group) => {
       user_id: editorId,
       role: 'editor',
     })
-    await dbAssert.assertMissing('audit_entries', { operation: 'member.role_changed' })
+    await dbAssert.assertMissing('audit_events', { action: 'member.role_changed' })
   })
 
   test('a stale but valid Admin session cannot create another company', async ({

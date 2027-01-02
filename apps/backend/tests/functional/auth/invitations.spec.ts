@@ -152,8 +152,8 @@ test.group('company invitations', (group) => {
       status: 'active',
     })
     assert.equal(await revision(), before + 1)
-    await dbAssert.assertHas('audit_entries', {
-      operation: 'invitation.accepted',
+    await dbAssert.assertHas('audit_events', {
+      action: 'invitation.accepted',
       actor_id: userId,
     })
     // Acceptance confirms the address and records the inviting Owner's approval, so the invitee
@@ -285,9 +285,9 @@ test.group('company invitations', (group) => {
     accepted.assertStatus(201)
     const userId = (accepted.body().data as { user: { id: string } }).user.id
     await dbAssert.assertMissing('memberships', { user_id: userId })
-    await dbAssert.assertMissing('audit_entries', {
+    await dbAssert.assertMissing('audit_events', {
       actor_id: userId,
-      operation: 'invitation.accepted',
+      action: 'invitation.accepted',
     })
   })
 
@@ -583,7 +583,7 @@ test.group('company invitations', (group) => {
       },
     })
     void fake
-    const audits = await db.from('audit_entries')
+    const audits = await db.from('audit_events')
     const before = await revision()
     const pending = invite(client, adminUser, invitee)
     try {
@@ -595,7 +595,7 @@ test.group('company invitations', (group) => {
       await dbAssert.assertCount('account_invitations', 0)
       assert.equal(mail.count(invitee), 0)
       assert.equal(await revision(), before)
-      assert.deepEqual(await db.from('audit_entries'), audits)
+      assert.deepEqual(await db.from('audit_events'), audits)
     } finally {
       barrier.release()
       await pending

@@ -164,8 +164,8 @@ test.group('account operation retries', (group) => {
     repeat.assertStatus(200)
     assert.deepEqual(repeat.body().data, first.body().data)
     await dbAssert.assertHas(
-      'audit_entries',
-      { operation: 'member.status_changed', entity_id: admin.id },
+      'audit_events',
+      { action: 'member.status_changed', subject_id: admin.id },
       1
     )
   })
@@ -212,6 +212,6 @@ test.group('account operation retries', (group) => {
       .send()
     fresh.assertStatus(403)
     assert.equal(codeOf(fresh), 'E_IDENTITY_AUTHORIZATION_DENIED')
-    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 1)
+    await dbAssert.assertHas('audit_events', { action: 'ownership.transferred' }, 1)
   })
 })

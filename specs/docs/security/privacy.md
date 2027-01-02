@@ -28,9 +28,15 @@ Invitation tokens are stored only as digests. When email delivery is configured,
 and never shown in the app; when email delivery is not configured, a newly created or resent
 invitation link is shown once to the issuing Owner or Admin and cannot be read back later.
 
-**Audit log.** Transactional audit rows record who changed which record and which fields, not the
-values. They remain in SQLite with the company data; database backups can contain them. Sign-in
-success, failure and throttling outcomes are not recorded in the application audit table.
+**Audit log.** CapacityLens keeps audit events in SQLite for 365 days. Database backups can
+contain them. Events record an action, time and company, the actor when known, and identifiers
+and field names where available. Planning changes record a request ID and the affected kinds of
+records. The log omits previous and new field values.
+
+Only the Owner can [review company activity](/using/team-access#review-company-activity) outside
+**View as member**. The reader shows selected company events. Personal credential changes and
+operator recovery events stay internal. Sign-in success, failure and throttling outcomes are
+outside this audit trail.
 
 **Backups.** Database backups contain the full database; protect them like the live data.
 

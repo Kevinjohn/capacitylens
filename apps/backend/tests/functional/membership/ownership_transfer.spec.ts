@@ -101,7 +101,7 @@ test.group('atomic ownership transfer', (group) => {
       user_id: ownerId,
       role: 'owner',
     })
-    await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
+    await dbAssert.assertMissing('audit_events', { action: 'ownership.transferred' })
   })
 
   test('swaps exactly one Owner, keeps both recovery links and replays the same receipt after demotion', async ({
@@ -174,17 +174,17 @@ test.group('atomic ownership transfer', (group) => {
       .send()
     differentCompany.assertStatus(409)
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: 'a-studio', operation: 'ownership.transferred' },
+      'audit_events',
+      { scope_id: 'a-studio', action: 'ownership.transferred' },
       1
     )
     await dbAssert.assertHas(
-      'audit_entries',
+      'audit_events',
       {
-        company_id: 'a-studio',
-        operation: 'ownership.transferred',
+        scope_id: 'a-studio',
+        action: 'ownership.transferred',
         actor_id: ownerId,
-        entity_id: adminId,
+        subject_id: adminId,
       },
       1
     )
@@ -362,7 +362,7 @@ test.group('atomic ownership transfer', (group) => {
     assert.deepEqual(otherActor.body(), {
       errors: [{ code: 'E_PASSWORD_CONFIRMATION_REQUIRED', message: 'Confirm this action again.' }],
     })
-    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 1)
+    await dbAssert.assertHas('audit_events', { action: 'ownership.transferred' }, 1)
     const reverseProof = await transferProof(client, adminCookie, ownerId)
     const reverse = () =>
       withSessionCookie(
@@ -378,7 +378,7 @@ test.group('atomic ownership transfer', (group) => {
     const replay = await reverse()
     replay.assertStatus(200)
     assert.deepEqual(replay.body().data, reversed.body().data)
-    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 2)
+    await dbAssert.assertHas('audit_events', { action: 'ownership.transferred' }, 2)
     await dbAssert.assertHas(
       'request_receipts',
       { scope_id: 'a-studio', command_id: command['x-account-operation-id'] },
@@ -442,7 +442,7 @@ test.group('atomic ownership transfer', (group) => {
       await dbAssert.assertMissing('request_receipts', {
         command_id: `ownership-fault-command-${suffix}`,
       })
-      await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
+      await dbAssert.assertMissing('audit_events', { action: 'ownership.transferred' })
     }
     await db.rawQuery(
       `CREATE TRIGGER fail_owner_promotion BEFORE UPDATE OF role ON memberships WHEN OLD.user_id = '${adminId}' AND NEW.role = 'owner' BEGIN SELECT RAISE(ABORT, 'forced promotion failure'); END`
@@ -455,7 +455,7 @@ test.group('atomic ownership transfer', (group) => {
       await db.rawQuery('DROP TRIGGER IF EXISTS fail_owner_promotion')
     }
     await db.rawQuery(
-      "CREATE TRIGGER fail_ownership_audit BEFORE INSERT ON audit_entries WHEN NEW.operation = 'ownership.transferred' BEGIN SELECT RAISE(ABORT, 'forced audit failure'); END"
+      "CREATE TRIGGER fail_ownership_audit BEFORE INSERT ON audit_events WHEN NEW.action = 'ownership.transferred' BEGIN SELECT RAISE(ABORT, 'forced audit failure'); END"
     )
     try {
       const failed = await tryTransfer('audit')
@@ -514,7 +514,7 @@ test.group('atomic ownership transfer', (group) => {
       user_id: adminId,
       role: 'owner',
     })
-    await dbAssert.assertHas('audit_entries', { operation: 'ownership.transferred' }, 1)
+    await dbAssert.assertHas('audit_events', { action: 'ownership.transferred' }, 1)
     assert.lengthOf(
       await db
         .from('request_receipts')
@@ -565,7 +565,7 @@ test.group('atomic ownership transfer', (group) => {
     await dbAssert.assertMissing('request_receipts', {
       command_id: 'ownership-broken-owner-command-0001',
     })
-    await dbAssert.assertMissing('audit_entries', { operation: 'ownership.transferred' })
+    await dbAssert.assertMissing('audit_events', { action: 'ownership.transferred' })
   })
 
   /** Sets the mail host and fakes the mailer; disposing restores both. */

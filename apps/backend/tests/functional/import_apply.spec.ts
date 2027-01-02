@@ -332,7 +332,7 @@ test.group('beta import apply', (group) => {
     const again = await apply(client, cookie, full, baseRevision, validProof)
     again.assertStatus(403)
     assert.equal(await revision(), baseRevision)
-    await dbAssert.assertMissing('audit_entries', { company_id: companyId, operation: 'import' })
+    await dbAssert.assertMissing('audit_events', { scope_id: companyId, action: 'import.applied' })
   })
 
   test('previews and applies changed data with stable IDs, links, one revision and one audit', async ({
@@ -372,7 +372,7 @@ test.group('beta import apply', (group) => {
       company_id: companyId,
       resource_id: linkedPerson.id,
     })
-    await dbAssert.assertHas('audit_entries', { company_id: companyId, operation: 'import' }, 1)
+    await dbAssert.assertHas('audit_events', { scope_id: companyId, action: 'import.applied' }, 1)
     assert.equal(await revision(), baseRevision + 1)
   })
 
@@ -545,7 +545,7 @@ test.group('beta import apply', (group) => {
     const full = await document()
     const before = await readState(companyId, true)
     const revisionBefore = await revision()
-    const auditsBefore = await db.from('audit_entries').where('company_id', companyId)
+    const auditsBefore = await db.from('audit_events').where('scope_id', companyId)
     const mutationsBefore = await db.from('planning_mutations').where('company_id', companyId)
     const firstClient = full.data.clients[0]
     if (!firstClient) throw new Error('The transfer fixture has no client.')
@@ -568,7 +568,7 @@ test.group('beta import apply', (group) => {
     assert.notProperty(Object.prototype, 'polluted')
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await revision(), revisionBefore)
-    assert.deepEqual(await db.from('audit_entries').where('company_id', companyId), auditsBefore)
+    assert.deepEqual(await db.from('audit_events').where('scope_id', companyId), auditsBefore)
     assert.deepEqual(
       await db.from('planning_mutations').where('company_id', companyId),
       mutationsBefore
@@ -599,7 +599,7 @@ test.group('beta import apply', (group) => {
       document: full,
     })
     await db.rawQuery(
-      "CREATE TRIGGER fail_transfer_audit BEFORE INSERT ON audit_entries WHEN NEW.operation = 'import' BEGIN SELECT RAISE(ABORT, 'forced transfer failure'); END"
+      "CREATE TRIGGER fail_transfer_audit BEFORE INSERT ON audit_events WHEN NEW.action = 'import.applied' BEGIN SELECT RAISE(ABORT, 'forced transfer failure'); END"
     )
     try {
       const failed = await apply(client, cookie, full, baseRevision, confirmationId)
@@ -617,7 +617,10 @@ test.group('beta import apply', (group) => {
         markerBefore
       )
       assert.equal(await revision(), baseRevision)
-      await dbAssert.assertMissing('audit_entries', { company_id: companyId, operation: 'import' })
+      await dbAssert.assertMissing('audit_events', {
+        scope_id: companyId,
+        action: 'import.applied',
+      })
       await dbAssert.assertHas('password_confirmations', { id: confirmationId, consumed_at: null })
     } finally {
       await db.rawQuery('DROP TRIGGER IF EXISTS fail_transfer_audit')

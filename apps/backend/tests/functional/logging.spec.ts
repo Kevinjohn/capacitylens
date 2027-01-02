@@ -190,7 +190,10 @@ test.group('general HTTP logging privacy', (group) => {
         }) as typeof child.log
       }
     )
-    await dbAssert.assertHas('audit_entries', { company_id: 'a-studio', operation: 'exampleData' })
+    await dbAssert.assertHas('audit_events', {
+      scope_id: 'a-studio',
+      action: 'company.example_data',
+    })
     assert.equal(result.status(), 201)
     assert.isUndefined(result.header('x-capacitylens-audit-warning'))
     assert.include(output, '"event":"http.request.logging_failed"')

@@ -49,7 +49,7 @@ test.group('password confirmation bindings', (group) => {
       .update({ role: 'admin' })
     await MembershipFactory.merge({ scopeId: companyId, userId: successor }).create()
     const { cookie: successorCookie } = await signInThroughRoute(client, successorEmail)
-    const auditBefore = await db.from('audit_entries').where('company_id', companyId)
+    const auditBefore = await db.from('audit_events').where('scope_id', companyId)
 
     const anonymise = await withSessionCookie(
       client.visit('api.company_anonymisations.store', { companyId }),
@@ -81,7 +81,7 @@ test.group('password confirmation bindings', (group) => {
 
     assert.deepEqual(await readState(companyId, true), before)
     assert.equal(await readPlanningRevision(), baseRevision)
-    await dbAssert.assertHas('audit_entries', { company_id: companyId }, auditBefore.length)
+    await dbAssert.assertHas('audit_events', { scope_id: companyId }, auditBefore.length)
     await dbAssert.assertHas('password_confirmations', { id: anonymiseProof, consumed_at: null }, 1)
     await dbAssert.assertHas('password_confirmations', { id: importProof, consumed_at: null }, 1)
     await dbAssert.assertHas('password_confirmations', { id: languageProof, consumed_at: null }, 1)

@@ -96,7 +96,7 @@ test.group('company initialize command', () => {
       const refused = f.command(initializeArgs)
       assert.notEqual(refused.status, 0, refused.output)
       const after = f.inspect()
-      for (const table of ['companies', 'memberships', 'audit_entries'])
+      for (const table of ['companies', 'memberships', 'audit_events'])
         assert.equal(after.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()!.n, 0)
       after.prepare('INSERT INTO account_transaction_lock (id, version) VALUES (1, 0)').run()
       after.close()
@@ -121,7 +121,7 @@ test.group('company initialize command', () => {
       const database = f.inspect()
       insertAdmittedUser(database)
       database.exec(
-        "CREATE TRIGGER fail_company_audit BEFORE INSERT ON audit_entries BEGIN SELECT RAISE(ABORT, 'private database detail'); END"
+        "CREATE TRIGGER fail_company_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'private database detail'); END"
       )
       database.close()
       const result = f.command(initializeArgs)
@@ -133,7 +133,7 @@ test.group('company initialize command', () => {
         'clients',
         'memberships',
         'company_planning_revisions',
-        'audit_entries',
+        'audit_events',
       ])
         assert.equal(inspect.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()!.n, 0)
       inspect.close()
@@ -257,6 +257,7 @@ test.group('company initialize command', () => {
               'masquerade:use',
               'resources:anonymise',
               'ownership:transfer',
+              'audit:read',
               'company:import',
               'company:anonymise',
               'company:language',
@@ -339,7 +340,7 @@ test.group('company initialize command', () => {
         'companies',
         'clients',
         'memberships',
-        'audit_entries',
+        'audit_events',
         'company_planning_revisions',
       ])
         assert.equal(after.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()!.n, 0)

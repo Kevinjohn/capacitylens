@@ -20,7 +20,7 @@ test.group('data routes', (group) => {
   group.setup(() => freshDatabase())
   group.each.setup(async () => {
     await db.from('account_member_resources').delete()
-    await db.from('audit_entries').delete()
+    await db.from('audit_events').delete()
     await db.from('company_getting_started_dismissals').delete()
   })
 
@@ -390,8 +390,8 @@ test.group('data routes', (group) => {
       .send()
     second.assertStatus(409)
     await dbAssert.assertHas(
-      'audit_entries',
-      { company_id: company.id, operation: 'exampleData' },
+      'audit_events',
+      { scope_id: company.id, action: 'company.example_data' },
       1
     )
   })

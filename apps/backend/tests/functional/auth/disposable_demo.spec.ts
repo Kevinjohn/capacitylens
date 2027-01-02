@@ -91,9 +91,9 @@ test.group('disposable development demo', (group) => {
     })
     await dbAssert.assertCount('company_planning_revisions', 1)
     await dbAssert.assertHas('company_planning_revisions', { revision: 1 })
-    await dbAssert.assertCount('audit_entries', 1)
-    await dbAssert.assertHas('audit_entries', {
-      operation: 'company.initialized',
+    await dbAssert.assertCount('audit_events', 1)
+    await dbAssert.assertHas('audit_events', {
+      action: 'company.initialized',
       actor_id: owner.id,
     })
     await dbAssert.assertHas('clients', { company_id: 'a-studio', builtin: true }, 1)
@@ -148,7 +148,7 @@ test.group('disposable development demo', (group) => {
   }) => {
     await createIdentity(email, { password })
     await db.rawQuery(
-      "CREATE TRIGGER reject_demo_audit BEFORE INSERT ON audit_entries BEGIN SELECT RAISE(ABORT, 'staged audit failure'); END"
+      "CREATE TRIGGER reject_demo_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'staged audit failure'); END"
     )
     try {
       await assert.rejects(() => disposableDemo.seedDisposableDemo(app), /staged audit failure/)
@@ -158,7 +158,7 @@ test.group('disposable development demo', (group) => {
         'allocations',
         'memberships',
         'company_planning_revisions',
-        'audit_entries',
+        'audit_events',
       ])
         await dbAssert.assertCount(table, 0)
     } finally {

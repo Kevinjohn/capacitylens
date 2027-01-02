@@ -59,7 +59,7 @@ export const baselineTables = [
   'users',
   'account_sessions',
   'rate_limits',
-  'audit_entries',
+  'audit_events',
   'memberships',
   'account_member_resources',
   'masquerade_modes',

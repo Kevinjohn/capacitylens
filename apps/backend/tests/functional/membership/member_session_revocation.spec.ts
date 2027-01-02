@@ -18,7 +18,11 @@ import { firstError } from '#tests/helpers/http_errors'
 import type User from '#models/user'
 import { AuditService } from '#services/audit_service'
 
-const revocation = { company_id: 'a-studio', operation: 'member.sessions.revoke', entity: 'member' }
+const revocation = {
+  scope_id: 'a-studio',
+  action: 'member.sessions.revoke',
+  subject_type: 'member',
+}
 
 test.group('member session revocation', (group) => {
   type Role = 'owner' | 'admin' | 'editor' | 'viewer'
@@ -122,9 +126,9 @@ test.group('member session revocation', (group) => {
       }
     }
     for (const [caller, target, status] of cases) {
-      const entry = { ...revocation, actor_id: people[caller].id, entity_id: people[target].id }
-      if (status === 200) await db.assertHas('audit_entries', entry, 1)
-      else await db.assertMissing('audit_entries', entry)
+      const entry = { ...revocation, actor_id: people[caller].id, subject_id: people[target].id }
+      if (status === 200) await db.assertHas('audit_events', entry, 1)
+      else await db.assertMissing('audit_events', entry)
     }
     // A member of another company is unknown here, and that company's Owner keeps their sessions.
     const foreign = await revoke(client, people.owner, people.outsider.id, 'b-studio').send()
@@ -164,14 +168,14 @@ test.group('member session revocation', (group) => {
     }
     await assertSession(client, caller.cookie, 200)
     await db.assertHas(
-      'audit_entries',
-      { ...revocation, actor_id: people.admin.id, entity_id: people.editor.id },
+      'audit_events',
+      { ...revocation, actor_id: people.admin.id, subject_id: people.editor.id },
       1
     )
     // The member did not change their own credentials, so no entry says they did.
-    await db.assertMissing('audit_entries', {
-      operation: 'identity.credentials_changed',
-      entity_id: people.editor.id,
+    await db.assertMissing('audit_events', {
+      action: 'identity.credentials_changed',
+      subject_id: people.editor.id,
     })
     // The target signs in again with their password.
     await signInThroughRoute(client, 'clark.kent@wayne.example')
@@ -198,12 +202,12 @@ test.group('member session revocation', (group) => {
     replay.assertStatus(200)
     assert.deepEqual(replay.body().data, revoked.body().data)
     await assertSession(client, later.cookie, 200)
-    await db.assertHas('audit_entries', { ...revocation, entity_id: people.editor.id }, 1)
+    await db.assertHas('audit_events', { ...revocation, subject_id: people.editor.id }, 1)
 
     const reused = await revoke(client, people.owner, people.viewer.id).headers(identity).send()
     reused.assertStatus(409)
     assert.equal(firstError(reused).code, 'E_IDEMPOTENCY_CONFLICT')
-    await db.assertMissing('audit_entries', { ...revocation, entity_id: people.viewer.id })
+    await db.assertMissing('audit_events', { ...revocation, subject_id: people.viewer.id })
   })
 
   test('the revocation rolls back with its audit entry', async ({ client, db, swap }) => {
@@ -221,7 +225,7 @@ test.group('member session revocation', (group) => {
     const failed = await revoke(client, people.owner, people.editor.id).send()
     failed.assertStatus(500)
     await assertSession(client, target.cookie, 200)
-    await db.assertMissing('audit_entries', { entity_id: people.editor.id })
+    await db.assertMissing('audit_events', { subject_id: people.editor.id })
   })
 
   test('view-as mode refuses the revocation and leaves the sessions', async ({
@@ -250,7 +254,7 @@ test.group('member session revocation', (group) => {
     refused.assertStatus(403)
     assert.equal(firstError(refused).code, 'E_MASQUERADE_ACTION_BLOCKED')
     await assertSession(client, target.cookie, 200)
-    await db.assertMissing('audit_entries', { ...revocation, entity_id: people.editor.id })
+    await db.assertMissing('audit_events', { ...revocation, subject_id: people.editor.id })
   })
 
   test('the route refuses a body and malformed identifiers without side effects', async ({
@@ -264,7 +268,7 @@ test.group('member session revocation', (group) => {
     withBody.assertStatus(422)
     const malformed = await revoke(client, people.owner, 'bad.id').send()
     malformed.assertStatus(422)
-    await db.assertMissing('audit_entries', { operation: revocation.operation })
+    await db.assertMissing('audit_events', { action: 'member.sessions.revoke' })
   })
   test('suspending a member ends their sessions with the change; restoring one keeps sessions', async ({
     client,
@@ -288,8 +292,8 @@ test.group('member session revocation', (group) => {
     }
     await assertSession(client, caller.cookie, 200)
     await db.assertHas(
-      'audit_entries',
-      { company_id: 'a-studio', operation: 'member.status_changed', entity_id: people.editor.id },
+      'audit_events',
+      { scope_id: 'a-studio', action: 'member.status_changed', subject_id: people.editor.id },
       1
     )
 

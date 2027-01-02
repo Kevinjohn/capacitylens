@@ -24,9 +24,18 @@ test.group('main seeder', () => {
         .run('Wayne Operations', company.id)
       database
         .prepare(
-          'INSERT INTO audit_entries (id,company_id,operation,entity,created_at,updated_at) VALUES (?,?,?,?,?,?)'
+          'INSERT INTO audit_events (recorded_at,action,outcome,source,actor_kind,scope_type,scope_id,metadata) VALUES (?,?,?,?,?,?,?,?)'
         )
-        .run('seed-survival', company.id, 'operator.note', 'installation', now, now)
+        .run(
+          now,
+          'operator.note',
+          'succeeded',
+          'capacitylens',
+          'operator',
+          'company',
+          company.id,
+          JSON.stringify({ legacyId: 'seed-survival' })
+        )
       const readRows = (source: ReturnType<typeof fixture.inspect>) =>
         Object.fromEntries(
           [
@@ -58,7 +67,9 @@ test.group('main seeder', () => {
       assert.equal(
         (
           after
-            .prepare('SELECT COUNT(*) AS count FROM audit_entries WHERE id = ?')
+            .prepare(
+              "SELECT COUNT(*) AS count FROM audit_events WHERE json_extract(metadata, '$.legacyId') = ?"
+            )
             .get('seed-survival') as { count: number }
         ).count,
         1

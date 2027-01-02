@@ -18,6 +18,7 @@ const GRANTS: Readonly<Record<Role, AccessGrant>> = {
       'company:import',
       'company:anonymise',
       'company:language',
+      'audit:read',
     ],
     canSeePrivateNames: true,
     canSeeTimeOffNote: true,

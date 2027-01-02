@@ -1,35 +1,32 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import AuditEntry from '#models/audit_entry'
-import { rowAttributes } from '#services/models/row_attributes'
+import { auditActions, auditLog, type AuditOperation } from '#services/audit_event'
 
 /** The audit trail, written in the caller's transaction. */
 export class AuditService {
-  /** Records one audit entry in the caller's transaction; `now` defaults to the current time. */
+  /** The caller owns retry detection. One account operation can affect several companies. */
   async writeAudit(
     trx: TransactionClientContract,
     input: {
       companyId: string
-      /** Null when no signed-in person acted, as for operator commands. */
       actorId: string | null
-      action: string
+      action: AuditOperation
       entity: string
       entityId: string
       fields: string[]
     },
     now = new Date().toISOString()
   ) {
-    await AuditEntry.create(
-      rowAttributes(AuditEntry, {
-        id: crypto.randomUUID(),
-        companyId: input.companyId,
-        actorId: input.actorId,
-        operation: input.action,
-        entity: input.entity,
-        entityId: input.entityId,
-        details: JSON.stringify({ changedFields: input.fields }),
-        createdAt: now,
-        updatedAt: now,
-      }),
+    await auditLog.record(
+      {
+        source: 'capacitylens',
+        action: auditActions[input.action],
+        outcome: 'succeeded',
+        recordedAt: now,
+        actor: input.actorId === null ? { kind: 'operator' } : { kind: 'user', id: input.actorId },
+        scope: { type: 'company', id: input.companyId },
+        subject: { type: input.entity, id: input.entityId },
+        metadata: { operation: input.action, changedFields: input.fields },
+      },
       { client: trx }
     )
   }

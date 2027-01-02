@@ -25,7 +25,7 @@ test.group('authenticated first company setup', (group) => {
     'clients',
     'memberships',
     'company_planning_revisions',
-    'audit_entries',
+    'audit_events',
   ]
 
   /** The fresh-install journey: the printed bootstrap link, accepted with a password. */
@@ -105,9 +105,9 @@ test.group('authenticated first company setup', (group) => {
     await dbAssert.assertCount('clients', 1)
     await dbAssert.assertHas('clients', { company_id: companyId, name: 'Internal', builtin: 1 })
     await dbAssert.assertHas('company_planning_revisions', { company_id: companyId, revision: 1 })
-    await dbAssert.assertHas('audit_entries', {
+    await dbAssert.assertHas('audit_events', {
       actor_id: userId,
-      operation: 'company.initialized',
+      action: 'company.initialized',
     })
     const planning = await signedInAs(client.visit('api.planning.show', { companyId }), user).send()
     planning.assertStatus(200)
@@ -328,7 +328,7 @@ test.group('authenticated first company setup', (group) => {
   }) => {
     const { cookie } = await acceptBootstrap(client)
     await db.rawQuery(
-      "CREATE TRIGGER fail_setup_audit BEFORE INSERT ON audit_entries BEGIN SELECT RAISE(ABORT, 'private detail'); END"
+      "CREATE TRIGGER fail_setup_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'private detail'); END"
     )
     const failed = await setUp(client, cookie)
     failed.assertStatus(500)

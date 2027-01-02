@@ -58,10 +58,10 @@ test.group('owner reset command', () => {
       const secondResult = JSON.parse(second.stdout.trim()) as { link: string }
       assert.notEqual(firstResult.link, secondResult.link)
       const inspect = f.inspect()
-      const audits = inspect.prepare('SELECT * FROM audit_entries').all()
+      const audits = inspect.prepare('SELECT * FROM audit_events').all()
       assert.lengthOf(audits, 2)
       assert.equal(audits[0]!.actor_id, null)
-      assert.equal(audits[0]!.operation, 'identity.owner_recovery_issued')
+      assert.equal(audits[0]!.action, 'identity.owner_recovery_issued')
       assert.notInclude(JSON.stringify(audits), firstResult.link.split('#token=').at(-1)!)
       assert.equal(inspect.prepare('SELECT password FROM users').get()!.password, 'old-credential')
       inspect.close()
@@ -110,14 +110,14 @@ test.group('owner reset command', () => {
       assert.equal(first.status, 0, first.output)
       const inspect = f.inspect()
       inspect.exec(
-        "CREATE TRIGGER fail_operator_audit BEFORE INSERT ON audit_entries BEGIN SELECT RAISE(ABORT, 'operator audit failed'); END"
+        "CREATE TRIGGER fail_operator_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(ABORT, 'operator audit failed'); END"
       )
       inspect.close()
       const failed = f.command(args)
       const after = f.inspect()
       assert.notEqual(failed.status, 0)
       assert.notInclude(failed.output, '/reset-password#token=')
-      assert.equal(after.prepare('SELECT COUNT(*) AS n FROM audit_entries').get()!.n, 1)
+      assert.equal(after.prepare('SELECT COUNT(*) AS n FROM audit_events').get()!.n, 1)
       after.close()
     } finally {
       f.cleanup()
@@ -184,14 +184,14 @@ test.group('owner reset command', () => {
         )
         .run('a-loft', 'bruce', 'owner', 'active', now, now)
       database.exec(
-        "CREATE TRIGGER fail_second_audit BEFORE INSERT ON audit_entries WHEN NEW.company_id='a-studio' BEGIN SELECT RAISE(ABORT, 'second audit failed'); END"
+        "CREATE TRIGGER fail_second_audit BEFORE INSERT ON audit_events WHEN NEW.scope_id='a-studio' BEGIN SELECT RAISE(ABORT, 'second audit failed'); END"
       )
       database.close()
       const result = f.command(args)
       assert.notEqual(result.status, 0)
       assert.notInclude(result.output, '/reset-password#token=')
       const inspect = f.inspect()
-      assert.equal(inspect.prepare('SELECT COUNT(*) AS n FROM audit_entries').get()!.n, 0)
+      assert.equal(inspect.prepare('SELECT COUNT(*) AS n FROM audit_events').get()!.n, 0)
       inspect.close()
     } finally {
       f.cleanup()
@@ -257,7 +257,7 @@ test.group('owner reset command', () => {
       assert.equal(
         inspect
           .prepare(
-            "SELECT COUNT(*) AS n FROM audit_entries WHERE operation='identity.credentials_changed'"
+            "SELECT COUNT(*) AS n FROM audit_events WHERE action='identity.credentials_changed'"
           )
           .get()!.n,
         1

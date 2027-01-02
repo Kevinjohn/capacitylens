@@ -1,6 +1,7 @@
 import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import { requestDeduplicator } from '@kevinjohn/adonisjs-request-deduplication'
+import { auditLog } from '#services/audit_event'
 
 /** Completed request receipts are kept this long; a client retries an operation within seconds. */
 export const REQUEST_RECEIPT_RETENTION_MS = 24 * 60 * 60_000
@@ -12,7 +13,7 @@ export const REQUEST_RECEIPT_RETENTION_MS = 24 * 60 * 60_000
 export const PLANNING_MUTATION_RETENTION_MS = 30 * 24 * 60 * 60_000
 
 /** Audit entries are kept this long, the same window as view-as events. */
-export const AUDIT_ENTRY_RETENTION_MS = 365 * 24 * 60 * 60_000
+export const AUDIT_ENTRY_RETENTION_MS = auditLog.config.defaultRetentionDays * 24 * 60 * 60_000
 
 /** One named maintenance task; `report` receives its failure. */
 export type MaintenanceTask = readonly [name: string, run: () => Promise<unknown>]
@@ -47,7 +48,12 @@ export class StorageMaintenanceService {
    */
   async pruneAuditEntries(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - AUDIT_ENTRY_RETENTION_MS).toISOString()
-    return Number(await db.from('audit_entries').where('created_at', '<', cutoff).delete())
+    const result = await auditLog.prune({
+      before: cutoff,
+      client: db.connection(),
+      recordReceipt: false,
+    })
+    return result.deletedCount
   }
 
   /**

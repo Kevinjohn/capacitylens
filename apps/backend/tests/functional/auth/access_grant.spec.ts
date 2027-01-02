@@ -17,6 +17,7 @@ test.group('company directory access grant', (group) => {
         'masquerade:use',
         'resources:anonymise',
         'ownership:transfer',
+        'audit:read',
         'company:import',
         'company:anonymise',
         'company:language',

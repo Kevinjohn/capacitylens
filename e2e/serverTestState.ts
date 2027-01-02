@@ -81,7 +81,7 @@ const companyTables = [
   'time_off',
   'closures',
   'memberships',
-  'audit_entries',
+  'audit_events',
   'company_planning_revisions',
   'planning_mutations',
   'account_member_resources',
@@ -134,7 +134,7 @@ export function prepareServerTemplate(target: ServerTarget): void {
     db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; BEGIN IMMEDIATE')
     try {
       db.exec(
-        "DELETE FROM audit_entries; DELETE FROM memberships; DELETE FROM companies WHERE id <> 'a-studio'"
+        "DELETE FROM audit_events; DELETE FROM memberships; DELETE FROM companies WHERE id <> 'a-studio'"
       )
       bindFixtureOwner(db)
       db.exec(

@@ -301,6 +301,8 @@ Team access lists query the server for each scope and search. The [member manage
 covers the member directory and the independent numbered member and invitation lists.
 See [Find a company member](team/US-TEAM-17-browse-members.md) and
 [Find an outstanding invitation](team/US-TEAM-18-browse-invitations.md).
+[Audit log](team/US-TEAM-19-audit-log.md) is read-only for the active Owner outside View as member.
+It loads older activity in batches of 25, using a cursor and no search.
 [Admission requests](team/US-TEAM-16-review-admission-requests.md) use cursor navigation. See [decision gaps](GAPS.md#further-behaviour-to-reconcile) for exceptions to the
 standing pagination decision.
 

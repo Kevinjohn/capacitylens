@@ -154,6 +154,126 @@ test.group('upgrade command', () => {
     }
   })
 
+  test('upgrade preserves audit history and can retry a refused conversion', ({
+    assert,
+    test: testCase,
+  }) => {
+    testCase.timeout(90_000)
+    const root = mkdtempSync(join(tmpdir(), 'capacitylens-audit-upgrade-'))
+    try {
+      const dbPath = join(root, 'live.db')
+      const previous = scratchApp(root, {})
+      rmSync(join(previous, 'database/migrations/1791763238000_migrate_audit_events.ts'), {
+        force: true,
+      })
+      const init = ace(previous, dbPath, 'app:upgrade')
+      assert.equal(init.status, 0, init.output)
+      const now = '2025-01-01T00:00:00.123Z'
+      const database = new Database(dbPath)
+      try {
+        const insert = database.prepare(
+          'INSERT INTO audit_entries (id, company_id, actor_id, operation, entity, entity_id, details, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)'
+        )
+        insert.run(
+          'first',
+          'deleted-company',
+          'former-user',
+          'allocation.createGroup',
+          'planning',
+          'request-id',
+          '{"changedFields":["allocations"]}',
+          now,
+          now
+        )
+        insert.run(
+          'second',
+          'other',
+          null,
+          'identity.owner_recovery_issued',
+          'user',
+          'owner',
+          '{"changedFields":["credential"]}',
+          now,
+          now
+        )
+        insert.run('third', 'other', null, 'unknown.operation', 'company', null, null, now, now)
+      } finally {
+        database.close()
+      }
+
+      const refused = ace(appRoot, dbPath, 'app:upgrade')
+      assertSafeFailure(assert, refused, /Unmapped audit operation/)
+      assert.notInclude(tables(dbPath), 'audit_events')
+      const retained = new Database(dbPath)
+      try {
+        assert.deepEqual(
+          retained.prepare('SELECT id FROM audit_entries ORDER BY id').pluck().all(),
+          ['first', 'second', 'third']
+        )
+        retained
+          .prepare("UPDATE audit_entries SET operation = 'company.initialized' WHERE id = 'third'")
+          .run()
+      } finally {
+        retained.close()
+      }
+
+      const retried = ace(appRoot, dbPath, 'app:upgrade')
+      assert.equal(retried.status, 0, retried.output)
+      assert.notInclude(tables(dbPath), 'audit_entries')
+      const migrated = new Database(dbPath, { readonly: true })
+      try {
+        const rows = migrated
+          .prepare(
+            `SELECT scope_id, actor_id, action, subject_type, subject_id, recorded_at,
+            json_extract(metadata, '$.legacyId') AS legacy_id, json_extract(metadata, '$.operation') AS operation,
+            json_extract(metadata, '$.changedFields') AS fields
+          FROM audit_events ORDER BY legacy_id`
+          )
+          .raw()
+          .all()
+        assert.deepEqual(rows, [
+          [
+            'deleted-company',
+            'former-user',
+            'allocation.create_group',
+            'planning',
+            'request-id',
+            now,
+            'first',
+            'allocation.createGroup',
+            '["allocations"]',
+          ],
+          [
+            'other',
+            null,
+            'identity.owner_recovery_issued',
+            'user',
+            'owner',
+            now,
+            'second',
+            'identity.owner_recovery_issued',
+            '["credential"]',
+          ],
+          [
+            'other',
+            null,
+            'company.initialized',
+            null,
+            null,
+            now,
+            'third',
+            'company.initialized',
+            null,
+          ],
+        ])
+      } finally {
+        migrated.close()
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   test('upgrade refuses a database missing a shipped migration record', ({
     assert,
     test: testCase,

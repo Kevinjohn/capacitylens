@@ -164,6 +164,7 @@ test.group('password sign-in and sessions', (group) => {
     db: dbAssert,
   }) => {
     const userId = await owner()
+    await createFixtureCompanyForOwner(userId, 'Stark Industries', 'a-loft')
     const laptop = await signInThroughRoute(client, email, password)
     const phone = await signInThroughRoute(client, email, password)
     const wrong = await withSessionCookie(client.visit('api.password.update'), laptop.cookie)
@@ -194,10 +195,17 @@ test.group('password sign-in and sessions', (group) => {
     await signInThroughRoute(client, email, 'Q7v!m2Za')
     const stored = await db.from('users').where('id', userId).select('password').first()
     assert.match(String(stored?.password), /^\$(scrypt|argon2|bcrypt)/)
-    assert.deepInclude(
-      await db.from('audit_entries').where('operation', 'identity.credentials_changed').first(),
-      { company_id: companyId, actor_id: userId }
+    await dbAssert.assertHas(
+      'audit_events',
+      { scope_id: companyId, action: 'identity.credentials_changed', actor_id: userId },
+      1
     )
+    await dbAssert.assertHas(
+      'audit_events',
+      { scope_id: 'a-loft', action: 'identity.credentials_changed', actor_id: userId },
+      1
+    )
+    await dbAssert.assertHas('audit_events', { action: 'identity.credentials_changed' }, 2)
   })
 
   test('a new password is screened offline for common, email and product terms', async ({
@@ -311,7 +319,7 @@ test.group('password sign-in and sessions', (group) => {
       if (request.request.url().endsWith('/getting-started')) await barrier.pause()
       return resolved
     }
-    const audits = await db.from('audit_entries')
+    const audits = await db.from('audit_events')
     const revisions = await db.from('company_planning_revisions')
     const pending = dismiss(client, cookie)
     try {
@@ -321,7 +329,7 @@ test.group('password sign-in and sessions', (group) => {
       const refused = await pending
       refused.assertStatus(401)
       assert.lengthOf(await dismissals(), 0)
-      assert.deepEqual(await db.from('audit_entries'), audits)
+      assert.deepEqual(await db.from('audit_events'), audits)
       assert.deepEqual(await db.from('company_planning_revisions'), revisions)
     } finally {
       barrier.release()

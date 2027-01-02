@@ -183,27 +183,47 @@ export class AllocationSchema extends BaseModel {
   declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
 }
 
-export class AuditEntrySchema extends BaseModel {
-  static $columns = ['actorId', 'companyId', 'createdAt', 'details', 'entity', 'entityId', 'id', 'operation', 'updatedAt'] as const
-  $columns = AuditEntrySchema.$columns
+export class AuditEventSchema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIncarnation', 'actorKind', 'effectiveActorId', 'effectiveActorIncarnation', 'id', 'masqueradeAccess', 'masqueradeModeId', 'metadata', 'operationId', 'outcome', 'recordedAt', 'requestId', 'scopeId', 'scopeType', 'source', 'subjectId', 'subjectType'] as const
+  $columns = AuditEventSchema.$columns
+  @column()
+  declare action: string
   @column()
   declare actorId: string | null
   @column()
-  declare companyId: string
+  declare actorIncarnation: string | null
   @column()
-  declare createdAt: import('@capacitylens/shared/types/entities').ISOTimestamp
+  declare actorKind: string
   @column()
-  declare details: unknown | null
+  declare effectiveActorId: string | null
   @column()
-  declare entity: string
-  @column()
-  declare entityId: string | null
+  declare effectiveActorIncarnation: string | null
   @column({ isPrimary: true })
-  declare id: string
+  declare id: number
   @column()
-  declare operation: string
+  declare masqueradeAccess: string | null
   @column()
-  declare updatedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
+  declare masqueradeModeId: string | null
+  @column()
+  declare metadata: unknown
+  @column()
+  declare operationId: string | null
+  @column()
+  declare outcome: string
+  @column()
+  declare recordedAt: import('@capacitylens/shared/types/entities').ISOTimestamp
+  @column()
+  declare requestId: string | null
+  @column()
+  declare scopeId: string | null
+  @column()
+  declare scopeType: string | null
+  @column()
+  declare source: string
+  @column()
+  declare subjectId: string | null
+  @column()
+  declare subjectType: string | null
 }
 
 export class ClientSchema extends BaseModel {

@@ -156,7 +156,7 @@ test.group('independent typed planning operations', (group) => {
     ).send()
     assert.equal(snapshot.body().data.revision, 0)
     await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
-    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
+    await dbAssert.assertMissing('audit_events', { scope_id: companyId, subject_type: 'planning' })
   })
 
   test('archives and restores catalogue and resource rows by their same stable IDs', async ({
@@ -227,11 +227,11 @@ test.group('independent typed planning operations', (group) => {
         mutation_id: mutationId,
         revision: index + 1,
       })
-      await dbAssert.assertHas('audit_entries', {
-        company_id: companyId,
-        entity: 'planning',
-        entity_id: mutationId,
-        operation: transition.operation,
+      await dbAssert.assertHas('audit_events', {
+        scope_id: companyId,
+        subject_type: 'planning',
+        subject_id: mutationId,
+        action: transition.operation,
       })
     }
 
@@ -244,7 +244,7 @@ test.group('independent typed planning operations', (group) => {
     ).send()
     assert.equal(snapshot.body().data.revision, 4)
     await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 4)
-    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 4)
+    await dbAssert.assertHas('audit_events', { scope_id: companyId, subject_type: 'planning' }, 4)
   })
 
   test('missing targets and same-state lifecycle transitions keep their refusal codes', async ({
@@ -294,7 +294,7 @@ test.group('independent typed planning operations', (group) => {
     ).send()
     assert.equal(snapshot.body().data.revision, 1)
     await dbAssert.assertHas('planning_mutations', { company_id: companyId }, 1)
-    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 1)
+    await dbAssert.assertHas('audit_events', { scope_id: companyId, subject_type: 'planning' }, 1)
   })
 
   test('a client archive reports the active rows it hid', async ({ client, assert, cleanup }) => {
@@ -352,10 +352,12 @@ test.group('independent typed planning operations', (group) => {
       })
       archived.assertStatus(200)
       const entry = await db
-        .from('audit_entries')
-        .where({ company_id: companyId, entity_id: replyBody(archived).mutationId })
+        .from('audit_events')
+        .where({ scope_id: companyId, subject_id: replyBody(archived).mutationId })
         .firstOrFail()
-      assert.deepEqual(JSON.parse(entry.details), { changedFields: tables })
+      const metadata =
+        typeof entry.metadata === 'string' ? JSON.parse(entry.metadata) : entry.metadata
+      assert.deepEqual(metadata, { operation: 'catalogue.archive', changedFields: tables })
     }
   })
 
@@ -387,7 +389,7 @@ test.group('independent typed planning operations', (group) => {
     ).send()
     assert.equal(snapshot.body().data.revision, 0)
     await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
-    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
+    await dbAssert.assertMissing('audit_events', { scope_id: companyId, subject_type: 'planning' })
   })
 
   test('the built-in Internal client rejects rename and strips client-supplied flags', async ({
@@ -416,7 +418,7 @@ test.group('independent typed planning operations', (group) => {
     ).send()
     assert.equal(refusedSnapshot.body().data.revision, 0)
     await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
-    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
+    await dbAssert.assertMissing('audit_events', { scope_id: companyId, subject_type: 'planning' })
 
     const spoofedId = randomUUID()
     const createInput = mutationInput({
@@ -467,14 +469,14 @@ test.group('independent typed planning operations', (group) => {
       { company_id: companyId, mutation_id: createInput.mutationId, revision: 1 },
       1
     )
-    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 1)
+    await dbAssert.assertHas('audit_events', { scope_id: companyId, subject_type: 'planning' }, 1)
     await dbAssert.assertHas(
-      'audit_entries',
+      'audit_events',
       {
-        company_id: companyId,
-        entity: 'planning',
-        entity_id: createInput.mutationId,
-        operation: 'catalogue.create',
+        scope_id: companyId,
+        subject_type: 'planning',
+        subject_id: createInput.mutationId,
+        action: 'catalogue.create',
       },
       1
     )
@@ -532,12 +534,12 @@ test.group('independent typed planning operations', (group) => {
       { company_id: companyId, mutation_id: renameInput.mutationId, revision: 2 },
       1
     )
-    await dbAssert.assertHas('audit_entries', { company_id: companyId, entity: 'planning' }, 2)
-    await dbAssert.assertHas('audit_entries', {
-      company_id: companyId,
-      entity: 'planning',
-      entity_id: renameInput.mutationId,
-      operation: 'catalogue.update',
+    await dbAssert.assertHas('audit_events', { scope_id: companyId, subject_type: 'planning' }, 2)
+    await dbAssert.assertHas('audit_events', {
+      scope_id: companyId,
+      subject_type: 'planning',
+      subject_id: renameInput.mutationId,
+      action: 'catalogue.update',
     })
   })
 
@@ -592,7 +594,7 @@ test.group('independent typed planning operations', (group) => {
     })
     assert.deepEqual(await readState(companyId, true), before)
     await dbAssert.assertMissing('planning_mutations', { company_id: companyId })
-    await dbAssert.assertMissing('audit_entries', { company_id: companyId, entity: 'planning' })
+    await dbAssert.assertMissing('audit_events', { scope_id: companyId, subject_type: 'planning' })
   })
 
   test('updates a row whose id contains a colon, as imported and Internal client ids can', async ({

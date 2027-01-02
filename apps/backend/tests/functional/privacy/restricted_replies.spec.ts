@@ -71,6 +71,12 @@ test.group('restricted values in replies', (group) => {
         if (exposure.write) {
           const refused = testUser.masquerade || testUser.effective === 'viewer'
           assert.equal(reply.status(), refused ? 403 : 200, where)
+        } else if (name === 'api.company_audit_events.index') {
+          const allowed = !testUser.masquerade && testUser.effective === 'owner'
+          assert.equal(reply.status(), allowed ? 200 : 403, where)
+          // The Owner sees the archive action without the private name or any planning values.
+          if (allowed) assert.include(text, 'catalogue.archive', where)
+          for (const marker of listHiddenMarkers('viewer')) assert.notInclude(text, marker, where)
         } else if (name === 'api.planning_archive.show') {
           if (testUser.masquerade) assert.equal(reply.status(), 403, where)
           else if (testUser.effective === 'owner' || testUser.effective === 'admin')

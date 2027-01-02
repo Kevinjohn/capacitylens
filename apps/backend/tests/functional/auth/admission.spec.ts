@@ -113,11 +113,11 @@ test.group('admission and membership completion', (group) => {
       role: 'editor',
       status: 'active',
     })
-    await dbAssert.assertHas('audit_entries', {
-      company_id: companyId,
+    await dbAssert.assertHas('audit_events', {
+      scope_id: companyId,
       actor_id: ownerUser.id,
-      operation: 'admission.completed',
-      entity_id: userId,
+      action: 'admission.completed',
+      subject_id: userId,
     })
     assert.equal(await revision(), before + 1)
     assert.isFalse(await membershipRequired())
@@ -152,9 +152,9 @@ test.group('admission and membership completion', (group) => {
       status: 'suspended',
       role: 'editor',
     })
-    await dbAssert.assertMissing('audit_entries', {
-      operation: 'admission.completed',
-      entity_id: userId,
+    await dbAssert.assertMissing('audit_events', {
+      action: 'admission.completed',
+      subject_id: userId,
     })
   })
 
@@ -195,9 +195,9 @@ test.group('admission and membership completion', (group) => {
     assert.equal(failures, 0)
     assert.isFalse(await admission.isAdmitted(userId))
     await dbAssert.assertMissing('memberships', { user_id: userId })
-    await dbAssert.assertMissing('audit_entries', {
-      operation: 'admission.completed',
-      entity_id: userId,
+    await dbAssert.assertMissing('audit_events', {
+      action: 'admission.completed',
+      subject_id: userId,
     })
     assert.equal(await planningRevision(), before)
 
@@ -210,8 +210,8 @@ test.group('admission and membership completion', (group) => {
       status: 'active',
     })
     await dbAssert.assertHas(
-      'audit_entries',
-      { operation: 'admission.completed', entity_id: userId, actor_id: ownerUser.id },
+      'audit_events',
+      { action: 'admission.completed', subject_id: userId, actor_id: ownerUser.id },
       1
     )
     assert.equal(await planningRevision(), before + 1)
@@ -251,9 +251,9 @@ test.group('admission and membership completion', (group) => {
       assert.equal(me.body().data.admission.admitted, admitted)
       assert.equal(me.body().data.membershipRequired, admitted)
       await dbAssert.assertMissing('memberships', { user_id: userId })
-      await dbAssert.assertMissing('audit_entries', {
-        operation: 'admission.completed',
-        entity_id: userId,
+      await dbAssert.assertMissing('audit_events', {
+        action: 'admission.completed',
+        subject_id: userId,
       })
     }
     assert.equal(await planningRevision(), before)
