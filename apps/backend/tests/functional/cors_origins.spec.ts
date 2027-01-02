@@ -1,7 +1,9 @@
 import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import { E_ORIGIN_GUARD_REJECTED, defineConfig } from '@kevinjohn/adonisjs-origin-guard'
+import HttpExceptionHandler from '#exceptions/handler'
 import { publicOrigin } from '#config/public_origin'
 import { freshDatabase } from '#tests/helpers/fresh_database'
-import { defineConfig } from '@kevinjohn/adonisjs-origin-guard'
 import { resolveCorsOrigins, appendDevelopmentWebOrigins } from '#config/cors'
 
 test.group('CORS origin defaults', () => {
@@ -52,11 +54,21 @@ test.group('unsafe-request origin guard', (group) => {
     admitted.assertStatus(404)
     const refused = await client
       .post('/api/v1/no-such-route')
-      .headers({ origin: 'http://evil.example' })
+      .headers({ origin: 'http://evil.example', accept: 'text/html' })
     refused.assertStatus(403)
+    assert.match(refused.header('content-type')!, /^application\/json/)
+    assert.equal(refused.header('x-content-type-options'), 'nosniff')
+    assert.equal(refused.header('x-frame-options'), 'DENY')
     assert.deepEqual(refused.body(), {
       errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
     })
     assert.equal(refused.header('cache-control'), 'no-store')
+  })
+  test('a refusal answers JSON after another response type was selected', async ({ assert }) => {
+    const ctx = await testUtils.createHttpContext()
+    ctx.response.type('html')
+    await new HttpExceptionHandler().handle(new E_ORIGIN_GUARD_REJECTED(), ctx)
+    assert.equal(ctx.response.getStatus(), 403)
+    assert.match(String(ctx.response.getHeader('content-type')), /^application\/json/)
   })
 })
