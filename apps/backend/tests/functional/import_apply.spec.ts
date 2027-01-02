@@ -1,7 +1,8 @@
 import { MemberResourceFactory } from '#database/factories/member_resource_factory'
+import { ResourceFactory } from '#database/factories/resource_factory'
 import { CompanyPlanningRevisionFactory } from '#database/factories/company_planning_revision_factory'
 import { test } from '@japa/runner'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mock } from 'node:test'
 import db from '@adonisjs/lucid/services/db'
 import { buildCompanyExport, type CompanyExport } from '#services/export/company_export'
@@ -21,6 +22,10 @@ import { signInThroughRoute, fixturePassword } from '#tests/helpers/identities'
 import type { ApiClient } from '@japa/api-client'
 import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
 import { importIntent } from '#tests/helpers/data/import_intent'
+import {
+  PREVIOUS_BETA_EXPORT_DIGEST,
+  readPreviousBetaExport,
+} from '#tests/helpers/data/previous_beta_export'
 import { buildBenchmarkCompany } from '#commands/_planning_benchmark_rows'
 import { firstError } from '#tests/helpers/http_errors'
 import { postRaw } from '#tests/helpers/data/raw_http'
@@ -228,6 +233,116 @@ test.group('beta import apply', (group) => {
       .send()
     repeatPreview.assertStatus(200)
     assert.isFalse((repeatPreview.body().data as { changed: boolean }).changed)
+  })
+
+  test('restores the file v0.104.1-beta exported and keeps an edit made afterwards', async ({
+    client,
+    assert,
+    db: dbAssert,
+  }) => {
+    const bytes = readPreviousBetaExport()
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), PREVIOUS_BETA_EXPORT_DIGEST)
+    const file = JSON.parse(bytes.toString('utf8')) as CompanyExport
+
+    const { cookie, userId } = await resetAuthenticatedData(client, false)
+    await createFixtureCompanyForOwner(userId, 'Wayne Enterprises', companyId)
+    const linkedPerson = file.data.resources.find((row) => row.name === 'Nia Okafor')!
+    await ResourceFactory.merge({ id: linkedPerson.id, companyId, color: '#2d75da' }).create()
+    await MemberResourceFactory.merge({
+      companyId,
+      userId,
+      resourceId: linkedPerson.id,
+    }).create()
+    const destinationTables = [
+      'users',
+      'memberships',
+      'account_admissions',
+      'account_member_resources',
+    ] as const
+    const readDestination = () =>
+      Promise.all(destinationTables.map((table) => db.from(table).select('*')))
+    const destination = await readDestination()
+    const before = await readState(companyId, true)
+    const baseRevision = await revision()
+
+    const preview = await withSessionCookie(client.visit('api.import_previews.store'), cookie)
+      .json({ companyId, document: file })
+      .send()
+    preview.assertStatus(200)
+    const previewed = preview.body().data as { documentDigest: string }
+    assert.deepInclude(previewed, {
+      baseRevision,
+      changed: true,
+      companyName: 'Larkspur & Finch Studio',
+      counts: Object.fromEntries(SCOPED_KEYS.map((key) => [key, file.data[key].length])),
+    })
+    assert.deepEqual(await readState(companyId, true), before)
+    assert.equal(await revision(), baseRevision)
+
+    const confirmation = await withSessionCookie(
+      client.visit('api.password_confirmations.store'),
+      cookie
+    )
+      .json({
+        action: 'import',
+        companyId,
+        intent: { baseRevision, documentDigest: previewed.documentDigest },
+        password: fixturePassword,
+      })
+      .send()
+    confirmation.assertStatus(200)
+    const { confirmationId } = confirmation.body().data as { confirmationId: string }
+    const applied = await apply(client, cookie, file, baseRevision, confirmationId)
+    applied.assertStatus(200)
+    assert.deepInclude(applied.body().data, { changed: true, revision: baseRevision + 1 })
+    const repeated = await apply(client, cookie, file, baseRevision, confirmationId)
+    repeated.assertStatus(403)
+    assert.equal(await revision(), baseRevision + 1)
+    await dbAssert.assertHas('audit_events', { scope_id: companyId, action: 'import.applied' }, 1)
+
+    // The destination keeps its own company ID; every other value, including the Internal client's
+    // ID from the source company, must match the file.
+    const expected = structuredClone(file)
+    expected.data.companies[0]!.id = companyId
+    for (const key of SCOPED_KEYS) for (const row of expected.data[key]) row.companyId = companyId
+    const readExport = async (session: string) => {
+      const response = await withSessionCookie(
+        client.visit('api.company_export.show', { companyId }),
+        session
+      ).send()
+      response.assertStatus(200)
+      return JSON.parse(response.text()) as CompanyExport
+    }
+    assert.deepEqual(await readState(companyId, true), expected.data)
+    assert.deepEqual(await readExport(cookie), expected)
+    assert.deepEqual(await readDestination(), destination)
+
+    const booking = expected.data.allocations.find((row) => row.task === 'Gallery map')!
+    const changes = { endDate: '2027-01-12', hoursPerDay: 4 }
+    const edit = await withSessionCookie(
+      client.visit('api.planning_mutations.store', { companyId }),
+      cookie
+    )
+      .json({
+        mutationId: randomUUID(),
+        intent: { operation: 'allocation.update', id: booking.id, changes },
+      })
+      .send()
+    edit.assertStatus(200)
+
+    // A new sign-in reads the edit back, as the destination Owner does after reloading.
+    const { cookie: laterCookie } = await signInThroughRoute(client, 'bruce.wayne@wayne.example')
+    const planning = await withSessionCookie(
+      client.visit('api.planning.show', { companyId }),
+      laterCookie
+    ).send()
+    planning.assertStatus(200)
+    const { allocations } = (planning.body().data as { data: CompanyExport['data'] }).data
+    const saved = allocations.find((row) => row.id === booking.id)!
+    assert.isAbove(Date.parse(saved.updatedAt), Date.parse(booking.updatedAt))
+    Object.assign(booking, changes, { updatedAt: saved.updatedAt })
+    assert.deepEqual(saved, booking)
+    assert.deepEqual(await readExport(laterCookie), expected)
   })
 
   test('preview replies with the reason a document is refused', async ({ client, assert }) => {

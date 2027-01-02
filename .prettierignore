@@ -24,6 +24,9 @@ packages/i18n/project.inlang/.meta.json
 packages/i18n/project.inlang/README.md
 packages/i18n/project.inlang/.gitignore
 
+# The exact bytes an earlier release exported; a test checks their digest.
+apps/backend/tests/helpers/data/capacitylens_0_104_1_beta_export.json
+
 # Lockfiles
 pnpm-lock.yaml
 
