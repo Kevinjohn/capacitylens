@@ -15,6 +15,7 @@ export const accessPermissions = {
   masquerade: { use: 'admin' },
   resources: { anonymise: 'admin' },
   ownership: { transfer: 'owner' },
+  audit: { read: 'owner' },
   company: { import: 'owner', anonymise: 'owner', language: 'owner' },
 } as const satisfies Record<string, Record<string, Role>>
 

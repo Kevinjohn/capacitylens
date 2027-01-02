@@ -13,6 +13,9 @@ router
           .get('/team', [controllers.Team, 'show'])
           .use(middleware.masquerade({ marker: 'sensitive' }))
         router
+          .get('/audit-events', [controllers.CompanyAuditEvents, 'index'])
+          .use(middleware.masquerade({ marker: 'sensitive' }))
+        router
           .resource('members', controllers.Members)
           .only(['index', 'update'])
           .params({ members: 'userId' })

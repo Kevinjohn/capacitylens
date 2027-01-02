@@ -98,6 +98,9 @@ export interface ApiDefinition {
     team: {
       show: typeof routes['api.team.show']
     }
+    companyAuditEvents: {
+      index: typeof routes['api.company_audit_events.index']
+    }
     members: {
       index: typeof routes['api.members.index']
       update: typeof routes['api.members.update']

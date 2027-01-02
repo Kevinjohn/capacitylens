@@ -257,6 +257,7 @@ test.group('company initialize command', () => {
               'masquerade:use',
               'resources:anonymise',
               'ownership:transfer',
+              'audit:read',
               'company:import',
               'company:anonymise',
               'company:language',

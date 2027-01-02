@@ -41,6 +41,7 @@ export type ScannedRoutes = {
     'api.session.destroy': { paramsTuple?: []; params?: {} }
     'api.bootstrap.show': { paramsTuple?: []; params?: {} }
     'api.team.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.company_audit_events.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
     'api.member_status.update': { paramsTuple: [ParamValue,ParamValue]; params: {'companyId': ParamValue,'userId': ParamValue} }
@@ -78,6 +79,7 @@ export type ScannedRoutes = {
     'api.session.show': { paramsTuple?: []; params?: {} }
     'api.bootstrap.show': { paramsTuple?: []; params?: {} }
     'api.team.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.company_audit_events.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.invitations.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.admission.show': { paramsTuple?: []; params?: {} }
@@ -99,6 +101,7 @@ export type ScannedRoutes = {
     'api.session.show': { paramsTuple?: []; params?: {} }
     'api.bootstrap.show': { paramsTuple?: []; params?: {} }
     'api.team.show': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
+    'api.company_audit_events.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.members.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.invitations.index': { paramsTuple: [ParamValue]; params: {'companyId': ParamValue} }
     'api.admission.show': { paramsTuple?: []; params?: {} }

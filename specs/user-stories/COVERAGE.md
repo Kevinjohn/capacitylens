@@ -3,7 +3,7 @@
 This matrix maps user actions to stories across the application, including capabilities that
 previously had no standalone story. Read the linked story for form fields, access conditions,
 entry points and implementation sources. **New** marks the stories first documented in this refresh:
-US-DAT-11, US-INS-25, US-INS-26, US-INS-27, US-SCH-21, US-TEAM-17 and US-TEAM-18.
+US-DAT-11, US-INS-25, US-INS-26, US-INS-27, US-SCH-21, US-TEAM-17, US-TEAM-18 and US-TEAM-19.
 **Existing** includes earlier stories whose text or diagrams changed.
 
 The inventory covers ordinary pages and their forms, lists and menus; schedule gestures,
@@ -307,6 +307,7 @@ inventory, not an assertion that every runtime, security or error-path test has 
 | [US-TEAM-16](team/US-TEAM-16-review-admission-requests.md) | Review admission requests      | Admitted Owner or Admin with a confirmed address and live invitation-management authority, outside View as member.                                                                                                                               | Current | Existing  |
 | [US-TEAM-17](team/US-TEAM-17-browse-members.md)            | Find a company member          | Admitted company member with live members:manage authority, outside View as member.                                                                                                                                                              | Current | New       |
 | [US-TEAM-18](team/US-TEAM-18-browse-invitations.md)        | Find an outstanding invitation | Admitted company member with live invitations:manage authority, outside View as member.                                                                                                                                                          | Current | New       |
+| [US-TEAM-19](team/US-TEAM-19-audit-log.md)                 | Review company activity        | Active company Owner outside View as member.                                                                                                                                                                                                     | Current | New       |
 
 ## Time Off
 

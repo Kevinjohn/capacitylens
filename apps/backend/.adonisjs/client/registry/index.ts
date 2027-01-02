@@ -230,6 +230,12 @@ const routes = {
     tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"team"]],
     types: placeholder as Registry['api.team.show']['types'],
   },
+  'api.company_audit_events.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/v1/companies/:companyId/audit-events',
+    tokens: [[0,"api"],[0,"v1"],[0,"companies"],[1,"companyId"],[0,"audit-events"]],
+    types: placeholder as Registry['api.company_audit_events.index']['types'],
+  },
   'api.members.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/v1/companies/:companyId/members',

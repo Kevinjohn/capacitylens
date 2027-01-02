@@ -26,6 +26,7 @@ const LOWEST_ROLE: Record<PermissionKey, Role> = {
   'company:anonymise': 'owner',
   'company:language': 'owner',
   'ownership:transfer': 'owner',
+  'audit:read': 'owner',
 }
 
 const RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2, owner: 3 }
