@@ -1,5 +1,7 @@
 import { MembershipFactory } from '#database/factories/membership_factory'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
+import database from '@adonisjs/lucid/services/db'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { freshDatabase } from '#tests/helpers/fresh_database'
 import { resetState } from '#tests/helpers/state_fixture'
@@ -15,8 +17,13 @@ import {
   signInThroughRoute,
 } from '#tests/helpers/identities'
 import { firstError } from '#tests/helpers/http_errors'
+import { readPlanningRevision } from '#tests/helpers/data/planning_revision'
+import { openPlanningStream } from '#tests/helpers/planning/event_stream'
+import { requestBarrier } from '#tests/helpers/request_barrier'
 import type User from '#models/user'
 import { AuditService } from '#services/audit_service'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
+import { PlanningRevisionService } from '#services/planning_revision_service'
 
 const revocation = {
   scope_id: 'a-studio',
@@ -94,6 +101,10 @@ test.group('member session revocation', (group) => {
   group.each.setup(async () => {
     await resetState(false)
     await clearIdentities()
+  })
+  group.each.teardown(async () => {
+    const planningEvents = await app.container.make(PlanningEventsService)
+    planningEvents.closeAll()
   })
 
   test('an Owner or Admin ends the sessions of a member they manage, and no one else may', async ({
@@ -210,24 +221,6 @@ test.group('member session revocation', (group) => {
     await db.assertMissing('audit_events', { ...revocation, subject_id: people.viewer.id })
   })
 
-  test('the revocation rolls back with its audit entry', async ({ client, db, swap }) => {
-    const people = await company()
-    const target = await signInThroughRoute(client, 'clark.kent@wayne.example')
-    // Only the product's own entry fails, after the Account Kit has deleted the sign-ins.
-    class FailingAudit extends AuditService {
-      async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
-        if (args[1].action === 'member.sessions.revoke') throw new Error('audit unavailable')
-        return super.writeAudit(...args)
-      }
-    }
-    swap(AuditService, new FailingAudit())
-
-    const failed = await revoke(client, people.owner, people.editor.id).send()
-    failed.assertStatus(500)
-    await assertSession(client, target.cookie, 200)
-    await db.assertMissing('audit_events', { subject_id: people.editor.id })
-  })
-
   test('view-as mode refuses the revocation and leaves the sessions', async ({
     client,
     assert,
@@ -312,5 +305,278 @@ test.group('member session revocation', (group) => {
       whileSuspended.cookie
     ).send()
     planning.assertStatus(200)
+  })
+  /** Both commands that end a member's sign-ins, sent to `a-studio` with a real session. */
+  const commands = [
+    {
+      name: 'sign out everywhere',
+      action: 'member.sessions.revoke',
+      suspends: false,
+      send: (client: ApiClient, cookie: string, userId: string, headers = {}) =>
+        withSessionCookie(
+          client.visit('api.member_sessions.destroy', { companyId: 'a-studio', userId }),
+          cookie
+        )
+          .headers(headers)
+          .send(),
+    },
+    {
+      name: 'suspend',
+      action: 'member.status_changed',
+      suspends: true,
+      send: (client: ApiClient, cookie: string, userId: string, headers = {}) =>
+        withSessionCookie(
+          client.visit('api.member_status.update', { companyId: 'a-studio', userId }),
+          cookie
+        )
+          .headers(headers)
+          .json({ status: 'suspended' })
+          .send(),
+    },
+  ]
+
+  /**
+   * Gives the Admin and the Editor of `a-studio` these roles in `b-studio`. A target who owns
+   * `b-studio` replaces its Owner.
+   */
+  async function joinSecondCompany(
+    people: Awaited<ReturnType<typeof company>>,
+    roles: { admin?: Role; editor: Role }
+  ) {
+    if (roles.editor === 'owner')
+      await database.from('memberships').where('scope_id', 'b-studio').delete()
+    for (const person of ['admin', 'editor'] as const) {
+      const role = roles[person]
+      if (!role) continue
+      await MembershipFactory.merge({
+        scopeId: 'b-studio',
+        userId: people[person].id,
+        role,
+      }).create()
+    }
+  }
+
+  function readMemberships(userId: string) {
+    return database
+      .from('memberships')
+      .where('user_id', userId)
+      .orderBy('scope_id')
+      .select('scope_id', 'role', 'status')
+  }
+
+  /** Commits a new planning revision of a company, which its live streams must receive. */
+  async function commitRevision(companyId: string) {
+    const planningRevisions = await app.container.make(PlanningRevisionService)
+    return database.transaction((trx) => planningRevisions.advancePlanningRevision(trx, companyId))
+  }
+
+  for (const command of commands) {
+    for (const { reason, roles } of [
+      { reason: 'the caller is not a member there', roles: { editor: 'editor' } },
+      {
+        reason: 'the caller cannot manage members there',
+        roles: { admin: 'editor', editor: 'editor' },
+      },
+      { reason: 'the target ranks higher there', roles: { admin: 'admin', editor: 'owner' } },
+    ] satisfies { reason: string; roles: { admin?: Role; editor: Role } }[]) {
+      test(`${command.name} is refused whole without authority in another company: ${reason}`, async ({
+        client,
+        assert,
+        cleanup,
+        db,
+      }) => {
+        const people = await company()
+        await joinSecondCompany(people, roles)
+        const caller = await signInThroughRoute(client, 'diana.prince@wayne.example')
+        const first = await signInThroughRoute(client, 'clark.kent@wayne.example')
+        const second = await signInThroughRoute(client, 'clark.kent@wayne.example')
+        const streams = {
+          'a-studio': await openPlanningStream(first.cookie, 'a-studio', cleanup),
+          'b-studio': await openPlanningStream(second.cookie, 'b-studio', cleanup),
+        }
+        const memberships = await readMemberships(people.editor.id)
+
+        const refused = await command.send(client, caller.cookie, people.editor.id)
+        refused.assertStatus(403)
+        // The account-wide rule refused it: the caller's role in this company allows the command.
+        assert.equal(firstError(refused).code, 'E_ACCESS_CONTROL_FORBIDDEN')
+
+        for (const { cookie } of [first, second]) await assertSession(client, cookie, 200)
+        assert.deepEqual(await readMemberships(people.editor.id), memberships)
+        await db.assertMissing('audit_events', { subject_id: people.editor.id })
+        for (const companyId of ['a-studio', 'b-studio'] as const) {
+          assert.equal(await readPlanningRevision(companyId), 1)
+          assert.equal(await commitRevision(companyId), 2)
+          assert.equal(await streams[companyId].nextRevision(), 2)
+        }
+      })
+    }
+
+    test(`${command.name} ends the sessions and, at commit, the streams of the target in every company`, async ({
+      client,
+      assert,
+      cleanup,
+      swap,
+      db,
+    }) => {
+      const people = await company()
+      await joinSecondCompany(people, { admin: 'admin', editor: 'editor' })
+      const memberships = await readMemberships(people.editor.id)
+      const caller = await signInThroughRoute(client, 'diana.prince@wayne.example')
+      const first = await signInThroughRoute(client, 'clark.kent@wayne.example')
+      const second = await signInThroughRoute(client, 'clark.kent@wayne.example')
+      const unrelated = await signInThroughRoute(client, 'barry.allen@wayne.example')
+      const targetStreams = [
+        await openPlanningStream(first.cookie, 'a-studio', cleanup),
+        await openPlanningStream(second.cookie, 'b-studio', cleanup),
+      ]
+      const unrelatedStream = await openPlanningStream(unrelated.cookie, 'a-studio', cleanup)
+
+      // The command's audit entry is its last write, so this holds the transaction before commit.
+      const barrier = requestBarrier()
+      cleanup(() => barrier.release())
+      class HeldAudit extends AuditService {
+        async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
+          await super.writeAudit(...args)
+          if (args[1].action === command.action) await barrier.pause()
+        }
+      }
+      swap(AuditService, new HeldAudit())
+
+      const planningEvents = await app.container.make(PlanningEventsService)
+      const pending = command.send(client, caller.cookie, people.editor.id)
+      await barrier.entered()
+      assert.equal(planningEvents.subscriberCount('a-studio'), 2)
+      assert.equal(planningEvents.subscriberCount('b-studio'), 1)
+      barrier.release()
+      for (const stream of targetStreams) assert.isTrue(await stream.ends())
+      const response = await pending
+      response.assertStatus(200)
+
+      for (const { cookie } of [first, second]) await assertSession(client, cookie, 401)
+      await assertSession(client, caller.cookie, 200)
+      assert.deepEqual(
+        await readMemberships(people.editor.id),
+        memberships.map((row) =>
+          command.suspends && row.scope_id === 'a-studio' ? { ...row, status: 'suspended' } : row
+        )
+      )
+      await db.assertHas('audit_events', { subject_id: people.editor.id }, 1)
+      await db.assertHas(
+        'audit_events',
+        { scope_id: 'a-studio', action: command.action, subject_id: people.editor.id },
+        1
+      )
+      const revision = command.suspends ? 2 : 1
+      assert.equal(await readPlanningRevision('a-studio'), revision)
+      assert.equal(await readPlanningRevision('b-studio'), 1)
+      if (command.suspends) assert.equal(await unrelatedStream.nextRevision(), revision)
+      await commitRevision('a-studio')
+      assert.equal(await unrelatedStream.nextRevision(), revision + 1)
+    })
+
+    test(`${command.name} replayed after a later sign-in leaves that session and its stream`, async ({
+      client,
+      assert,
+      cleanup,
+      db,
+    }) => {
+      const people = await company()
+      await joinSecondCompany(people, { admin: 'admin', editor: 'editor' })
+      const caller = await signInThroughRoute(client, 'diana.prince@wayne.example')
+      await signInThroughRoute(client, 'clark.kent@wayne.example')
+      const identity = {
+        'x-account-operation-id': 'member-sign-ins-command-0001',
+        'idempotency-key': 'member-sign-ins-idempotency-0001',
+      }
+      const original = await command.send(client, caller.cookie, people.editor.id, identity)
+      original.assertStatus(200)
+      const revision = await readPlanningRevision('a-studio')
+
+      const later = await signInThroughRoute(client, 'clark.kent@wayne.example')
+      const stream = await openPlanningStream(later.cookie, 'b-studio', cleanup)
+      const replay = await command.send(client, caller.cookie, people.editor.id, identity)
+      replay.assertStatus(200)
+      assert.deepEqual(replay.body(), original.body())
+
+      await db.assertHas('audit_events', { subject_id: people.editor.id }, 1)
+      assert.equal(await readPlanningRevision('a-studio'), revision)
+      await assertSession(client, later.cookie, 200)
+      await commitRevision('b-studio')
+      assert.equal(await stream.nextRevision(), 2)
+    })
+
+    test(`${command.name} rolls back whole when its audit entry fails, and streams stay open`, async ({
+      client,
+      assert,
+      cleanup,
+      swap,
+      db,
+    }) => {
+      const people = await company()
+      const memberships = await readMemberships(people.editor.id)
+      const caller = await signInThroughRoute(client, 'diana.prince@wayne.example')
+      const target = await signInThroughRoute(client, 'clark.kent@wayne.example')
+      const stream = await openPlanningStream(target.cookie, 'a-studio', cleanup)
+      // Only the product's own entry fails, after the Account Kit has deleted the sign-ins.
+      class FailingAudit extends AuditService {
+        async writeAudit(...args: Parameters<AuditService['writeAudit']>): Promise<void> {
+          if (args[1].action === command.action) throw new Error('audit unavailable')
+          return super.writeAudit(...args)
+        }
+      }
+      swap(AuditService, new FailingAudit())
+
+      const failed = await command.send(client, caller.cookie, people.editor.id)
+      failed.assertStatus(500)
+      await assertSession(client, target.cookie, 200)
+      assert.deepEqual(await readMemberships(people.editor.id), memberships)
+      assert.equal(await readPlanningRevision('a-studio'), 1)
+      await db.assertMissing('audit_events', { subject_id: people.editor.id })
+      await commitRevision('a-studio')
+      assert.equal(await stream.nextRevision(), 2)
+    })
+  }
+
+  test('suspending a suspended member again, or restoring them, leaves their sessions and streams', async ({
+    client,
+    assert,
+    cleanup,
+    db,
+  }) => {
+    const people = await company()
+    // Neither request ends a sign-in, so the caller needs no authority in the second company.
+    await joinSecondCompany(people, { editor: 'editor' })
+    await database
+      .from('memberships')
+      .where({ scope_id: 'a-studio', user_id: people.editor.id })
+      .update({ status: 'suspended' })
+    const caller = await signInThroughRoute(client, 'diana.prince@wayne.example')
+    const target = await signInThroughRoute(client, 'clark.kent@wayne.example')
+    const stream = await openPlanningStream(target.cookie, 'b-studio', cleanup)
+    const entry = { action: 'member.status_changed', subject_id: people.editor.id }
+
+    for (const { status, revision } of [
+      { status: 'suspended', revision: 1 },
+      { status: 'active', revision: 2 },
+    ] as const) {
+      const response = await withSessionCookie(
+        client.visit('api.member_status.update', {
+          companyId: 'a-studio',
+          userId: people.editor.id,
+        }),
+        caller.cookie
+      )
+        .json({ status })
+        .send()
+      response.assertStatus(200)
+      assert.deepEqual(response.body().data, { userId: people.editor.id, status })
+      assert.equal(await readPlanningRevision('a-studio'), revision)
+      if (status === 'suspended') await db.assertMissing('audit_events', entry)
+      else await db.assertHas('audit_events', entry, 1)
+      await assertSession(client, target.cookie, 200)
+      const committed = await commitRevision('b-studio')
+      assert.equal(await stream.nextRevision(), committed)
+    }
   })
 })

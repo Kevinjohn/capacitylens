@@ -124,6 +124,10 @@ To end a member's sessions without changing their access, select **Sign out ever
 its next request; they keep their membership and sign in with their password. You cannot sign out
 yourself or the Owner this way.
 
+Both actions sign the person out of every company they belong to. If they also belong to a company
+where you cannot manage them, both are refused and nothing changes. Ask someone who can manage them
+in every one of those companies.
+
 If the connection drops before the reply arrives, a warning says the sign-out could not be confirmed.
 The member list does not show sessions, so it cannot tell you either. You can select **Sign out
 everywhere** again, which also ends any session they have started since.

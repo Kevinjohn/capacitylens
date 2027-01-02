@@ -92,7 +92,7 @@ export class PlanningEventsService {
     }
   }
 
-  /** Close every stream of `userId` (sign-out-everywhere or masquerade start). */
+  /** Close every stream of `userId` (sign-out-everywhere, suspension or masquerade start). */
   closeForUser(userId: string): void {
     this.#closeWhere((subscriber) => subscriber.userId === userId)
   }
@@ -100,15 +100,6 @@ export class PlanningEventsService {
   /** Close every stream of one sign-in `sessionId` (logout). */
   closeForSession(sessionId: number): void {
     this.#closeWhere((subscriber) => subscriber.sessionId === sessionId)
-  }
-
-  /** Close every stream of one member in one company (suspension). */
-  closeForCompanyUser(companyId: string, userId: string): void {
-    const listeners = this.#subscribersByCompany.get(companyId)
-    if (!listeners) return
-    for (const subscriber of [...listeners]) {
-      if (subscriber.userId === userId) this.#closeSubscriber(companyId, subscriber)
-    }
   }
 
   /** Close every active subscriber stream cleanly (graceful shutdown). */

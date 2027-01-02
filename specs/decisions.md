@@ -136,8 +136,9 @@ the code, user stories and tests, not here.
   [Account boundary architecture](./docs/decisions/account-boundary.md)). Password is the only
   sign-in method, and identities are never merged by email.
 - Roles rank `viewer < editor < admin < owner`. Nobody manages their own membership, an Admin
-  cannot manage, sign out or view-as the Owner, and each company has exactly one Owner (moved only
-  by atomic transfer, demoting the former Owner to Admin).
+  cannot manage, sign out or view-as the Owner. Ending a member's sign-ins, by signing them out or
+  suspending them, needs that authority in every company they belong to. Each
+  company has exactly one Owner (moved only by atomic transfer, demoting the former Owner to Admin).
 - Members and schedulable Resources are separate records linked explicitly: adding a Resource never
   grants access, and inviting a member never creates a Resource.
 - Admission approval is for joining only; **Suspend** is the only way to cut off a member. The

@@ -5,6 +5,7 @@ import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import access from '#config/access_control'
 import { AuthorizationService } from '#services/auth/authorization_service'
 import { AuditService } from '#services/audit_service'
+import { PlanningEventsService } from '#services/planning/planning_events_service'
 import { PlanningRevisionService } from '#services/planning_revision_service'
 import OwnerTransferRequiredException from '#exceptions/owner_transfer_required_exception'
 import ForbiddenException from '#exceptions/forbidden_exception'
@@ -16,15 +17,18 @@ export class MemberMutationService {
   #authorization: AuthorizationService
   #audit: AuditService
   #planningRevisions: PlanningRevisionService
+  #planningEvents: PlanningEventsService
 
   constructor(
     authorization: AuthorizationService,
     audit: AuditService,
-    planningRevisions: PlanningRevisionService
+    planningRevisions: PlanningRevisionService,
+    planningEvents: PlanningEventsService
   ) {
     this.#authorization = authorization
     this.#audit = audit
     this.#planningRevisions = planningRevisions
+    this.#planningEvents = planningEvents
   }
 
   async #requireTargetMember(trx: TransactionClientContract, companyId: string, userId: string) {
@@ -40,6 +44,16 @@ export class MemberMutationService {
    */
   #refuseSelfOrOwner(input: { actorId: string; userId: string }, member: { role: string }) {
     if (input.userId === input.actorId || member.role === 'owner') throw new ForbiddenException()
+  }
+
+  /**
+   * Ends every sign-in of the member and, once the transaction commits, their planning streams in
+   * every company.
+   */
+  async #endSignIns(trx: TransactionClientContract, userId: string) {
+    const revoked = await accountKit.authentication.sessions.revokeAllForUser({ userId, trx })
+    trx.once('commit', () => this.#planningEvents.closeForUser(userId))
+    return revoked
   }
 
   /** Changes an active non-Owner role of another member; the package refuses higher-rank targets. */
@@ -78,7 +92,8 @@ export class MemberMutationService {
   /**
    * Suspends or restores another non-Owner member; the package refuses higher-rank targets.
    * Suspending also ends every sign-in of the member in the same transaction, so access stops at
-   * once; restoring leaves sessions alone.
+   * once. Sign-ins belong to the whole account, so suspending an active member needs authority over
+   * them in every company they belong to. Restoring leaves sessions alone.
    */
   async changeStatus(
     trx: TransactionClientContract,
@@ -86,6 +101,14 @@ export class MemberMutationService {
   ) {
     const member = await this.#requireTargetMember(trx, input.companyId, input.userId)
     this.#refuseSelfOrOwner(input, member)
+    const isSuspending = input.status === 'suspended' && member.status !== 'suspended'
+    if (isSuspending) {
+      await access.memberships.assertCanAdministerIdentity({
+        actorId: input.actorId,
+        targetId: input.userId,
+        trx,
+      })
+    }
     await access.memberships.setStatus({
       actor: { id: input.actorId },
       scopeId: input.companyId,
@@ -94,9 +117,7 @@ export class MemberMutationService {
       trx,
     })
     if (member.status !== input.status) {
-      if (input.status === 'suspended') {
-        await accountKit.authentication.sessions.revokeAllForUser({ userId: input.userId, trx })
-      }
+      if (isSuspending) await this.#endSignIns(trx, input.userId)
       await this.#planningRevisions.advancePlanningRevision(trx, input.companyId)
       await this.#audit.writeAudit(trx, {
         companyId: input.companyId,
@@ -111,8 +132,9 @@ export class MemberMutationService {
   }
 
   /**
-   * Ends every sign-in of another member the actor may manage, in the caller's transaction: the
-   * Account Kit revokes them under the target's account lock and the audit entry commits with it.
+   * Ends every sign-in of another member the actor may manage in every company the member belongs
+   * to, in the caller's transaction: the Account Kit revokes them under the target's account lock
+   * and the audit entry commits with it.
    */
   async revokeSessions(
     trx: TransactionClientContract,
@@ -125,10 +147,12 @@ export class MemberMutationService {
       isSelf: input.userId === input.actorId,
     })
     if (!decision.allowed) throw new ForbiddenException()
-    const { revokedCount } = await accountKit.authentication.sessions.revokeAllForUser({
-      userId: input.userId,
+    await access.memberships.assertCanAdministerIdentity({
+      actorId: input.actorId,
+      targetId: input.userId,
       trx,
     })
+    const { revokedCount } = await this.#endSignIns(trx, input.userId)
     await this.#audit.writeAudit(trx, {
       companyId: input.companyId,
       actorId: input.actorId,

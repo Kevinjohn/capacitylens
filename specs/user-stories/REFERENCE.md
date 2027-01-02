@@ -180,10 +180,12 @@ use the existing tests and [testing guide](../docs/reference/how-it-is-tested.md
   distinct from a refusal before commit; the story for each action covers its recovery.
 - An Owner or Admin can [sign a member out everywhere](team/US-TEAM-12-sign-out-member-sessions.md).
   The [member mutation](../../apps/backend/app/services/membership/member_mutation_service.ts)
-  checks live management authority and revokes the target's sessions with its audit entry in one
-  transaction. The menu offers it for another manageable active or suspended member. The caller
-  and Owner are ineligible, and View as member cannot perform the action. The directory cannot
-  confirm session state, so an interrupted response warns that a second sign-out ends new sessions too.
+  checks live management authority in every company the target belongs to and revokes the target's
+  sessions with its audit entry in one transaction. Their planning streams close when it commits.
+  Suspending an active member follows the same rule. The menu offers the sign-out for another
+  manageable active or suspended member. The caller and Owner are ineligible, and View as member
+  cannot perform the action. The directory cannot confirm session state, so an interrupted response
+  warns that a second sign-out ends new sessions too.
 - After an interrupted [ownership transfer](settings/US-SET-18-ownership-transfer.md), the caller
   can check the roles in **Members** even if the transfer tab disappears after access refreshes.
 
