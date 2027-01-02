@@ -115,10 +115,7 @@ export function CompanyAuditLog({ companyId }: { companyId: string | null }) {
     timeStyle: 'short',
   })
   const [{ items, nextCursor }, setPage] = useState<AuditPage>({ items: [], nextCursor: null })
-  const [request, setRequest] = useState<{ cursor: string | null; offset: number }>({
-    cursor: null,
-    offset: 0,
-  })
+  const [request, setRequest] = useState<{ cursor: string | null; offset: number } | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed' | 'denied'>('loading')
   const loading = status === 'loading'
   const firstNewRow = useRef<HTMLTableRowElement>(null)
@@ -129,7 +126,7 @@ export function CompanyAuditLog({ companyId }: { companyId: string | null }) {
     if (companyId === null) return
     const controller = new AbortController()
     const { signal } = controller
-    const { cursor } = request
+    const cursor = request?.cursor ?? null
     void requestApi('api.company_audit_events.index', {
       params: { companyId },
       query: cursor === null ? {} : { cursor },
@@ -162,12 +159,12 @@ export function CompanyAuditLog({ companyId }: { companyId: string | null }) {
 
   useLayoutEffect(() => {
     if (
-      request.offset > 0 &&
+      request !== null &&
       (document.activeElement === moreButton.current || document.activeElement === document.body)
     ) {
       firstNewRow.current?.focus()
     }
-  }, [items, request.offset])
+  }, [items, request])
 
   const loadPage = () => {
     if (loading) return
@@ -210,7 +207,7 @@ export function CompanyAuditLog({ companyId }: { companyId: string | null }) {
               {items.map((event, index) => (
                 <tr
                   key={`${event.recordedAt}:${event.action}:${index}`}
-                  ref={index === request.offset ? firstNewRow : undefined}
+                  ref={index === request?.offset ? firstNewRow : undefined}
                   tabIndex={-1}
                 >
                   <td className="px-3 py-2">{formatRecordedAt(event.recordedAt, dateFormatter)}</td>
@@ -225,7 +222,7 @@ export function CompanyAuditLog({ companyId }: { companyId: string | null }) {
         </div>
       )}
       {status === 'failed' && <p role="alert">{m.audit_log_load_failed()}</p>}
-      {(status === 'failed' || nextCursor !== null) && (
+      {(status === 'failed' || nextCursor !== null || (loading && request !== null)) && (
         <Button
           type="button"
           ref={moreButton}

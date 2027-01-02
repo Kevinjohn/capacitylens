@@ -60,8 +60,11 @@ describe('CompanyAuditLog', () => {
     render(<CompanyAuditLog companyId="acme" />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load company activity.')
     expect(screen.queryByText('No company activity has been recorded.')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    const retry = screen.getByRole('button', { name: 'Try again' })
+    retry.focus()
+    fireEvent.click(retry)
     expect(await screen.findByText('Changed Alex Kim’s role')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Changed Alex Kim’s role/ })).toHaveFocus()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
