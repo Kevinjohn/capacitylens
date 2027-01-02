@@ -41,6 +41,7 @@ test.group('private diagnostics', () => {
     // A package exception renders itself through the same chainable response a real request has.
     const response = {
       header: () => response,
+      type: () => response,
       vary: () => response,
       send: () => response,
       json: () => response,

@@ -576,9 +576,9 @@ test.group('company invitations', (group) => {
     const barrier = requestBarrier()
     using fake = await fakeAccountKit(app, {
       invitations: {
-        send: async (...args) => {
+        send: async (input: Parameters<typeof original>[0]) => {
           await barrier.pause()
-          return original(...args)
+          return original(input)
         },
       },
     })
