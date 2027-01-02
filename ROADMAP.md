@@ -11,12 +11,17 @@ releases and pre-built Linux `x64`/`arm64` release tarballs.
 
 On `main` since `0.104.1-beta` and due in the next release:
 
-- **CSV import** for people, clients and projects, with a dry-run preview
+- **CSV and Excel import** for people, clients and projects, with a dry-run preview
   ([#2809](https://github.com/Kevinjohn/capacitylens/issues/2809)).
 - **Several companies on one installation**, with a sidebar switcher
   ([#2635](https://github.com/Kevinjohn/capacitylens/issues/2635)).
-- **Language chosen at company setup**, with an installation default from the environment
-  ([#2003](https://github.com/Kevinjohn/capacitylens/issues/2003)).
+- **Company language selection**, with an installation default from the environment
+  ([#2003](https://github.com/Kevinjohn/capacitylens/issues/2003)). English is currently the only
+  supported language.
+- **Owner-only company audit log**, with 365 days of retained events
+  ([#3015](https://github.com/Kevinjohn/capacitylens/issues/3015)).
+- **ARM64 Docker image** alongside the existing x86-64 image
+  ([#3019](https://github.com/Kevinjohn/capacitylens/pull/3019)).
 - **Documentation site on Astro Starlight**
   ([#2924](https://github.com/Kevinjohn/capacitylens/issues/2924)).
 

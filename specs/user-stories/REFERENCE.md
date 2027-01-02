@@ -378,7 +378,9 @@ change reconciles the projected receipt as described above.
   [prune expired modes and retained audit events](installation/US-INS-15-prune-view-as-modes.md).
 - [Benchmark planning on a scratch database](installation/US-INS-12-benchmark-planning.md)
   covers disposable planning fixtures and timings for maintainers.
-- [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher or disposable container mode.
+- [Explore disposable demo data](data/US-DAT-06-seed-and-no-reseed.md) uses the development launcher
+  or disposable container mode. At weekends, Schedule opens on the coming Monday. **Today**
+  still returns to the current week.
 - [Find room for another day of work](data/US-DAT-10-demo-capacity.md) compares project bookings
   with availability across all work in the seeded studio.
 - [Prepare a populated demo for list captures](data/US-DAT-09-demo-capture.md) adds planning

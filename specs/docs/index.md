@@ -3,23 +3,32 @@ title: Who's free next week?
 description: See who is busy and who has room, week by week. Find your role and get started in a few short steps.
 ---
 
-At most small agencies, the answer lives in one person's head, a colour-coded spreadsheet or a
-Friday-afternoon group chat. Work gets promised to people who are already full, and spare
-capacity goes unnoticed.
+CapacityLens helps small agencies spot overloads and reassign work on one self-hosted schedule.
 
-CapacityLens puts that answer on one shared screen. People run down the side, days run across
-the top, and their work and time off sit in between. Red means someone is booked for more than
-they can do that day.
+<nav class="demo-links" aria-label="Explore CapacityLens">
+  <a href="./screenshots/resolve_overload.mp4">Watch demo</a>
+  <a href="./self-hosting/install-with-docker.html#try-locally">Try locally</a>
+  <a href="https://github.com/Kevinjohn/capacitylens">GitHub</a>
+</nav>
 
-<video controls muted playsinline preload="metadata" src="./screenshots/demo.mp4" aria-label="A 60-second walkthrough of the CapacityLens demo: the schedule scrolls through 37 people in seven disciplines, an over-capacity day shows in red, a tentative booking is reassigned to a colleague, a free week is booked by dragging across three days, the schedule zooms out to four weeks, the Resources list moves to its second page and is searched, a client, a project and a person are added, the new person is booked onto the new project, and the Overview shows free days per person for the weeks ahead." style="width: 100%; border-radius: 8px;"></video>
+<video controls muted playsinline preload="metadata" src="./screenshots/resolve_overload.mp4" aria-label="Jefferson is over capacity. Moving the yellow booking to Helena clears four red days." style="width: 100%; aspect-ratio: 16/9; border-radius: 8px;"></video>
 
-A 60-second walkthrough of the demo, recorded with fictional data.
+See four red days clear in 18 seconds, or [watch the full walkthrough](./screenshots/demo.mp4)
+to see how to add clients, projects and people. Both use fictional data.
 
-You book work by the day and read the plan by the week. CapacityLens does not track tasks,
-budgets or timesheets.
+Plan confirmed work, tentative bookings and time off together. Add freelancers and placeholders
+without per-seat fees. You self-host with SQLite and keep your data. CapacityLens is free under
+[GPL-3.0-or-later](https://github.com/Kevinjohn/capacitylens/blob/main/LICENSE.md).
 
-It is free and open source (GPL-3.0), with no paid tier and no hosted version. You run it on your
-own server, and the only cost is that server ([host requirements](/self-hosting/install#host-requirements)).
+**Using the published beta?** The schedule and capacity overview are in
+[0.104.1-beta](https://github.com/Kevinjohn/capacitylens/releases/tag/v0.104.1-beta).
+This guide also covers [features coming in the next release](https://github.com/Kevinjohn/capacitylens/blob/main/ROADMAP.md#merged-ahead-of-plan),
+including CSV and Excel import with preview, company switching, company language settings
+(English only) and the Owner's audit log.
+
+**Trying the beta?** [Send feedback](https://github.com/Kevinjohn/capacitylens/issues/new/choose).
+Tell us what you tried, what you expected and where you got stuck. Include your version and setup,
+leave out customer data and [report security issues privately](https://github.com/Kevinjohn/capacitylens/security/advisories/new).
 
 ## Which one are you?
 
@@ -45,10 +54,6 @@ the first screen. [See your work](/using/)
 
 Doing all of it yourself? Small agencies often do.
 [The quick start](/getting-started/quick-start) covers installation, browser company setup and the first booking.
-
-Want a look first? Watch the walkthrough above. If you are comfortable with a terminal,
-[try the demo](/getting-started/try-the-demo) on your own computer with demo data: it needs the
-developer tools Node and git, and runs a disposable local server with a printed sign-in.
 
 ## How setup fits together
 

@@ -70,3 +70,25 @@
     margin-bottom: 0.75rem;
   }
 }
+
+.sl-markdown-content .demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sl-markdown-content .demo-links a {
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--sl-color-text-accent);
+  border-radius: 0.5rem;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sl-markdown-content .demo-links a:first-child,
+.sl-markdown-content .demo-links a:hover {
+  background: var(--sl-color-text-accent);
+  color: var(--sl-color-text-invert);
+}

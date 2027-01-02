@@ -23,6 +23,10 @@ const capacitylens = {
     const date = env.get('CAPACITYLENS_FIXED_TODAY')
     return date === '' ? undefined : date
   },
+  /** Whether this process serves the disposable development demo. */
+  get demo() {
+    return env.get('CAPACITYLENS_DEMO') === true
+  },
   /** Whether the development bootstrap creates the administrator account. */
   get createAdmin() {
     return env.get('CAPACITYLENS_CREATE_ADMIN_ADMIN')

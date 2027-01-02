@@ -16,7 +16,7 @@ import {
   type AppData,
 } from '@capacitylens/shared/types/entities'
 import { INTERNAL_CLIENT_NAME } from '@capacitylens/shared/data/internalClient'
-import { demoSeed, seed, seedForCurrentWeek } from '#database/seed_data/seed'
+import { demoSeed, seed, seedForCurrentWeek, seedForDemo } from '#database/seed_data/seed'
 import {
   findEasterSunday,
   findIndependenceDay,
@@ -407,6 +407,20 @@ test.group('demo studio', () => {
 })
 
 test.group('runtime demo seed', () => {
+  test('starts the disposable demo on the next workweek only when the reference date is a weekend', ({
+    assert,
+  }) => {
+    const firstAllocationStart = (referenceDate: string) =>
+      seedForDemo(referenceDate).allocations[0]?.startDate
+
+    assert.equal(firstAllocationStart('2027-01-02'), '2027-01-04')
+    assert.equal(firstAllocationStart('2027-01-03'), '2027-01-04')
+    for (const weekday of ['2027-01-01', '2027-01-04']) {
+      assert.deepEqual(seedForDemo(weekday), seedForCurrentWeek(weekday))
+    }
+    assert.deepEqual(seedForCurrentWeek('2027-01-02'), seedForCurrentWeek('2027-01-03'))
+  })
+
   test('shifts dated scenarios onto the reference week while retaining their relative layout', ({
     assert,
   }) => {

@@ -7,6 +7,7 @@ import {
 } from '@capacitylens/shared/lib/dateMath'
 import { isValidISODate } from '@capacitylens/shared/lib/isoDates'
 import { SEED_WEEK } from '#database/seed_data/constants'
+import { nextMondayAfterWeekend } from '#database/seed_data/demo_days'
 import { createOrgTables } from '#database/seed_data/org_tables'
 import { createResources } from '#database/seed_data/resources'
 import { createActivities } from '#database/seed_data/activities'
@@ -80,4 +81,9 @@ export function seedForCurrentWeek(referenceDate = formatISODate(new Date())): A
     closures: buildAnnualClosures(week),
   }
   return { ...shifted, allocations: leaveClosureGaps(shifted) }
+}
+
+/** The disposable demo: on a weekend, put the next working week at the start of the seed window. */
+export function seedForDemo(referenceDate = formatISODate(new Date())): AppData {
+  return seedForCurrentWeek(nextMondayAfterWeekend(referenceDate) ?? referenceDate)
 }

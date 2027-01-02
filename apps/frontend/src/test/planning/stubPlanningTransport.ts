@@ -122,6 +122,7 @@ export class StubPlanningTransport implements PlanningTransport {
   #data = createEmptyAppData()
   #access = makePlanningAccess()
   #today: ISODate | null = null
+  #initialScheduleDate: ISODate | null = null
   /** Every read, in order, with the revision it named. */
   readonly reads: Array<{ ifRevision: number | undefined }> = []
   #revisions = new Map<string, number>()
@@ -133,6 +134,7 @@ export class StubPlanningTransport implements PlanningTransport {
     this.#data = structuredClone(data)
     this.#access = makePlanningAccess()
     this.#today = null
+    this.#initialScheduleDate = null
     this.reads.length = 0
     this.#revisions.clear()
     this.#revisions.set(companyId, 0)
@@ -189,6 +191,11 @@ export class StubPlanningTransport implements PlanningTransport {
     this.#today = today
   }
 
+  /** Set the optional first-read scheduler focus returned by the canonical full read. */
+  setInitialScheduleDate(date: ISODate | null): void {
+    this.#initialScheduleDate = date
+  }
+
   /** The company date a read returns: the set value, or the clock's date in the company's zone. */
   todayFor(companyId: string): ISODate {
     if (this.#today !== null) return this.#today
@@ -223,7 +230,13 @@ export class StubPlanningTransport implements PlanningTransport {
       isCompanyEmptyOfUserContent(companyRows)
     return ifRevision === revision
       ? { ...base, content: 'unchanged' }
-      : { ...base, content: 'full', data: companyRows, exampleDataAvailable }
+      : {
+          ...base,
+          content: 'full',
+          data: companyRows,
+          ...(this.#initialScheduleDate ? { initialScheduleDate: this.#initialScheduleDate } : {}),
+          exampleDataAvailable,
+        }
   }
 
   async execute(

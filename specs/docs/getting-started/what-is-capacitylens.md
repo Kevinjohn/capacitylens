@@ -33,7 +33,7 @@ The **How CapacityLens works** introduction can be reopened from **Help**.
   for roles you haven't filled, and external parties who don't count against your team's capacity.
 - **Your own server.** Your data stays in one file on a server you control.
 
-It is free and open source (GPL-3.0). There is no paid tier and no hosted version: you run it on
+It is free and open source (GPL-3.0-or-later). There is no paid tier and no hosted version: you run it on
 your own server, and the only cost is that server ([host requirements](/self-hosting/install#host-requirements)).
 
 ## What it leaves out
@@ -43,9 +43,9 @@ schedule anyone by the hour. If you need those, use a tool built for them;
 CapacityLens is the view you check first.
 [Philosophy](/reference/philosophy) explains why.
 
-You can import people, clients and projects from CSV files with starter templates and a dry-run
-preview in Settings, then book the coming weeks in the schedule. Full JSON import moves complete
-schedules between CapacityLens installations.
+In the published beta, JSON import moves complete schedules between CapacityLens installations.
+The development version also lets you preview and import people, clients and projects from CSV or
+Excel files in Settings.
 [Moving from a spreadsheet](/admin/#moving-from-a-spreadsheet) walks through the recommended order.
 
 ## Alternatives and when to graduate

@@ -3,9 +3,14 @@ title: Try the demo
 description: See CapacityLens running with demo data in about two minutes, using a disposable local server.
 ---
 
-Run a fictional agency's schedule on your own machine. The command starts the full server and web
-app with disposable SQLite storage. Schedule changes survive refresh and reset when you restart
+Run a fictional agency's schedule on your own machine. With Docker on 64-bit x86,
+[try the published beta in one command](/self-hosting/install-with-docker#try-locally).
+On ARM64 or without Docker, follow the steps below to run the development version.
+
+Both options use disposable SQLite storage. Schedule changes survive refresh and reset when you restart
 the command. Display preferences may stay in your browser. To keep real data, [install CapacityLens](/self-hosting/install) instead.
+
+## Run it
 
 Install Git, [Node.js](https://nodejs.org) 24 (24.11.1 or later) and [pnpm](https://pnpm.io/installation) before
 continuing. Check your Node version with `node --version`. Later major versions remain an
@@ -13,8 +18,6 @@ experimental, best-effort option, as described in
 [CONTRIBUTING](https://github.com/Kevinjohn/capacitylens/blob/main/.github/CONTRIBUTING.md).
 [Node 25 and later do not bundle Corepack](https://nodejs.org/download/release/v25.8.0/docs/api/corepack.html),
 so do not assume the Node installation supplies pnpm.
-
-## Run it
 
 1. Clone the repository and enter its folder.
 
@@ -42,8 +45,9 @@ No setup link or `.env` file is needed. The command creates its disposable datab
 
 ## Explore the demo company
 
-The schedule opens with people, clients, projects and bookings already in place. The development
-identity is its Owner, so the same server permissions and password confirmations apply.
+The schedule opens with people, clients, projects and bookings already in place. On Saturday
+and Sunday, the development demo opens on the coming Monday. Select **Today** to return to the
+current week. You sign in as the Owner, so the usual permissions and password confirmations apply.
 
 ![The Schedule view with people grouped by discipline, allocation bars, over-allocated days in red, utilisation percentages, a holiday block and placeholder rows](../screenshots/flows/schedule.jpg)
 

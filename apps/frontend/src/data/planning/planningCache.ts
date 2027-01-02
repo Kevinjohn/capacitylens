@@ -45,6 +45,7 @@ const initialMetadata = (context: PlanningSessionScope | null = null): PlanningC
   gettingStarted: null,
   orientationDismissed: null,
   exampleDataAvailable: null,
+  initialScheduleDate: null,
   phase: context ? { kind: 'loading', lastWrite: null } : { kind: 'idle' },
 })
 
@@ -291,6 +292,7 @@ export function createPlanningCache(options: PlanningCacheOptions) {
         gettingStarted: full ? (snapshot.gettingStarted ?? null) : null,
         orientationDismissed: older ? null : (snapshot.orientationDismissed ?? null),
         exampleDataAvailable: full ? (snapshot.exampleDataAvailable ?? null) : null,
+        initialScheduleDate: full ? (snapshot.initialScheduleDate ?? null) : null,
         phase: older
           ? {
               kind: 'failed',
@@ -383,6 +385,9 @@ export function createPlanningCache(options: PlanningCacheOptions) {
             : {}),
           ...(snapshot.content !== 'unchanged' && snapshot.exampleDataAvailable !== undefined
             ? { exampleDataAvailable: snapshot.exampleDataAvailable }
+            : {}),
+          ...(snapshot.content !== 'unchanged'
+            ? { initialScheduleDate: snapshot.initialScheduleDate ?? null }
             : {}),
         },
       }

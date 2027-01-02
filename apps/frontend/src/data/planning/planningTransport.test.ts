@@ -263,27 +263,37 @@ describe('generated planning transport', () => {
     expect(fetcher).toHaveBeenCalledOnce()
   })
 
-  it('normalizes a read with the complete canonical access fingerprint', async () => {
-    const access = {
-      actorId: 'bruce',
-      effectiveActorId: 'diana',
-      role: 'editor',
-      canWrite: false,
-      canSeePrivateNames: false,
-      canSeeTimeOffNote: false,
+  it.each([{}, { today: '2027-01-03', initialScheduleDate: '2027-01-04' }])(
+    'normalizes a full read with the complete access fingerprint and dates %j',
+    async (dates) => {
+      const access = {
+        actorId: 'bruce',
+        effectiveActorId: 'diana',
+        role: 'editor',
+        canWrite: false,
+        canSeePrivateNames: false,
+        canSeeTimeOffNote: false,
+      }
+      const { transport, requests } = harness({
+        companyId: 'wayne',
+        revision: 5,
+        ...dates,
+        access,
+        data: createEmptyAppData(),
+      })
+      const result = await transport.read(context, signal)
+      expect(result).toEqual({
+        revision: 5,
+        content: 'full',
+        data: createEmptyAppData(),
+        access,
+        ...dates,
+      })
+      expect(requests[0]?.url).toBe('http://planning.test/api/v1/companies/wayne/planning')
+      expect(requests[0]?.method).toBe('GET')
+      expect(requests[0]?.headers.get('X-Masquerade-Context')).toBe('captured-context')
     }
-    const { transport, requests } = harness({
-      companyId: 'wayne',
-      revision: 5,
-      access,
-      data: createEmptyAppData(),
-    })
-    const result = await transport.read(context, signal)
-    expect(result).toEqual({ revision: 5, content: 'full', data: createEmptyAppData(), access })
-    expect(requests[0]?.url).toBe('http://planning.test/api/v1/companies/wayne/planning')
-    expect(requests[0]?.method).toBe('GET')
-    expect(requests[0]?.headers.get('X-Masquerade-Context')).toBe('captured-context')
-  })
+  )
 
   it('names the revision it holds and returns an unchanged read without rows', async () => {
     const { transport, requests } = harness({
