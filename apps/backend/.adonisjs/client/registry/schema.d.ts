@@ -489,6 +489,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/team_controller').default['show']>>>
     }
   }
+  'api.company_audit_events.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/companies/:companyId/audit-events'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { companyId: ParamValue }
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/audit_event').listAuditEventsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/company_audit_events_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/company_audit_events_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/company_audit_events_controller').default['index']>>>
+    }
+  }
   'api.members.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/companies/:companyId/members'

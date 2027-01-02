@@ -10,6 +10,7 @@ import { OwnershipTransferCard } from './OwnershipTransferCard'
 import { ListPage } from '@/components/common/ui'
 import { SectionNav } from '@/components/common/SectionNav'
 import { TeamSection } from './TeamSection'
+import { CompanyAuditLog } from './CompanyAuditLog'
 import { m } from '@/i18n'
 
 interface AccessManagementProps {
@@ -37,39 +38,43 @@ function AccessManagement({ masqueradeActive, permissionStatus }: AccessManageme
   )
 }
 
-type ManagementPanel = 'members' | 'invitations' | 'approvals' | 'ownership'
+type ManagementPanel = 'members' | 'invitations' | 'approvals' | 'ownership' | 'audit'
 
 function ManagementPanels({
   companyId,
   mayInvite,
   showApprovals,
   showOwnership,
+  showAudit,
 }: {
   companyId: string | null
   mayInvite: boolean
   showApprovals: boolean
   showOwnership: boolean
+  showAudit: boolean
 }) {
   const [selected, setSelected] = useState<ManagementPanel>('members')
   const managementRef = useRef<HTMLDivElement>(null)
   const navRef = useRef<HTMLDivElement>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
-  const previousAvailability = useRef({ mayInvite, showApprovals, showOwnership })
+  const previousAvailability = useRef({ mayInvite, showApprovals, showOwnership, showAudit })
   const options: { value: ManagementPanel; label: string }[] = [
     { value: 'members', label: m.settings_members_heading() },
   ]
   if (mayInvite) options.push({ value: 'invitations', label: m.settings_invites_heading() })
   if (showApprovals) options.push({ value: 'approvals', label: m.settings_admission_heading() })
   if (showOwnership) options.push({ value: 'ownership', label: m.ownership_transfer_submit() })
+  if (showAudit) options.push({ value: 'audit', label: m.audit_log_tab() })
   const panel = options.some((option) => option.value === selected) ? selected : 'members'
   if (panel !== selected) setSelected(panel)
   useLayoutEffect(() => {
     const previous = previousAvailability.current
-    previousAvailability.current = { mayInvite, showApprovals, showOwnership }
+    previousAvailability.current = { mayInvite, showApprovals, showOwnership, showAudit }
     const optionRemoved =
       (previous.mayInvite && !mayInvite) ||
       (previous.showApprovals && !showApprovals) ||
-      (previous.showOwnership && !showOwnership)
+      (previous.showOwnership && !showOwnership) ||
+      (previous.showAudit && !showAudit)
     // The browser may already have moved focus to the body when the old panel was removed.
     const focused = lastFocused.current
     if (
@@ -86,7 +91,7 @@ function ManagementPanels({
         managementRef.current
       target?.focus()
     }
-  }, [mayInvite, showApprovals, showOwnership])
+  }, [mayInvite, showApprovals, showOwnership, showAudit])
 
   return (
     <div
@@ -118,13 +123,14 @@ function ManagementPanels({
             </div>
           )}
           {panel === 'ownership' && <OwnershipTransferCard />}
+          {panel === 'audit' && showAudit && <CompanyAuditLog companyId={companyId} />}
         </SectionNav>
       </div>
     </div>
   )
 }
 
-/** Coordinates member management, invitations, admission approval, and ownership. */
+/** Coordinates member management, invitations, admission approval, ownership and audit access. */
 export function TeamAccessView() {
   const activeCompanyId = useStore((state) => state.activeCompanyId)
   const { user } = useAuth()
@@ -136,6 +142,8 @@ export function TeamAccessView() {
   const mayInvite = useCan('invitations:manage')
   const showApprovals = !masqueradeActive && isOwnerOrAdmin(resolvedRole)
   const mayTransferOwnership = useCan('ownership:transfer')
+  const mayReadAudit = useCan('audit:read')
+  const showAudit = !masqueradeActive && resolvedRole === 'owner' && mayReadAudit
   return (
     <ListPage title={m.access_title()} wide>
       <div className="space-y-6">
@@ -147,6 +155,7 @@ export function TeamAccessView() {
             companyId={activeCompanyId}
             mayInvite={mayInvite}
             showApprovals={showApprovals}
+            showAudit={showAudit}
             showOwnership={
               user !== null && !masqueradeActive && resolvedRole === 'owner' && mayTransferOwnership
             }

@@ -11,6 +11,7 @@ export const controllers = {
   Bootstrap: () => import('#controllers/bootstrap_controller'),
   Companies: () => import('#controllers/companies_controller'),
   CompanyAnonymisations: () => import('#controllers/company_anonymisations_controller'),
+  CompanyAuditEvents: () => import('#controllers/company_audit_events_controller'),
   CompanyExport: () => import('#controllers/company_export_controller'),
   CompanyLanguage: () => import('#controllers/company_language_controller'),
   CsvImportPreviews: () => import('#controllers/csv_import_previews_controller'),

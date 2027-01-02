@@ -17,7 +17,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 
 <!-- generated:story-tables by `pnpm run docs:stories`; do not edit -->
 
-223 stories across 19 areas.
+224 stories across 19 areas.
 
 ## Accessibility
 
@@ -309,6 +309,7 @@ status definitions. Each story links to its guide and implementation. Coverage l
 | [US-TEAM-16](team/US-TEAM-16-review-admission-requests.md) | Review admission requests      | Current |
 | [US-TEAM-17](team/US-TEAM-17-browse-members.md)            | Find a company member          | Current |
 | [US-TEAM-18](team/US-TEAM-18-browse-invitations.md)        | Find an outstanding invitation | Current |
+| [US-TEAM-19](team/US-TEAM-19-audit-log.md)                 | Review company activity        | Current |
 
 ## Time Off
 

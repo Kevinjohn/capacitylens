@@ -28,6 +28,7 @@ const ACTIONS = [
   'company:anonymise',
   'company:language',
   'ownership:transfer',
+  'audit:read',
 ] as const satisfies readonly PermissionKey[]
 
 const withValue =
